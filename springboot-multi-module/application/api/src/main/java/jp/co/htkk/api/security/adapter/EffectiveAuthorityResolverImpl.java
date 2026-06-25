@@ -1,0 +1,44 @@
+package jp.co.htkk.api.security.adapter;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import jp.co.htkk.persistence.dao.custom.CustomUserPermissionMapper;
+import jp.co.htkk.security.port.EffectiveAuthorityResolver;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.util.Set;
+
+@Component
+public class EffectiveAuthorityResolverImpl implements EffectiveAuthorityResolver {
+
+    private final CustomUserPermissionMapper mapper;
+    private final Cache<Long, Set<String>> cache;
+
+    public EffectiveAuthorityResolverImpl(
+            CustomUserPermissionMapper mapper,
+            @Value("${app.security.effective-authority.cache-ttl:30s}") Duration ttl,
+            @Value("${app.security.effective-authority.cache-max-size:10000}") long maxSize) {
+        this.mapper = mapper;
+        this.cache = Caffeine.newBuilder()
+                .expireAfterWrite(ttl)
+                .maximumSize(maxSize)
+                .build();
+    }
+
+    @Override
+    public Set<String> resolve(long userId) {
+        return cache.get(userId, k -> Set.copyOf(mapper.findEffectivePermissions(k)));
+    }
+
+    @Override
+    public void invalidate(long userId) {
+        cache.invalidate(userId);
+    }
+
+    @Override
+    public void invalidateAll() {
+        cache.invalidateAll();
+    }
+}

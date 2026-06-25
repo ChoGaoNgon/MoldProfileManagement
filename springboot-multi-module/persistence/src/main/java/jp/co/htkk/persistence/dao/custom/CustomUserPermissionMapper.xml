@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.htkk.persistence.dao.custom.CustomUserPermissionMapper">
+
+    <resultMap id="userPermissionEntryRow"
+               type="jp.co.htkk.entity.projection.UserPermissionEntryRow">
+        <id     column="user_permission_id" jdbcType="BIGINT"    property="userPermissionId"/>
+        <result column="permission_code"    jdbcType="VARCHAR"   property="permissionCode"/>
+        <result column="created_at"         jdbcType="TIMESTAMP" property="createdAt"/>
+        <result column="created_by"         jdbcType="BIGINT"    property="createdBy"/>
+    </resultMap>
+
+    <select id="findEffectivePermissions" resultType="java.lang.String" parameterType="java.lang.Long">
+        SELECT DISTINCT p.permission_code
+          FROM permissions p
+         WHERE p.del_flag = 0
+           AND p.permission_id IN (
+               SELECT rp.permission_id
+                 FROM user_roles ur
+                 JOIN role_permissions rp ON rp.role_id = ur.role_id
+                 JOIN roles r ON r.role_id = ur.role_id AND r.del_flag = 0
+                WHERE ur.user_id = #{userId}
+               UNION
+               SELECT up.permission_id
+                 FROM user_permissions up
+                WHERE up.user_id = #{userId}
+                  AND up.effect = 'GRANT'
+                  AND up.del_flag = 0
+           )
+           AND p.permission_id NOT IN (
+               SELECT up.permission_id
+                 FROM user_permissions up
+                WHERE up.user_id = #{userId}
+                  AND up.effect = 'DENY'
+                  AND up.del_flag = 0
+           )
+    </select>
+
+    <select id="findRoleCodes" resultType="java.lang.String" parameterType="java.lang.Long">
+        SELECT r.role_code
+          FROM user_roles ur
+          JOIN roles r ON r.role_id = ur.role_id AND r.del_flag = 0
+         WHERE ur.user_id = #{userId}
+    </select>
+
+    <select id="findInheritedPermissions" resultType="java.lang.String" parameterType="java.lang.Long">
+        SELECT DISTINCT p.permission_code
+          FROM user_roles ur
+          JOIN role_permissions rp ON rp.role_id = ur.role_id
+          JOIN permissions p ON p.permission_id = rp.permission_id AND p.del_flag = 0
+         WHERE ur.user_id = #{userId}
+    </select>
+
+    <select id="findGrantsByUserId" resultMap="userPermissionEntryRow" parameterType="java.lang.Long">
+        SELECT up.user_permission_id, p.permission_code, up.created_at, up.created_by
+          FROM user_permissions up
+          JOIN permissions p ON p.permission_id = up.permission_id
+         WHERE up.user_id = #{userId}
+           AND up.effect = 'GRANT'
+           AND up.del_flag = 0
+         ORDER BY up.created_at
+    </select>
+
+    <select id="findDeniesByUserId" resultMap="userPermissionEntryRow" parameterType="java.lang.Long">
+        SELECT up.user_permission_id, p.permission_code, up.created_at, up.created_by
+          FROM user_permissions up
+          JOIN permissions p ON p.permission_id = up.permission_id
+         WHERE up.user_id = #{userId}
+           AND up.effect = 'DENY'
+           AND up.del_flag = 0
+         ORDER BY up.created_at
+    </select>
+</mapper>

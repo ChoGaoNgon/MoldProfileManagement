@@ -1,0 +1,16 @@
+endpoint:
+  admin:
+    user:
+      create: /admin/users
+      getById: /admin/users/{userId}
+      list: /admin/users
+    route_permission:
+      list:     /admin/route-permissions
+      getById:  /admin/route-permissions/{routeId}
+      create:   /admin/route-permissions
+      update:   /admin/route-permissions/{routeId}
+      delete:   /admin/route-permissions/{routeId}
+    user_permission:
+      view:   /admin/users/{userId}/permissions
+      add:    /admin/users/{userId}/permissions
+      delete: /admin/users/{userId}/permissions/{userPermissionId}

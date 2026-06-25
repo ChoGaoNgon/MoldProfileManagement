@@ -1,0 +1,22 @@
+# Chạy frontend trên cùng mạng pms-net với backend (pms-api).
+# Yêu cầu: backend đã tạo network pms-net (docker/postgres/docker-compose.dev.yaml).
+#   docker compose up --build -d
+services:
+  fe:
+    build:
+      context: .
+      args:
+        VITE_API_BASE: /api/v1
+        VITE_USE_MOCK: "false"
+        VITE_LOG_LEVEL: warn
+    image: mold-profile-fe:1.0.0
+    container_name: pms-fe
+    ports:
+      - "3000:80"
+    networks:
+      - pms-net
+    restart: unless-stopped
+
+networks:
+  pms-net:
+    external: true

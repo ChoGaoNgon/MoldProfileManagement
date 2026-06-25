@@ -1,0 +1,117 @@
+package jp.co.htkk.security.web;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jp.co.htkk.security.jwt.JwtPrincipal;
+import jp.co.htkk.security.port.EffectiveAuthorityResolver;
+import jp.co.htkk.security.port.RoutePermissionPolicy;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Per-request authorization gate driven by {@link RoutePermissionPolicy} (route → required permission)
+ * and {@link EffectiveAuthorityResolver} (user → effective permission codes). Runs immediately after
+ * {@link JwtAuthenticationFilter}; public paths bypass the gate, missing authn surfaces a 401 via
+ * the supplied {@link AuthenticationEntryPoint}, and any other denial writes a 403 via the supplied
+ * {@link AccessDeniedHandler} — handlers are invoked directly so the response is produced without
+ * relying on Spring Security's downstream exception translation.
+ *
+ * <p>Uses {@link HttpServletRequest#getServletPath()} for matching so seeded patterns are written
+ * relative to the app context-path (e.g. {@code /admin/users} matches under context {@code /api/v1/}).
+ */
+@Slf4j
+public class DynamicAuthorizationFilter extends OncePerRequestFilter {
+
+    private final RoutePermissionPolicy policy;
+    private final EffectiveAuthorityResolver resolver;
+    private final RequestMatcher publicPathsMatcher;
+    private final AuthenticationEntryPoint authenticationEntryPoint;
+    private final AccessDeniedHandler accessDeniedHandler;
+
+    public DynamicAuthorizationFilter(RoutePermissionPolicy policy,
+                                      EffectiveAuthorityResolver resolver,
+                                      RequestMatcher publicPathsMatcher,
+                                      AuthenticationEntryPoint authenticationEntryPoint,
+                                      AccessDeniedHandler accessDeniedHandler) {
+        this.policy = policy;
+        this.resolver = resolver;
+        this.publicPathsMatcher = publicPathsMatcher;
+        this.authenticationEntryPoint = authenticationEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+
+        if (publicPathsMatcher.matches(req)) {
+            chain.doFilter(req, res);
+            return;
+        }
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            AuthenticationException ex =
+                    new AuthenticationCredentialsNotFoundException("Authentication required");
+            authenticationEntryPoint.commence(req, res, ex);
+            return;
+        }
+
+        String lookupPath = req.getServletPath();
+        if (lookupPath == null || lookupPath.isEmpty()) {
+            // Fallback when servlet path is not set (some test harnesses); strip context-path if present.
+            String uri = req.getRequestURI();
+            String ctx = req.getContextPath();
+            lookupPath = (ctx != null && !ctx.isEmpty() && uri.startsWith(ctx)) ? uri.substring(ctx.length()) : uri;
+        }
+
+        HttpMethod method = HttpMethod.valueOf(req.getMethod());
+        Optional<String> required = policy.requiredPermission(method, lookupPath);
+        if (required.isEmpty()) {
+            log.debug("Route not registered in route_permissions: {} {}", method, lookupPath);
+            accessDeniedHandler.handle(req, res,
+                    new AccessDeniedException("Route not registered: " + method + " " + lookupPath));
+            return;
+        }
+
+        long uid = extractUid(auth.getPrincipal());
+        if (uid < 0) {
+            accessDeniedHandler.handle(req, res,
+                    new AccessDeniedException("Unexpected principal type"));
+            return;
+        }
+
+        Set<String> effective = resolver.resolve(uid);
+        if (!effective.contains(required.get())) {
+            log.debug("User {} missing permission {} for {} {}", uid, required.get(), method, lookupPath);
+            accessDeniedHandler.handle(req, res,
+                    new AccessDeniedException("Missing permission: " + required.get()));
+            return;
+        }
+
+        chain.doFilter(req, res);
+    }
+
+    private long extractUid(Object principal) {
+        if (principal instanceof JwtPrincipal p) {
+            Long uid = p.getUid();
+            return uid == null ? -1L : uid;
+        }
+        return -1L;
+    }
+}

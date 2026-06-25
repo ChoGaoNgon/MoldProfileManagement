@@ -1,0 +1,36 @@
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+
+app:
+  security:
+    jwt:
+      secret: test-secret-0123456789-0123456789-0123456789
+      expiration: 30m
+      renew-window: 3m
+    public-paths:
+      - /auth/google/**
+    route-permissions:
+      refresh-interval-seconds: 60
+      # Tests run with partial seeds; don't fail-fast on uncovered routes.
+      fail-fast-on-missing: false
+    effective-authority:
+      cache-ttl: 30s
+      cache-max-size: 10000
+    oauth:
+      google:
+        enabled: true
+        client-id: test-client-id
+        client-secret: test-client-secret
+        allowed-redirect-uris:
+          - https://app/oauth/callback
+        default-role-code: USER
+        http-timeout: 5s

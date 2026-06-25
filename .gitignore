@@ -1,0 +1,133 @@
+# .gitignore (root monorepo) — gộp từ backend (springboot-multi-module) và frontend (mold-profile-fe).
+# Mỗi subproject vẫn giữ .gitignore riêng; file này là baseline cho cả repo.
+# Pattern không có "/" đầu sẽ khớp ở mọi cấp (vd target/, node_modules, dist phủ cả 2 phần).
+
+# =====================================================================
+# Secrets — KHÔNG BAO GIỜ commit giá trị thật
+# =====================================================================
+.env
+.env.*
+!.env.example
+
+# Migration env sinh lúc runtime bởi migrate.sh (chứa secret)
+springboot-multi-module/mybatis-schema-migration/src/main/resources/co/jp/htkk/migration/environments/staging.properties
+springboot-multi-module/mybatis-schema-migration/src/main/resources/co/jp/htkk/migration/environments/production.properties
+
+# =====================================================================
+# Backend — Java / Maven / Gradle
+# =====================================================================
+# Compiled class file
+*.class
+# BlueJ
+*.ctxt
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package files
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# JVM crash logs
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Gradle
+.gradle
+**/build/
+!src/**/build/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+.gradletasknamecache
+
+# =====================================================================
+# Frontend — Node / Vite
+# =====================================================================
+node_modules
+dist
+dist-ssr
+.vite
+*.local
+
+# =====================================================================
+# Logs
+# =====================================================================
+*.log
+
+# =====================================================================
+# IDE / Editor
+# =====================================================================
+.idea
+.project
+.classpath
+# (bỏ comment nếu muốn ignore cấu hình VS Code)
+# .vscode
+
+# Claude Code — cấu hình cục bộ của máy (quyền/allowlist), không commit
+.claude/settings.local.json
+
+# =====================================================================
+# OS — macOS
+# =====================================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+*.icloud
+
+# =====================================================================
+# OS — Windows
+# =====================================================================
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# =====================================================================
+# OS — Linux
+# =====================================================================
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
