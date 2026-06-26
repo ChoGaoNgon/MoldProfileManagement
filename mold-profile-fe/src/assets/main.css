@@ -1,2 +1,19 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+/**
+ * Semantic theme tokens from the prototype (design/mold-profile.html).
+ * Tailwind v4 is CSS-first: `@theme` registers these as utilities
+ * (bg-surface, text-ink, border-line, font-mono, …). Keep in sync with
+ * the hex values in src/shared/config/tokens.ts.
+ */
+@theme {
+  --color-surface: #f1f5f9; /* page background */
+  --color-sidebar: #0f172a; /* dark sidebar background */
+  --color-ink: #0f172a; /* primary text */
+  --color-ink-soft: #475569; /* secondary text */
+  --color-muted: #94a3b8; /* muted text */
+  --color-line: #e2e8f0; /* borders */
+
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
