@@ -118,6 +118,27 @@ created_by  VARCHAR, created_at, updated_by VARCHAR, updated_at, del_flag
 - **Multi-datasource**: #1 PostgreSQL (chính, domain + RBAC) — config hiện có; #2 MySQL codien (read-only, chỉ cho gate) — DataSource + SqlSessionFactory riêng, scope đúng mapper adapter codien, KHÔNG trộn factory chính.
 - Pattern cache khớp `RoutePermissionPolicyImpl` (đã có trong codebase): `@PostConstruct` + `@Scheduled` + giữ snapshot cũ khi lỗi.
 
+### codien — schema & query gate (đã có thật)
+
+codien dùng RBAC riêng (role + per-employee grant/revoke), trả **danh sách CODE quyền toàn công ty** theo `:userId = uid` (= `employees.id`). Bảng: `employees(id, role)`, `permissions(id, code)`, `role_permissions(permission_id, role_name)`, `employee_permissions(employee_id, permission_id, is_granted)`.
+
+`hasMoldProfile(uid)` = code `MOLD_PROFILE` có trong kết quả query effective-permission của codien:
+```sql
+-- (A) quyền theo role, trừ quyền bị thu hồi riêng
+SELECT p.code FROM permissions p
+JOIN role_permissions rp ON rp.permission_id = p.id
+JOIN employees e ON e.role = rp.role_name
+WHERE e.id = :userId
+  AND NOT EXISTS (SELECT 1 FROM employee_permissions ep
+                  WHERE ep.employee_id = :userId AND ep.permission_id = p.id AND ep.is_granted = 0)
+UNION
+-- (B) quyền cấp riêng cho nhân viên
+SELECT p.code FROM permissions p
+JOIN employee_permissions ep ON ep.permission_id = p.id
+WHERE ep.employee_id = :userId AND ep.is_granted = 1;
+```
+Adapter có thể chạy nguyên query rồi check `contains("MOLD_PROFILE")`, hoặc dùng biến thể `EXISTS` lọc thẳng `code='MOLD_PROFILE'` cho nhẹ. `exists(uid)` (cho SUPERADMIN) = `SELECT 1 FROM employees WHERE id = :userId`. Các code khác (ASSET_BORROW…, CUSTOMER…) **không liên quan** mold-profile → bỏ qua; 24 key fine-grained vẫn quản local.
+
 ## 7. Thay đổi code hiện có
 
 - ❌ Gỡ password-login: `AuthController POST /auth/login`, `LoginRequest/LoginResponse`, nhánh xác thực mật khẩu trong `SecurityUserServiceImpl`.
@@ -136,7 +157,7 @@ created_by  VARCHAR, created_at, updated_by VARCHAR, updated_at, del_flag
 
 ## 9. Mục cần làm rõ khi viết plan/code (open items)
 
-1. **codien schema** — tên bảng/cột chứa quyền, cách biểu diễn `MOLD_PROFILE`, câu query `exists(uid)` / `hasMoldProfile(uid)`. (Adapter thật cần; design đã bọc sau port + stub.)
+1. ~~codien schema~~ — ✅ **ĐÃ CÓ** (xem §6 "codien — schema & query gate"). Còn cần: connection codien thật để env (host/db/user/pass) + xác nhận `MOLD_PROFILE` là code chính xác trong `permissions.code`.
 2. **HR API** — đã xác nhận: public no-auth, trả **mảng**. Cần xem có phân trang/giới hạn số bản ghi không khi data lớn.
 3. **Cookie** — xác nhận tên cookie chính xác = `access_token`; xử lý khi cookie thiếu/hết hạn (FE điều hướng/thông báo "không có quyền truy cập").
 4. **Deploy cùng domain** với portal (điều kiện hạ tầng để trình duyệt gửi cookie).
