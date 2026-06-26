@@ -98,6 +98,31 @@ app:
       # Hard ceiling on cached principals to bound memory usage.
       cache-max-size: 10000
 
+  # Portal SSO cookie reader. The portal sets this cookie on a shared domain; we decode it WITHOUT
+  # verifying the signature (the real gate is codien + local RBAC).
+  portal:
+    cookie-name: ${PORTAL_COOKIE_NAME:access_token}
+
+  # External codien permission DB (MySQL, read-only). Disabled by default -> StubAccessGate stands in.
+  # Real connection is deferred; supply env vars + set enabled=true to wire CodienAccessGateAdapter.
+  codien:
+    enabled: ${CODIEN_ENABLED:false}
+    jdbc-url: ${CODIEN_URL:}
+    username: ${CODIEN_USER:}
+    password: ${CODIEN_PASSWORD:}
+    # Used by StubAccessGate when codien is disabled (comma-separated numeric uids).
+    stub:
+      existing-uids: ${CODIEN_STUB_EXISTING_UIDS:}
+      moldprofile-uids: ${CODIEN_STUB_MOLDPROFILE_UIDS:}
+
+  # HR directory REST API (public, flat employee array). Enabled by default; HrDirectoryCache loads
+  # it at startup + reloads on the interval. Set enabled=false to swap in StubHrDirectoryClient.
+  hr:
+    enabled: ${HR_ENABLED:true}
+    url: ${HR_URL:http://10.0.9.254:3000/api/hralldata}
+    # ISO-8601 duration (required by @Scheduled fixedDelayString); PT30M = 30 minutes.
+    reload-interval: ${HR_RELOAD_INTERVAL:PT30M}
+
 ---
 spring:
   config:

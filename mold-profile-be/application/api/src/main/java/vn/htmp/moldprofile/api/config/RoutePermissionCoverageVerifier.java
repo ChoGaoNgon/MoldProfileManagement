@@ -41,7 +41,7 @@ public class RoutePermissionCoverageVerifier implements ApplicationRunner {
      * does not flag routes the chain already lets through.
      */
     private static final List<String> SECURITY_DEFAULT_PUBLIC_PATHS = List.of(
-            "/auth/login",
+            "/auth/session",
             "/swagger-ui/**", "/swagger-ui.html",
             "/api-docs/**", "/v3/api-docs/**",
             "/actuator/health"

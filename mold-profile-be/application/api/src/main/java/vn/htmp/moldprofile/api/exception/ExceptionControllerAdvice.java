@@ -47,8 +47,9 @@ public class ExceptionControllerAdvice extends DefaultRestExceptionControllerAdv
     }
 
     /**
-     * Bad credentials at {@code /auth/login} surface as an {@link AuthenticationException} thrown from the
-     * controller, so they reach MVC here rather than the security entry point. Map them to 401.
+     * A missing/invalid portal cookie at {@code /auth/session} surfaces as an {@link AuthenticationException}
+     * (AuthenticationCredentialsNotFoundException) thrown from the controller, so it reaches MVC here rather
+     * than the security entry point. Map it to 401.
      */
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex, HttpServletRequest req) {

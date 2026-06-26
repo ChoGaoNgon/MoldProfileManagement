@@ -23,3 +23,20 @@ app:
     effective-authority:
       cache-ttl: 30s
       cache-max-size: 10000
+
+  # Portal SSO uses the default cookie name.
+  portal:
+    cookie-name: access_token
+
+  # codien stays stubbed in tests: uid 6925 exists (used by the SUPERADMIN bootstrap case); no uid is
+  # granted MOLD_PROFILE, so a normal user is denied (403). StubAccessGate is active (enabled=false).
+  codien:
+    enabled: false
+    stub:
+      existing-uids: 6925
+      moldprofile-uids:
+
+  # HR is stubbed in tests (StubHrDirectoryClient) so no network call happens at context startup.
+  hr:
+    enabled: false
+    reload-interval: PT30M

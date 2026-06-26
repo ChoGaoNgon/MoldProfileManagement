@@ -12,7 +12,13 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 
 @SpringBootApplication(scanBasePackages = "vn.htmp.moldprofile")
-@MapperScan(basePackages = "vn.htmp.moldprofile.persistence.dao")
+// Scan only the primary-datasource mapper subpackages. The codien mappers (persistence.dao.codien)
+// are intentionally omitted here — they are bound to the dedicated codienSqlSessionFactory by
+// CodienDataSourceConfig (app.codien.enabled=true). Scanning them here too would register the same
+// mapper bean against the wrong (PostgreSQL) factory and conflict once codien is enabled.
+@MapperScan(basePackages = {
+        "vn.htmp.moldprofile.persistence.dao.custom",
+        "vn.htmp.moldprofile.persistence.dao.generator"})
 @Slf4j
 public class MoldProfileApplication extends SpringBootServletInitializer {
 
