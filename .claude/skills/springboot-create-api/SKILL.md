@@ -1,6 +1,6 @@
 ---
 name: springboot-create-api
-description: Use when the user wants to scaffold a single REST endpoint (Controller, Service, DXO, Mapper wiring) inside an existing springboot-multi-module project, e.g. "create api student", "scaffold POST /admin/student", "tạo API list student", "add CRUD endpoint". Requires the entity Java class to already exist (mybatis-generator output).
+description: Use when the user wants to scaffold a single REST endpoint (Controller, Service, DXO, Mapper wiring) inside an existing mold-profile-be project, e.g. "create api student", "scaffold POST /admin/student", "tạo API list student", "add CRUD endpoint". Requires the entity Java class to already exist (mybatis-generator output).
 ---
 
 # springboot-create-api

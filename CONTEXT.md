@@ -1249,3 +1249,6 @@ spring:
 - **Prototype UI:** `Quản lý hồ sơ khuôn.dc.html` — Clickable prototype đầy đủ, chạy được trên browser
 - **Standalone export:** `Quản lý hồ sơ khuôn HTMP.html` — File HTML offline (161KB)
 - **Dữ liệu gốc:** `data.xlsx` — File Excel quản lý khuôn hiện tại của công ty (thông tin NMD + bảo trì)
+
+## 19. Luồng xác thực (cookie SSO cùng domain + kiểm quyền)
+được mô tả trong file [`mold-profile-fe/docs/LUONG_XAC_THUC.md`](mold-profile-fe/docs/LUONG_XAC_THUC.md)

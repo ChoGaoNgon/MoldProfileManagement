@@ -1,4 +1,4 @@
-# .gitignore (root monorepo) — gộp từ backend (springboot-multi-module) và frontend (mold-profile-fe).
+# .gitignore (root monorepo) — gộp từ backend (mold-profile-be) và frontend (mold-profile-fe).
 # Mỗi subproject vẫn giữ .gitignore riêng; file này là baseline cho cả repo.
 # Pattern không có "/" đầu sẽ khớp ở mọi cấp (vd target/, node_modules, dist phủ cả 2 phần).
 
@@ -10,8 +10,8 @@
 !.env.example
 
 # Migration env sinh lúc runtime bởi migrate.sh (chứa secret)
-springboot-multi-module/mybatis-schema-migration/src/main/resources/co/jp/htkk/migration/environments/staging.properties
-springboot-multi-module/mybatis-schema-migration/src/main/resources/co/jp/htkk/migration/environments/production.properties
+mold-profile-be/mybatis-schema-migration/src/main/resources/vn/htmp/moldprofile/migration/environments/staging.properties
+mold-profile-be/mybatis-schema-migration/src/main/resources/vn/htmp/moldprofile/migration/environments/production.properties
 
 # =====================================================================
 # Backend — Java / Maven / Gradle
