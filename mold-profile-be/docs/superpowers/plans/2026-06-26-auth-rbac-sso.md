@@ -1,69 +1,92 @@
-# Auth SSO (portal cookie) + Local RBAC Foundation — Implementation Plan
+# Auth SSO (cookie portal) + Nền tảng RBAC cục bộ — Kế hoạch triển khai
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Dành cho agent tự động:** SUB-SKILL BẮT BUỘC: Dùng superpowers:subagent-driven-development (khuyến nghị) hoặc superpowers:executing-plans để triển khai plan này theo từng task. Các bước dùng cú pháp checkbox (`- [ ]`) để theo dõi.
 
-**Goal:** Replace password-login with cookie-SSO from the portal, gate access via the codien (MySQL) permission DB, and keep the existing local RBAC for fine-grained 24-key permissions — with the user identity changed from numeric `uid` to string `empCode` (MaNV).
+**Mục tiêu:** Thay password-login bằng cookie-SSO từ portal, kiểm soát truy cập qua DB phân quyền codien (MySQL), và giữ RBAC cục bộ hiện có cho 24 quyền chi tiết — với danh tính người dùng đổi từ `uid` số sang chuỗi `empCode` (MaNV).
 
-**Architecture:** Backend reads the portal's `access_token` cookie at a single bootstrap endpoint (`GET /api/v1/auth/session`), decodes it WITHOUT verifying the signature, gates the user against codien (SUPERADMIN → existence; others → `MOLD_PROFILE`), provisions a local `users` row keyed by `emp_code`, then issues its own signed JWT used (Bearer) for all later calls. Fine-grained authorization stays in local Postgres RBAC (roles ∪ grants − denies), enforced by the existing filters. Two external systems (codien MySQL, HR REST API) are hidden behind ports with config-driven stubs for tests.
+**Kiến trúc:** Backend đọc cookie `access_token` của portal tại một endpoint bootstrap duy nhất (`GET /api/v1/auth/session`), decode nó MÀ KHÔNG verify chữ ký, kiểm tra (gate) người dùng với codien (SUPERADMIN → tồn tại; còn lại → `MOLD_PROFILE`), provision một dòng `users` cục bộ keyed theo `emp_code`, rồi tự cấp JWT đã ký của chính nó dùng (Bearer) cho mọi call về sau. Phân quyền chi tiết vẫn ở RBAC Postgres cục bộ (roles ∪ grants − denies), enforced bởi các filter sẵn có. Hai hệ thống ngoài (codien MySQL, HR REST API) được giấu sau các port với stub điều khiển bằng config cho test.
 
-**Tech Stack:** Java 21, Spring Boot 3.3.5, MyBatis 3.0.3, jjwt 0.12.6, PostgreSQL 16 (primary), MySQL (codien, secondary read-only), Caffeine cache, H2 (test, PostgreSQL mode). Frontend: Vue 3 + Pinia + Axios.
+**Tech Stack:** Java 21, Spring Boot 3.3.5, MyBatis 3.0.3, jjwt 0.12.6, PostgreSQL 16 (chính), MySQL (codien, phụ, chỉ-đọc), Caffeine cache, H2 (test, chế độ PostgreSQL). Frontend: Vue 3 + Pinia + Axios.
 
-## Global Constraints
+## Ràng buộc tổng thể (Global Constraints)
 
-- Build with **JDK 21**; run all `mvn` from `mold-profile-be/` (PowerShell: `$env:JAVA_HOME='D:\dev-setup\jdk-21.0.10_windows-x64_bin\jdk-21.0.10'`).
-- Verify per phase: `mvn clean package -pl application/api -am` (api 37+ tests on H2). Full: `mvn clean install -pl '!mybatis-generator,!mybatis-schema-migration'`.
-- Java package root `vn.htmp.moldprofile`; context path `/api/v1/`; soft delete `del_flag` (0=active).
-- MyBatis: explicit `resultMap`, XML colocated with mapper interface, `mapUnderscoreToCamelCase=true`, `jdbcTypeForNull=NULL`.
-- Business modules MUST NOT depend on `security`; `application/api` owns the security adapters and declares `security-core` directly.
-- NO secrets in code/commits — codien creds + HR URL via env (gitignored). JWT secret = `app.security.jwt.secret`.
-- Identity is **`empCode` (String, = MaNV)** everywhere in security-core/RBAC/audit; numeric `uid` is used ONLY to query codien.
-- Cookie JWT is **decoded, not signature-verified** (portal public key unavailable). The real gate is codien + RBAC. **Fail-closed**: codien error/timeout → deny.
+- Build bằng **JDK 21**; chạy mọi `mvn` từ `mold-profile-be/` (PowerShell: `$env:JAVA_HOME='D:\dev-setup\jdk-21.0.10_windows-x64_bin\jdk-21.0.10'`).
+- Verify theo từng phase: `mvn clean package -pl application/api -am` (api 37+ test trên H2). Toàn bộ: `mvn clean install -pl '!mybatis-generator,!mybatis-schema-migration'`.
+- Package gốc Java `vn.htmp.moldprofile`; context path `/api/v1/`; soft delete `del_flag` (0=active).
+- MyBatis: `resultMap` tường minh, XML đặt cùng package với mapper interface, `mapUnderscoreToCamelCase=true`, `jdbcTypeForNull=NULL`.
+- Module nghiệp vụ KHÔNG ĐƯỢC phụ thuộc `security`; `application/api` sở hữu các security adapter và khai `security-core` trực tiếp.
+- KHÔNG secret trong code/commit — creds codien + HR URL qua env (gitignored). JWT secret = `app.security.jwt.secret`.
+- Danh tính là **`empCode` (String, = MaNV)** ở mọi nơi trong security-core/RBAC/audit; `uid` số CHỈ dùng để query codien.
+- Cookie JWT được **decode, không verify chữ ký** (không có public key của portal). Cổng kiểm soát thực sự là codien + RBAC. **Fail-closed**: codien lỗi/timeout → deny.
 
 ---
 
-## File Structure
+## Kế hoạch & tiến độ (Epic · Task · Estimate · 1 tuần)
+
+> **Giả định lập lịch:** thực thi bằng **Claude Code** (agent chạy plan chi tiết) + người giám sát/review → `Est` tính theo **giờ làm việc có giám sát**, không phải ngày-công thủ công. Trọn nền tảng (plan này + plan FE shell) gói trong **1 tuần: T2 29/06 → T6 03/07/2026** (~5h hữu ích/ngày). Điều kiện: (a) chốt sớm quyết định scope CRUD `User`/`UserPermission` ở Task 1.2 (giữ/bỏ/đổi); (b) codien/HR vẫn dùng stub (kết nối thật để sau — xem "Hạng mục còn mở"). Cột `(cũ)` map về ID task chi tiết bên dưới; `Ngày` = thứ tự ngày trong tuần (D1=29/06 … D5=03/07).
+
+| Epic | Task | (cũ) | Mô tả ngắn | Est (giờ) | Ngày | Date |
+|---|---|---|---|---|---|---|
+| **E1 — Refactor danh tính → empCode** | 1.1 | A1 | Migration users/RBAC → emp_code + `permissions.category` + seed 24 quyền | 1.0 | D1 | T2 29/06 |
+| | 1.2 | A2 | Entity/mapper/criteria `User` → emp_code · **BỎ** `/admin/users` CRUD · đổi `/admin/user-permissions` sang emp_code (blast radius) | 3.0 | D1 | T2 29/06 |
+| | 1.3 | A3 | security-core đổi kiểu danh tính (empCode + cờ superadmin) | 1.5 | D1 | T2 29/06 |
+| | 1.4 | A4 | adapter api + `AuditInterceptor` theo empCode | 1.0 | D2 | T3 30/06 |
+| | 1.5 | A5 | cập nhật test + seed data, api suite xanh | 2.0 | D2 | T3 30/06 |
+| **E2 — codien + ports + SSO bootstrap** | 2.1 | B1 | datasource codien MySQL phụ (chỉ-đọc, conditional) | 1.0 | D2 | T3 30/06 |
+| | 2.2 | B2 | `MoldProfileAccessGate` port + stub + codien adapter | 1.5 | D3 | T4 01/07 |
+| | 2.3 | B3 | `PortalTokenReader` (decode cookie, không verify) | 0.75 | D3 | T4 01/07 |
+| | 2.4 | B4 | `HrDirectoryClient` + cache (startup + reload 30m) | 1.0 | D3 | T4 01/07 |
+| | 2.5 | B5 | `SsoBootstrapService` + `/auth/session` + provisioning | 2.0 | D3 | T4 01/07 |
+| | 2.6 | B6 | gỡ password login | 0.5 | D4 | T5 02/07 |
+| **E3 — FE auth (không màn hình login)** | 3.1 | C1 | auth store + bootstrap + bearer interceptor + route guard | 1.5 | D5 | T6 03/07 |
+
+**Tổng plan này: ~16.75 giờ.** Mốc trong tuần: Milestone A (E1) xong **D2 30/06**, Milestone B (E2) xong **D4 02/07**, FE auth (E3) xong **D5 03/07**. Nền tảng đầy đủ (gồm FE shell) xong **T6 03/07** → còn ~5 tuần trong 1.5 tháng cho màn hình nghiệp vụ.
+
+---
+
+## Cấu trúc file (File Structure)
 
 **Migration (Postgres)** — `mybatis-schema-migration/src/main/resources/vn/htmp/moldprofile/migration/scripts/`
-- Create `20260626000000_sso_identity_refactor.sql` — revise `users` (emp_code PK, portal_uid, drop password/google_sub), repoint RBAC FKs + audit cols to VARCHAR emp_code, add `permissions.category`, seed 24 keys.
+- Tạo `20260626000000_sso_identity_refactor.sql` — sửa `users` (emp_code PK, portal_uid, bỏ password/google_sub), trỏ lại FK của RBAC + cột audit sang VARCHAR emp_code, thêm `permissions.category`, seed 24 keys.
 
-**entity** — `entity/src/main/java/vn/htmp/moldprofile/entity/generator/User.java` (hand-edit: PK String empCode).
+**entity** — `entity/src/main/java/vn/htmp/moldprofile/entity/generator/User.java` (sửa tay: PK String empCode).
 
 **persistence** — `persistence/.../dao/custom/`
-- Modify `CustomUserAuthMapper.java` + `.xml`, `CustomUserPermissionMapper.java` + `.xml` (Long → String empCode).
+- Sửa `CustomUserAuthMapper.java` + `.xml`, `CustomUserPermissionMapper.java` + `.xml` (Long → String empCode).
 
 **security-core** — `security/core/src/main/java/vn/htmp/moldprofile/security/`
-- Modify identity type (String empCode + superadmin flag): `jwt/JwtPrincipal.java`, `jwt/JwtTokenService.java`, `web/JwtAuthenticationFilter.java`, `web/DynamicAuthorizationFilter.java`, `port/SecurityUser.java`, `port/EffectiveAuthorityResolver.java`.
-- New ports: `port/PortalTokenReader.java` (+ value `PortalIdentity`), `port/MoldProfileAccessGate.java`, `port/HrDirectoryClient.java` (+ value `HrEmployee`).
-- New: `web/SsoBootstrapController.java`, `service/SsoBootstrapService.java`, `web/dto/SessionResponse.java`, `config/HrDirectoryCache.java`.
-- Modify config: `config/SecurityModuleAutoConfiguration.java` (whitelist `/auth/session`, wire new beans), `config/SecurityModuleProperties.java` (hr + codien props).
-- Remove: `web/AuthController.java`, `web/dto/LoginRequest.java`, `web/dto/LoginResponse.java`.
+- Sửa kiểu danh tính (String empCode + cờ superadmin): `jwt/JwtPrincipal.java`, `jwt/JwtTokenService.java`, `web/JwtAuthenticationFilter.java`, `web/DynamicAuthorizationFilter.java`, `port/SecurityUser.java`, `port/EffectiveAuthorityResolver.java`.
+- Port mới: `port/PortalTokenReader.java` (+ value `PortalIdentity`), `port/MoldProfileAccessGate.java`, `port/HrDirectoryClient.java` (+ value `HrEmployee`).
+- Mới: `web/SsoBootstrapController.java`, `service/SsoBootstrapService.java`, `web/dto/SessionResponse.java`, `config/HrDirectoryCache.java`.
+- Sửa config: `config/SecurityModuleAutoConfiguration.java` (whitelist `/auth/session`, wire bean mới), `config/SecurityModuleProperties.java` (props hr + codien).
+- Xóa: `web/AuthController.java`, `web/dto/LoginRequest.java`, `web/dto/LoginResponse.java`.
 
 **framework** — `framework/.../security/model/LoginInfo.java` (uid Long → empCode String).
 
 **application/api** — `application/api/src/main/java/vn/htmp/moldprofile/api/`
-- Modify: `security/SecurityUserServiceImpl.java` (→ provisioning service or removed), `security/adapter/EffectiveAuthorityResolverImpl.java` (long → String key), `config/mybatis/intercept/AuditInterceptor.java` (Long → String), `MoldProfileApplication.java` (enable scheduling if needed).
-- New adapters: `security/adapter/CodienAccessGateAdapter.java`, `security/adapter/PortalCookieTokenReader.java`, `security/adapter/HrApiClient.java`, `security/adapter/UserProvisioningServiceImpl.java`.
-- New config: `config/CodienDataSourceConfig.java` (secondary MySQL datasource + SqlSessionFactory).
-- `application/api/pom.xml`: add MySQL driver dep.
+- Sửa: `security/SecurityUserServiceImpl.java` (→ provisioning service hoặc bỏ), `security/adapter/EffectiveAuthorityResolverImpl.java` (key long → String), `config/mybatis/intercept/AuditInterceptor.java` (Long → String), `MoldProfileApplication.java` (bật scheduling nếu cần).
+- Adapter mới: `security/adapter/CodienAccessGateAdapter.java`, `security/adapter/PortalCookieTokenReader.java`, `security/adapter/HrApiClient.java`, `security/adapter/UserProvisioningServiceImpl.java`.
+- Config mới: `config/CodienDataSourceConfig.java` (datasource MySQL phụ + SqlSessionFactory).
+- `application/api/pom.xml`: thêm dependency MySQL driver.
 
 **frontend** — `mold-profile-fe/src/`
-- Modify `shared/api/httpClient.ts` (Bearer from auth store), `features/auth/` (bootstrap store), router guard.
+- Sửa `shared/api/httpClient.ts` (Bearer từ auth store), `features/auth/` (bootstrap store), router guard.
 
 ---
 
-## MILESTONE A — Identity refactor (Long `uid` → String `empCode`) + schema
+## MILESTONE A — Refactor danh tính (Long `uid` → String `empCode`) + schema
 
-> Outcome: local RBAC works keyed by `empCode`; all api tests green. Password-login still present (removed in Milestone B). This milestone is a pure refactor + schema change; behavior of RBAC enforcement is unchanged except the key type.
+> Kết quả: RBAC cục bộ chạy keyed theo `empCode`; mọi api test xanh. Password-login vẫn còn (gỡ ở Milestone B). Milestone này là refactor thuần + đổi schema; hành vi enforcement của RBAC không đổi ngoài kiểu key.
 
-### Task A1: Migration — revise `users` + RBAC schema to `emp_code`
+### Task A1: Migration — sửa schema `users` + RBAC sang `emp_code`
 
 **Files:**
 - Create: `mybatis-schema-migration/src/main/resources/vn/htmp/moldprofile/migration/scripts/20260626000000_sso_identity_refactor.sql`
 
 **Interfaces:**
-- Produces: `users(emp_code VARCHAR PK, portal_uid BIGINT, full_name, email, active, audit VARCHAR, del_flag)`; `user_roles(emp_code, role_id)`; `user_permissions(emp_code, permission_id, effect, audit VARCHAR)`; `permissions(... , category VARCHAR)`; 24 seeded permission codes.
+- Produces: `users(emp_code VARCHAR PK, portal_uid BIGINT, full_name, email, active, audit VARCHAR, del_flag)`; `user_roles(emp_code, role_id)`; `user_permissions(emp_code, permission_id, effect, audit VARCHAR)`; `permissions(... , category VARCHAR)`; seed 24 permission code.
 
-- [ ] **Step 1: Write the migration (up + undo)**
+- [ ] **Bước 1: Viết migration (up + undo)**
 
 ```sql
 -- // sso_identity_refactor
@@ -153,28 +176,34 @@ CREATE TABLE users (
 );
 ```
 
-- [ ] **Step 2: Mirror the schema in test resources** — update `application/api/src/test/resources/schema.sql` so `users`, `user_roles`, `user_permissions`, `permissions.category` match the new shape (H2 PostgreSQL mode). Update `data.sql` seeds (see Task A5).
+- [ ] **Bước 2: Mirror schema vào test resources** — cập nhật `application/api/src/test/resources/schema.sql` để `users`, `user_roles`, `user_permissions`, `permissions.category` khớp shape mới (H2 chế độ PostgreSQL). Cập nhật seed `data.sql` (xem Task A5).
 
-- [ ] **Step 3: Commit**
+- [ ] **Bước 3: Commit**
 
 ```bash
 git add mybatis-schema-migration/.../20260626000000_sso_identity_refactor.sql application/api/src/test/resources/schema.sql
 git commit -m "feat(db): repoint user identity to emp_code + permission category + seed 24 keys"
 ```
 
-### Task A2: Regenerate-equivalent `User` entity + mapper signatures
+### Task A2 (1.2): Entity `User` + mapper + chốt scope CRUD User/UserPermission
+
+> **QUYẾT ĐỊNH SCOPE (chốt 26/06):**
+> 1. **BỎ** surface admin `/admin/users` CRUD — users tự provision qua SSO (Milestone B), username/password đã drop.
+> 2. **GIỮ + đổi sang `emp_code`** entity/mapper/criteria **generated** của `User` (vì `UserPermissionServiceImpl`, `SecurityUserServiceImpl`, provisioning vẫn cần lookup user).
+> 3. **ĐỔI KHOÁ sang `emp_code`** cho feature `/admin/user-permissions` (surface quản lý quyền §3.7 — bắt buộc giữ).
 
 **Files:**
-- Modify: `entity/src/main/java/vn/htmp/moldprofile/entity/generator/User.java`
-- Modify: `persistence/.../dao/custom/CustomUserAuthMapper.java` + `CustomUserAuthMapper.xml`
-- Modify: `persistence/.../dao/custom/CustomUserPermissionMapper.java` + `CustomUserPermissionMapper.xml`
+- Modify (→ emp_code): `entity/.../generator/User.java`; generated `persistence/.../dao/generator/UserMapper.java` + `.xml`; `entity/.../generator/UserCriteria.java`.
+- Modify: `persistence/.../dao/custom/CustomUserAuthMapper.java` + `CustomUserAuthMapper.xml`, `CustomUserPermissionMapper.java` + `CustomUserPermissionMapper.xml` (Long → String empCode).
+- **Delete** (bỏ User CRUD): `application/api/.../controller/admin/UserController.java`; `business/.../service/admin/UserService.java` + `impl/.../admin/UserServiceImpl.java`; `dto/.../admin/user/{request,dxo,response}/*` (UserCreateRequest, UserListRequest, UserDxo, UserListDxo, UserResponse, UserListResponse); test `UserCrudIntegrationTest`, `UserValidationIntegrationTest`; gỡ entry `endpoint.admin.user.*`.
+- **Re-key emp_code** (giữ feature): `business/.../service/impl/admin/UserPermissionServiceImpl.java` (`viewUserPermissions(String empCode)`, `findActiveUser` theo emp_code, self-lock so `LoginInfo.getEmpCode()`); `application/api/.../controller/admin/UserPermissionController.java` (path param emp_code); `dto/.../admin/user_permission/*` (userId → empCode); generated `UserPermission` + `UserPermissionMapper`(`.xml`) + `UserPermissionCriteria` (cột `user_permissions.emp_code`); test `UserPermissionControllerIntegrationTest`, `UserPermissionGrantDenyE2EIntegrationTest`, `EffectivePermissionsIntegrationTest`.
 
 **Interfaces:**
 - Produces: `User{ String empCode; Long portalUid; String fullName; String email; String createdBy; String updatedBy; ... }`; `CustomUserAuthMapper.findByEmpCode(String)`, `findRoleCodes(String empCode)`; `CustomUserPermissionMapper.findEffectivePermissions(String empCode)`, `findRoleCodes/findInheritedPermissions/findGrantsByUserId/findDeniesByUserId(String empCode)`.
 
-> NOTE: `User`/`UserMapper` are normally mybatis-generated, but the PK type change is a one-time foundational edit; hand-edit the generated `User` entity and the custom mappers. Update `mybatis-generator/.../generatorConfig.xml` table mapping for `users` later if regenerating.
+> LƯU Ý: `User`/`UserMapper` bình thường do mybatis sinh, nhưng đổi kiểu PK là một edit nền tảng một-lần; sửa tay entity `User` đã sinh và các custom mapper. Cập nhật table mapping `users` trong `mybatis-generator/.../generatorConfig.xml` về sau nếu regenerate.
 
-- [ ] **Step 1: Rewrite `User` entity fields** to match the new `users` table:
+- [ ] **Bước 1: Viết lại field entity `User`** cho khớp bảng `users` mới:
 
 ```java
 @Data @ToString
@@ -192,41 +221,41 @@ public class User implements Serializable {
 }
 ```
 
-- [ ] **Step 2: Change custom mapper interface param types** `Long userId` → `String empCode` in `CustomUserAuthMapper` (`findRoleCodes`, `findPermissionCodes`; rename `findByUsername`→`findByEmpCode(String empCode)` returning a row with `empCode`, `fullName`) and `CustomUserPermissionMapper` (all five methods take `String empCode`).
+- [ ] **Bước 2: Đổi kiểu tham số interface custom mapper** `Long userId` → `String empCode` trong `CustomUserAuthMapper` (`findRoleCodes`, `findPermissionCodes`; đổi tên `findByUsername`→`findByEmpCode(String empCode)` trả về một row có `empCode`, `fullName`) và `CustomUserPermissionMapper` (cả năm method nhận `String empCode`).
 
-- [ ] **Step 3: Update the mapper XML** — change the SQL/`resultMap` to use `emp_code` columns and `#{empCode}` params (e.g. `WHERE u.emp_code = #{empCode}`, role/permission joins via `user_roles.emp_code` / `user_permissions.emp_code`). Keep explicit `resultMap`.
+- [ ] **Bước 3: Cập nhật mapper XML** — đổi SQL/`resultMap` để dùng cột `emp_code` và param `#{empCode}` (vd `WHERE u.emp_code = #{empCode}`, join role/permission qua `user_roles.emp_code` / `user_permissions.emp_code`). Giữ `resultMap` tường minh.
 
-- [ ] **Step 4: Compile persistence + entity**
+- [ ] **Bước 4: Compile persistence + entity**
 
-Run: `mvn -q -pl entity,persistence -am test-compile`
-Expected: BUILD SUCCESS.
+Chạy: `mvn -q -pl entity,persistence -am test-compile`
+Kỳ vọng: BUILD SUCCESS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Bước 5: Commit**
 
 ```bash
 git add entity/ persistence/
 git commit -m "refactor(persistence): key user RBAC lookups by emp_code (String)"
 ```
 
-### Task A3: security-core identity type → `String empCode` (+ superadmin flag)
+### Task A3: Kiểu danh tính security-core → `String empCode` (+ cờ superadmin)
 
 **Files:**
 - Modify: `security/core/.../jwt/JwtPrincipal.java`, `jwt/JwtTokenService.java`, `web/JwtAuthenticationFilter.java`, `web/DynamicAuthorizationFilter.java`, `port/SecurityUser.java`, `port/EffectiveAuthorityResolver.java`
 - Modify: `framework/.../security/model/LoginInfo.java`
 
 **Interfaces:**
-- Produces: `JwtPrincipal{ String empCode; String username; boolean superadmin }`; `LoginInfo{ String empCode; String username; boolean superadmin }` + `getEmpCode()`; `JwtTokenService.issue(String empCode, String username, boolean superadmin)` and `parse(String)→JwtPrincipal`; `EffectiveAuthorityResolver.resolve(String empCode)` / `invalidate(String empCode)` / `invalidateAll()`.
-- Consumes: nothing new.
+- Produces: `JwtPrincipal{ String empCode; String username; boolean superadmin }`; `LoginInfo{ String empCode; String username; boolean superadmin }` + `getEmpCode()`; `JwtTokenService.issue(String empCode, String username, boolean superadmin)` và `parse(String)→JwtPrincipal`; `EffectiveAuthorityResolver.resolve(String empCode)` / `invalidate(String empCode)` / `invalidateAll()`.
+- Consumes: không có gì mới.
 
-- [ ] **Step 1: `JwtPrincipal`** — fields `String empCode, String username, boolean superadmin` (keep `@Value`). `getUid()` callers updated below.
+- [ ] **Bước 1: `JwtPrincipal`** — field `String empCode, String username, boolean superadmin` (giữ `@Value`). Các nơi gọi `getUid()` sẽ cập nhật bên dưới.
 
-- [ ] **Step 2: `LoginInfo`** (framework) — fields `String empCode, String username, boolean superadmin`; rename getter usage `getUid()`→`getEmpCode()`. Keep ThreadLocal `set/fromContext/clear`.
+- [ ] **Bước 2: `LoginInfo`** (framework) — field `String empCode, String username, boolean superadmin`; đổi cách dùng getter `getUid()`→`getEmpCode()`. Giữ ThreadLocal `set/fromContext/clear`.
 
-- [ ] **Step 3: `SecurityUser` port** — field `Long uid` → `String empCode` (keep username/passwordHash/enabled/roles/permissions for now; passwordHash removed in Milestone B).
+- [ ] **Bước 3: Port `SecurityUser`** — field `Long uid` → `String empCode` (tạm giữ username/passwordHash/enabled/roles/permissions; passwordHash gỡ ở Milestone B).
 
-- [ ] **Step 4: `EffectiveAuthorityResolver` port** — change all three methods: `Set<String> resolve(String empCode)`, `void invalidate(String empCode)`, `void invalidateAll()`.
+- [ ] **Bước 4: Port `EffectiveAuthorityResolver`** — đổi cả ba method: `Set<String> resolve(String empCode)`, `void invalidate(String empCode)`, `void invalidateAll()`.
 
-- [ ] **Step 5: `JwtTokenService`** — claims:
+- [ ] **Bước 5: `JwtTokenService`** — claims:
 
 ```java
 private static final String CLAIM_EMP = "empCode";
@@ -247,11 +276,11 @@ public JwtPrincipal parse(String token) {
                             Boolean.TRUE.equals(c.get(CLAIM_SUPERADMIN, Boolean.class)));
 }
 ```
-Update `renewIfNeeded` to `issue(p.getEmpCode(), p.getUsername(), p.isSuperadmin())`.
+Cập nhật `renewIfNeeded` thành `issue(p.getEmpCode(), p.getUsername(), p.isSuperadmin())`.
 
-- [ ] **Step 6: `JwtAuthenticationFilter`** — line 43 becomes `LoginInfo.set(new LoginInfo(principal.getEmpCode(), principal.getUsername(), principal.isSuperadmin()))`.
+- [ ] **Bước 6: `JwtAuthenticationFilter`** — dòng 43 thành `LoginInfo.set(new LoginInfo(principal.getEmpCode(), principal.getUsername(), principal.isSuperadmin()))`.
 
-- [ ] **Step 7: `DynamicAuthorizationFilter`** — replace numeric uid extraction:
+- [ ] **Bước 7: `DynamicAuthorizationFilter`** — thay phần trích uid số:
 
 ```java
 String empCode = (auth.getPrincipal() instanceof JwtPrincipal p) ? p.getEmpCode() : null;
@@ -261,21 +290,21 @@ if (empCode == null) { accessDeniedHandler.handle(req, res, new AccessDeniedExce
 // ... route lookup unchanged ...
 Set<String> effective = resolver.resolve(empCode);
 ```
-(Place the superadmin bypass right after the `publicPathsMatcher` check, before route lookup.)
+(Đặt nhánh superadmin bypass ngay sau check `publicPathsMatcher`, trước khi lookup route.)
 
-- [ ] **Step 8: Compile security-core + framework**
+- [ ] **Bước 8: Compile security-core + framework**
 
-Run: `mvn -q -pl framework,security/core -am test-compile`
-Expected: BUILD SUCCESS (note: `JwtTokenServiceTest` updated in A5).
+Chạy: `mvn -q -pl framework,security/core -am test-compile`
+Kỳ vọng: BUILD SUCCESS (lưu ý: `JwtTokenServiceTest` cập nhật ở A5).
 
-- [ ] **Step 9: Commit**
+- [ ] **Bước 9: Commit**
 
 ```bash
 git add security/core/ framework/
 git commit -m "refactor(security): user identity Long uid -> String empCode + superadmin flag"
 ```
 
-### Task A4: application/api adapters → `String empCode`
+### Task A4: Các adapter application/api → `String empCode`
 
 **Files:**
 - Modify: `application/api/.../security/adapter/EffectiveAuthorityResolverImpl.java`
@@ -285,34 +314,34 @@ git commit -m "refactor(security): user identity Long uid -> String empCode + su
 **Interfaces:**
 - Consumes: `EffectiveAuthorityResolver.resolve(String)`, `CustomUserPermissionMapper.findEffectivePermissions(String)`, `LoginInfo.getEmpCode()`.
 
-- [ ] **Step 1: `EffectiveAuthorityResolverImpl`** — `Cache<String, Set<String>>`; `resolve(String empCode)` / `invalidate(String empCode)`; `cache.get(empCode, k -> Set.copyOf(mapper.findEffectivePermissions(k)))`.
+- [ ] **Bước 1: `EffectiveAuthorityResolverImpl`** — `Cache<String, Set<String>>`; `resolve(String empCode)` / `invalidate(String empCode)`; `cache.get(empCode, k -> Set.copyOf(mapper.findEffectivePermissions(k)))`.
 
-- [ ] **Step 2: `SecurityUserServiceImpl`** — `loadByUsername` now keyed by emp_code path: call `userAuthMapper.findByEmpCode(...)` mapping to `.empCode(row.empCode)`. (This bean is superseded by provisioning in Milestone B; keep compiling here.)
+- [ ] **Bước 2: `SecurityUserServiceImpl`** — `loadByUsername` giờ theo đường emp_code: gọi `userAuthMapper.findByEmpCode(...)` map sang `.empCode(row.empCode)`. (Bean này sẽ bị provisioning thay thế ở Milestone B; ở đây chỉ cần giữ compile.)
 
-- [ ] **Step 3: `AuditInterceptor`** — `getUid(LoginInfo)` → `getEmpCode(LoginInfo)` returning `String` (fallback `"system"` instead of `0L`):
+- [ ] **Bước 3: `AuditInterceptor`** — `getUid(LoginInfo)` → `getEmpCode(LoginInfo)` trả về `String` (fallback `"system"` thay cho `0L`):
 
 ```java
 private String getEmpCode(LoginInfo li) {
     return li != null && li.getEmpCode() != null ? li.getEmpCode() : "system";
 }
 ```
-Update the two call sites (createdBy/updatedBy). Reflective `setAuditingFields` now assigns a `String` to `createdBy`/`updatedBy` (entity fields are `String` per A2).
+Cập nhật hai chỗ gọi (createdBy/updatedBy). `setAuditingFields` bằng reflection giờ gán một `String` vào `createdBy`/`updatedBy` (field entity là `String` theo A2).
 
-- [ ] **Step 4: Commit**
+- [ ] **Bước 4: Commit**
 
 ```bash
 git add application/api/
 git commit -m "refactor(api): security adapters + audit interceptor keyed by empCode"
 ```
 
-### Task A5: Update tests + seed data; full api suite green
+### Task A5: Cập nhật test + seed data; toàn bộ api suite xanh
 
 **Files:**
 - Modify: `application/api/src/test/resources/data.sql`, `schema.sql`
 - Modify: `security/core/src/test/java/.../jwt/JwtTokenServiceTest.java`
-- Modify: api integration tests that reference numeric user ids (e.g. `SecurityIntegrationTest`, `UserPermissionGrantDenyE2EIntegrationTest`, `EffectivePermissionsIntegrationTest`, `UserCrudIntegrationTest`).
+- Modify: các api integration test tham chiếu user id số (vd `SecurityIntegrationTest`, `UserPermissionGrantDenyE2EIntegrationTest`, `EffectivePermissionsIntegrationTest`, `UserCrudIntegrationTest`).
 
-- [ ] **Step 1: Seed `data.sql`** with emp_code-keyed users + roles + grants. Example:
+- [ ] **Bước 1: Seed `data.sql`** với users + roles + grants keyed theo emp_code. Ví dụ:
 
 ```sql
 INSERT INTO users (emp_code, portal_uid, full_name, email, active, created_by, updated_by)
@@ -322,16 +351,16 @@ VALUES ('HP0001', 1, 'Admin Test', 'admin@htmp.vn', 1, 'system', 'system'),
 INSERT INTO user_roles (emp_code, role_id) SELECT 'HP0001', role_id FROM roles WHERE role_code='ADMIN';
 ```
 
-- [ ] **Step 2: Fix `JwtTokenServiceTest`** to use `issue("HP0001","admin",false)` + assert `parse(...).getEmpCode()=="HP0001"` and `isSuperadmin()==false`.
+- [ ] **Bước 2: Sửa `JwtTokenServiceTest`** dùng `issue("HP0001","admin",false)` + assert `parse(...).getEmpCode()=="HP0001"` và `isSuperadmin()==false`.
 
-- [ ] **Step 3: Update api integration tests** — replace numeric-id assumptions with emp_code; where tests minted tokens or invalidated by numeric id, use empCode (e.g. `authorityResolver.invalidate("HP0002")`).
+- [ ] **Bước 3: Cập nhật api integration test** — thay các giả định id-số bằng emp_code; nơi test mint token hoặc invalidate theo id số thì dùng empCode (vd `authorityResolver.invalidate("HP0002")`).
 
-- [ ] **Step 4: Run full api suite**
+- [ ] **Bước 4: Chạy toàn bộ api suite**
 
-Run: `mvn clean package -pl application/api -am`
-Expected: `Tests run: N, Failures: 0, Errors: 0` + BUILD SUCCESS.
+Chạy: `mvn clean package -pl application/api -am`
+Kỳ vọng: `Tests run: N, Failures: 0, Errors: 0` + BUILD SUCCESS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Bước 5: Commit**
 
 ```bash
 git add application/api/ security/core/
@@ -340,27 +369,27 @@ git commit -m "test: adapt RBAC + jwt tests to empCode identity"
 
 ---
 
-## MILESTONE B — codien datasource, 3 ports, SSO bootstrap, remove password login
+## MILESTONE B — datasource codien, 3 port, SSO bootstrap, gỡ password login
 
-> Outcome: cookie-SSO works end-to-end with stubs; password login removed. Tests use port stubs (no real codien/HR needed).
+> Kết quả: cookie-SSO chạy end-to-end với stub; password login đã gỡ. Test dùng port stub (không cần codien/HR thật).
 
-### Task B1: Secondary codien MySQL datasource (read-only)
+### Task B1: Datasource codien MySQL phụ (chỉ-đọc)
 
 **Files:**
-- Modify: `application/api/pom.xml` (add `com.mysql:mysql-connector-j` runtime dep)
+- Modify: `application/api/pom.xml` (thêm dependency runtime `com.mysql:mysql-connector-j`)
 - Create: `application/api/.../config/CodienDataSourceConfig.java`
-- Modify: `application/api/src/main/resources/application.yml` (add `app.codien.*` + a `codien` datasource block)
+- Modify: `application/api/src/main/resources/application.yml` (thêm `app.codien.*` + một block datasource `codien`)
 
 **Interfaces:**
-- Produces: a `@Qualifier("codienSqlSessionFactory")` `SqlSessionFactory` + a `codien` mapper scan limited to `vn.htmp.moldprofile.persistence.dao.codien` (new package), so codien mappers don't collide with the primary factory.
+- Produces: một `SqlSessionFactory` `@Qualifier("codienSqlSessionFactory")` + một mapper scan `codien` giới hạn ở `vn.htmp.moldprofile.persistence.dao.codien` (package mới), để mapper codien không đụng với factory chính.
 
-- [ ] **Step 1:** Add MySQL driver to `application/api/pom.xml` dependencies:
+- [ ] **Bước 1:** Thêm MySQL driver vào dependencies của `application/api/pom.xml`:
 
 ```xml
 <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency>
 ```
 
-- [ ] **Step 2:** Add codien config to `application.yml` (env-driven, read-only):
+- [ ] **Bước 2:** Thêm config codien vào `application.yml` (điều khiển bằng env, chỉ-đọc):
 
 ```yaml
 app:
@@ -371,27 +400,27 @@ app:
     password: ${CODIEN_PASSWORD:}
 ```
 
-- [ ] **Step 3:** Create `CodienDataSourceConfig` — `@ConditionalOnProperty(prefix="app.codien", name="enabled", havingValue="true")`; builds a `HikariDataSource` (read-only) + a dedicated `SqlSessionFactoryBean` scanning `classpath*:.../dao/codien/*.xml`, registered under `codienSqlSessionFactory`. Do NOT attach `AuditInterceptor`.
+- [ ] **Bước 3:** Tạo `CodienDataSourceConfig` — `@ConditionalOnProperty(prefix="app.codien", name="enabled", havingValue="true")`; build một `HikariDataSource` (chỉ-đọc) + một `SqlSessionFactoryBean` riêng scan `classpath*:.../dao/codien/*.xml`, đăng ký dưới `codienSqlSessionFactory`. KHÔNG gắn `AuditInterceptor`.
 
-- [ ] **Step 4: Commit**
+- [ ] **Bước 4: Commit**
 
 ```bash
 git add application/api/pom.xml application/api/src/main/java/.../config/CodienDataSourceConfig.java application/api/src/main/resources/application.yml
 git commit -m "feat(api): secondary read-only codien MySQL datasource (conditional)"
 ```
 
-### Task B2: `MoldProfileAccessGate` port + codien adapter + stub
+### Task B2: Port `MoldProfileAccessGate` + adapter codien + stub
 
 **Files:**
 - Create: `security/core/.../port/MoldProfileAccessGate.java`
-- Create: `application/api/.../security/adapter/CodienAccessGateAdapter.java` (+ codien mapper `persistence/.../dao/codien/CodienPermissionMapper.java` + `.xml`)
+- Create: `application/api/.../security/adapter/CodienAccessGateAdapter.java` (+ mapper codien `persistence/.../dao/codien/CodienPermissionMapper.java` + `.xml`)
 - Create stub: `application/api/.../security/adapter/StubAccessGate.java`
-- Test: `application/api/src/test/java/.../security/CodienAccessGateTest.java` (stub-based)
+- Test: `application/api/src/test/java/.../security/CodienAccessGateTest.java` (dựa trên stub)
 
 **Interfaces:**
 - Produces: `interface MoldProfileAccessGate { boolean exists(long uid); boolean hasMoldProfile(long uid); }`.
 
-- [ ] **Step 1: Write the failing test** (stub gate behavior the bootstrap relies on):
+- [ ] **Bước 1: Viết test fail trước** (hành vi stub gate mà bootstrap phụ thuộc):
 
 ```java
 @Test void stubGate_existsAndMoldProfile() {
@@ -402,9 +431,9 @@ git commit -m "feat(api): secondary read-only codien MySQL datasource (condition
 }
 ```
 
-- [ ] **Step 2: Run → fail** (`StubAccessGate` undefined). Run: `mvn -q -pl application/api -am test -Dtest=CodienAccessGateTest -Dsurefire.failIfNoSpecifiedTests=false`. Expected: compile/FAIL.
+- [ ] **Bước 2: Chạy → fail** (`StubAccessGate` chưa định nghĩa). Chạy: `mvn -q -pl application/api -am test -Dtest=CodienAccessGateTest -Dsurefire.failIfNoSpecifiedTests=false`. Kỳ vọng: compile/FAIL.
 
-- [ ] **Step 3: Define the port**:
+- [ ] **Bước 3: Định nghĩa port**:
 
 ```java
 public interface MoldProfileAccessGate {
@@ -413,9 +442,9 @@ public interface MoldProfileAccessGate {
 }
 ```
 
-- [ ] **Step 4: Implement `StubAccessGate`** (config-driven; `@ConditionalOnProperty(prefix="app.codien", name="enabled", havingValue="false", matchIfMissing=true)`): constructor takes two `Set<Long>` (existing uids, mold-profile uids) sourced from `@Value("${app.codien.stub.existing-uids:}")` / `${app.codien.stub.moldprofile-uids:}`.
+- [ ] **Bước 4: Hiện thực `StubAccessGate`** (điều khiển bằng config; `@ConditionalOnProperty(prefix="app.codien", name="enabled", havingValue="false", matchIfMissing=true)`): constructor nhận hai `Set<Long>` (uid tồn tại, uid mold-profile) lấy từ `@Value("${app.codien.stub.existing-uids:}")` / `${app.codien.stub.moldprofile-uids:}`.
 
-- [ ] **Step 5: Implement `CodienAccessGateAdapter`** (`@ConditionalOnProperty(... enabled=true)`): uses `codienSqlSessionFactory` mapper `CodienPermissionMapper` with two queries:
+- [ ] **Bước 5: Hiện thực `CodienAccessGateAdapter`** (`@ConditionalOnProperty(... enabled=true)`): dùng mapper `CodienPermissionMapper` qua `codienSqlSessionFactory` với hai query:
 
 ```xml
 <select id="existsEmployee" resultType="int">SELECT COUNT(1) FROM employees WHERE id = #{uid}</select>
@@ -430,18 +459,18 @@ public interface MoldProfileAccessGate {
   WHERE ep.employee_id=#{uid} AND ep.is_granted=1 AND p.code='MOLD_PROFILE'
 </select>
 ```
-`hasMoldProfile` returns true if any count > 0. Wrap calls in try/catch → on `Exception` rethrow as `GateUnavailableException` (fail-closed handled by caller).
+`hasMoldProfile` trả về true nếu có count > 0. Bọc các call trong try/catch → khi gặp `Exception` thì ném lại thành `GateUnavailableException` (fail-closed do caller xử lý).
 
-- [ ] **Step 6: Run test → pass.** Run same command. Expected: PASS.
+- [ ] **Bước 6: Chạy test → pass.** Chạy cùng lệnh. Kỳ vọng: PASS.
 
-- [ ] **Step 7: Commit**
+- [ ] **Bước 7: Commit**
 
 ```bash
 git add security/core/ application/api/ persistence/
 git commit -m "feat(security): MoldProfileAccessGate port + codien adapter + stub"
 ```
 
-### Task B3: `PortalTokenReader` port + cookie decoder + stub
+### Task B3: Port `PortalTokenReader` + decoder cookie + stub
 
 **Files:**
 - Create: `security/core/.../port/PortalTokenReader.java` (+ `port/PortalIdentity.java`)
@@ -451,7 +480,7 @@ git commit -m "feat(security): MoldProfileAccessGate port + codien adapter + stu
 **Interfaces:**
 - Produces: `record PortalIdentity(String maNV, long uid, String role)`; `interface PortalTokenReader { Optional<PortalIdentity> read(HttpServletRequest req); }`.
 
-- [ ] **Step 1: Write the failing test** — decode a sample unsigned-parse JWT cookie:
+- [ ] **Bước 1: Viết test fail trước** — decode một cookie JWT mẫu kiểu parse-không-ký:
 
 ```java
 @Test void decodesCookieWithoutVerifying() {
@@ -466,20 +495,20 @@ git commit -m "feat(security): MoldProfileAccessGate port + codien adapter + stu
 }
 ```
 
-- [ ] **Step 2: Run → fail.** Run: `mvn -q -pl application/api -am test -Dtest=PortalCookieTokenReaderTest -Dsurefire.failIfNoSpecifiedTests=false`. Expected FAIL.
+- [ ] **Bước 2: Chạy → fail.** Chạy: `mvn -q -pl application/api -am test -Dtest=PortalCookieTokenReaderTest -Dsurefire.failIfNoSpecifiedTests=false`. Kỳ vọng FAIL.
 
-- [ ] **Step 3: Implement** — find cookie `access_token` (name from `${app.portal.cookie-name:access_token}`), split on `.`, base64url-decode the middle segment, parse JSON (Jackson) → `PortalIdentity(sub, uid, role)`. Missing cookie/malformed → `Optional.empty()`. **No signature verification.**
+- [ ] **Bước 3: Hiện thực** — tìm cookie `access_token` (tên lấy từ `${app.portal.cookie-name:access_token}`), split theo `.`, base64url-decode đoạn giữa, parse JSON (Jackson) → `PortalIdentity(sub, uid, role)`. Thiếu cookie/sai định dạng → `Optional.empty()`. **Không verify chữ ký.**
 
-- [ ] **Step 4: Run → pass.** Expected PASS.
+- [ ] **Bước 4: Chạy → pass.** Kỳ vọng PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Bước 5: Commit**
 
 ```bash
 git add security/core/ application/api/
 git commit -m "feat(security): PortalTokenReader (decode cookie, no verify)"
 ```
 
-### Task B4: `HrDirectoryClient` port + adapter + `HrDirectoryCache`
+### Task B4: Port `HrDirectoryClient` + adapter + `HrDirectoryCache`
 
 **Files:**
 - Create: `security/core/.../port/HrDirectoryClient.java` (+ `port/HrEmployee.java`)
@@ -491,7 +520,7 @@ git commit -m "feat(security): PortalTokenReader (decode cookie, no verify)"
 **Interfaces:**
 - Produces: `record HrEmployee(String maNV, String hoVaTen, String email, String boPhan, String phongBan, String chucDanh, String trangThai)`; `interface HrDirectoryClient { List<HrEmployee> fetchEmployees(); }`; `HrDirectoryCache.findByMaNV(String): Optional<HrEmployee>` + `all(): List<HrEmployee>`.
 
-- [ ] **Step 1: Write the failing test** — cache loads from a stub client, serves by MaNV, keeps old snapshot on reload error:
+- [ ] **Bước 1: Viết test fail trước** — cache nạp từ stub client, phục vụ theo MaNV, giữ snapshot cũ khi reload lỗi:
 
 ```java
 @Test void cacheServesByMaNV_andKeepsOldOnError() {
@@ -506,17 +535,17 @@ git commit -m "feat(security): PortalTokenReader (decode cookie, no verify)"
 }
 ```
 
-- [ ] **Step 2: Run → fail.** Run: `mvn -q -pl application/api -am test -Dtest=HrDirectoryCacheTest -Dsurefire.failIfNoSpecifiedTests=false`. Expected FAIL.
+- [ ] **Bước 2: Chạy → fail.** Chạy: `mvn -q -pl application/api -am test -Dtest=HrDirectoryCacheTest -Dsurefire.failIfNoSpecifiedTests=false`. Kỳ vọng FAIL.
 
-- [ ] **Step 3: Implement `HrDirectoryCache`** — `volatile Map<String,HrEmployee> byMaNV`; `@PostConstruct reload()`; `@Scheduled(fixedDelayString="${app.hr.reload-interval:30m}") reload()`; reload calls `client.fetchEmployees()`, builds new map, swaps reference; on exception → log error, keep old map (don't clear). `findByMaNV`/`all` read the volatile snapshot.
+- [ ] **Bước 3: Hiện thực `HrDirectoryCache`** — `volatile Map<String,HrEmployee> byMaNV`; `@PostConstruct reload()`; `@Scheduled(fixedDelayString="${app.hr.reload-interval:30m}") reload()`; reload gọi `client.fetchEmployees()`, build map mới, swap reference; khi exception → log error, giữ map cũ (đừng clear). `findByMaNV`/`all` đọc snapshot volatile.
 
-- [ ] **Step 4: Implement `HrApiClient`** — Spring `RestClient` GET `${app.hr.url:http://10.0.9.254:3000/api/hralldata}` → `List<HrEmployee>` (Jackson maps `MaNV`,`HoVaTen`,`Email`,`BoPhan`,`PhongBan`,`ChucDanh`,`TrangThai` via `@JsonProperty`). Public API, no auth header.
+- [ ] **Bước 4: Hiện thực `HrApiClient`** — `RestClient` của Spring GET `${app.hr.url:http://10.0.9.254:3000/api/hralldata}` → `List<HrEmployee>` (Jackson map `MaNV`,`HoVaTen`,`Email`,`BoPhan`,`PhongBan`,`ChucDanh`,`TrangThai` qua `@JsonProperty`). API public, không header auth.
 
-- [ ] **Step 5: Enable scheduling** — ensure `@EnableScheduling` is active (already used by `RoutePermissionPolicyImpl`; confirm a `@Configuration @EnableScheduling` exists, else add to a config in api).
+- [ ] **Bước 5: Bật scheduling** — đảm bảo `@EnableScheduling` đang active (đã dùng bởi `RoutePermissionPolicyImpl`; xác nhận có một `@Configuration @EnableScheduling`, nếu không thì thêm vào một config trong api).
 
-- [ ] **Step 6: Run test → pass.** Expected PASS.
+- [ ] **Bước 6: Chạy test → pass.** Kỳ vọng PASS.
 
-- [ ] **Step 7: Commit**
+- [ ] **Bước 7: Commit**
 
 ```bash
 git add security/core/ application/api/
@@ -529,14 +558,14 @@ git commit -m "feat(security): HR directory client + in-memory cache (startup + 
 - Create: `application/api/.../security/adapter/UserProvisioningServiceImpl.java` (+ port `security/core/.../port/UserProvisioningService.java`)
 - Create: `security/core/.../service/SsoBootstrapService.java`
 - Create: `security/core/.../web/SsoBootstrapController.java` + `web/dto/SessionResponse.java`
-- Modify: `config/SecurityModuleAutoConfiguration.java` (whitelist `/auth/session`; wire `SsoBootstrapService` bean)
+- Modify: `config/SecurityModuleAutoConfiguration.java` (whitelist `/auth/session`; wire bean `SsoBootstrapService`)
 - Test: `application/api/src/test/java/.../security/SsoBootstrapIntegrationTest.java`
 
 **Interfaces:**
 - Consumes: `PortalTokenReader`, `MoldProfileAccessGate`, `HrDirectoryCache`, `UserProvisioningService`, `EffectiveAuthorityResolver`, `JwtTokenService`.
 - Produces: `record SessionResponse(String token, UserDto user, List<String> permissions)`; `UserProvisioningService.provision(String empCode, long uid, HrEmployee hr): void`.
 
-- [ ] **Step 1: Write the failing integration test** (stubs wired via test profile):
+- [ ] **Bước 1: Viết integration test fail trước** (stub wire qua test profile):
 
 ```java
 @Test void superadmin_existsInCodien_getsTokenAndFullAccess() throws Exception {
@@ -552,9 +581,9 @@ git commit -m "feat(security): HR directory client + in-memory cache (startup + 
 }
 ```
 
-- [ ] **Step 2: Run → fail.** Run: `mvn -q -pl application/api -am test -Dtest=SsoBootstrapIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false`. Expected FAIL (404/no bean).
+- [ ] **Bước 2: Chạy → fail.** Chạy: `mvn -q -pl application/api -am test -Dtest=SsoBootstrapIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false`. Kỳ vọng FAIL (404/không có bean).
 
-- [ ] **Step 3: Implement `SsoBootstrapService.bootstrap(HttpServletRequest)`**:
+- [ ] **Bước 3: Hiện thực `SsoBootstrapService.bootstrap(HttpServletRequest)`**:
 
 ```java
 PortalIdentity id = tokenReader.read(req).orElseThrow(() -> new AuthenticationCredentialsNotFoundException("No portal cookie"));
@@ -567,44 +596,44 @@ Set<String> perms = superadmin ? Set.of("*") : resolver.resolve(id.maNV());
 String token = jwt.issue(id.maNV(), hr != null ? hr.hoVaTen() : id.maNV(), superadmin);
 return new SessionResponse(token, new UserDto(id.maNV(), hr!=null?hr.hoVaTen():null, id.role(), superadmin), List.copyOf(perms));
 ```
-Wrap gate call so `GateUnavailableException` → `AccessDeniedException` (fail-closed).
+Bọc call gate sao cho `GateUnavailableException` → `AccessDeniedException` (fail-closed).
 
-- [ ] **Step 4: Implement `UserProvisioningServiceImpl.provision`** — upsert `users` by emp_code (insert if absent: emp_code, portal_uid, full_name/email from HR; else update portal_uid/full_name/email). Idempotent.
+- [ ] **Bước 4: Hiện thực `UserProvisioningServiceImpl.provision`** — upsert `users` theo emp_code (insert nếu chưa có: emp_code, portal_uid, full_name/email từ HR; nếu có thì update portal_uid/full_name/email). Idempotent.
 
-- [ ] **Step 5: Implement `SsoBootstrapController`** — `@GetMapping("${...}/auth/session")` calling the service; map `AuthenticationCredentialsNotFoundException`→401, `AccessDeniedException`→403 (the existing advice already maps these).
+- [ ] **Bước 5: Hiện thực `SsoBootstrapController`** — `@GetMapping("${...}/auth/session")` gọi service; map `AuthenticationCredentialsNotFoundException`→401, `AccessDeniedException`→403 (advice sẵn có đã map các cái này).
 
-- [ ] **Step 6: Whitelist `/auth/session`** — add `"/auth/session"` to `DEFAULT_PUBLIC_PATHS` in `SecurityModuleAutoConfiguration` (replace the removed `/auth/login`).
+- [ ] **Bước 6: Whitelist `/auth/session`** — thêm `"/auth/session"` vào `DEFAULT_PUBLIC_PATHS` trong `SecurityModuleAutoConfiguration` (thay cho `/auth/login` đã gỡ).
 
-- [ ] **Step 7: Run test → pass.** Expected PASS.
+- [ ] **Bước 7: Chạy test → pass.** Kỳ vọng PASS.
 
-- [ ] **Step 8: Commit**
+- [ ] **Bước 8: Commit**
 
 ```bash
 git add security/core/ application/api/
 git commit -m "feat(security): SSO bootstrap /auth/session (gate + provision + issue local JWT)"
 ```
 
-### Task B6: Remove password login
+### Task B6: Gỡ password login
 
 **Files:**
 - Delete: `security/core/.../web/AuthController.java`, `web/dto/LoginRequest.java`, `web/dto/LoginResponse.java`
-- Modify: `security/core/.../config/SecurityModuleAutoConfiguration.java` (remove `passwordEncoder` bean if now unused; keep if `BCrypt` referenced elsewhere — it is not after this), remove `/auth/login` from whitelist (done in B5)
-- Modify/Delete: `application/api/.../security/SecurityUserServiceImpl.java` + the `SecurityUserService`/`SecurityUser` ports (now unused) — remove or repurpose
-- Modify: any test referencing `/auth/login`
+- Modify: `security/core/.../config/SecurityModuleAutoConfiguration.java` (gỡ bean `passwordEncoder` nếu giờ không dùng; giữ nếu `BCrypt` còn tham chiếu ở chỗ khác — sau bước này thì không), gỡ `/auth/login` khỏi whitelist (đã làm ở B5)
+- Modify/Delete: `application/api/.../security/SecurityUserServiceImpl.java` + các port `SecurityUserService`/`SecurityUser` (giờ không dùng) — gỡ hoặc tái mục đích
+- Modify: bất kỳ test nào tham chiếu `/auth/login`
 
 **Interfaces:**
 - Removes: `POST /auth/login`, `SecurityUserService.loadByUsername`, `SecurityUser.passwordHash`.
 
-- [ ] **Step 1: Delete** `AuthController`, `LoginRequest`, `LoginResponse`.
-- [ ] **Step 2: Remove** `SecurityUserService` + `SecurityUser` ports and `SecurityUserServiceImpl` (no longer referenced once login is gone). Remove the `passwordEncoder` bean from `SecurityModuleAutoConfiguration`.
-- [ ] **Step 3: Update tests** — replace any `/auth/login` login helper with a `/auth/session` bootstrap (portal cookie) helper; tests now obtain the local JWT from `/auth/session`.
+- [ ] **Bước 1: Delete** `AuthController`, `LoginRequest`, `LoginResponse`.
+- [ ] **Bước 2: Gỡ** các port `SecurityUserService` + `SecurityUser` và `SecurityUserServiceImpl` (không còn ai tham chiếu sau khi bỏ login). Gỡ bean `passwordEncoder` khỏi `SecurityModuleAutoConfiguration`.
+- [ ] **Bước 3: Cập nhật test** — thay mọi helper login `/auth/login` bằng helper bootstrap `/auth/session` (cookie portal); test giờ lấy JWT cục bộ từ `/auth/session`.
 
-- [ ] **Step 4: Run full api suite.**
+- [ ] **Bước 4: Chạy toàn bộ api suite.**
 
-Run: `mvn clean package -pl application/api -am`
-Expected: BUILD SUCCESS, all tests pass.
+Chạy: `mvn clean package -pl application/api -am`
+Kỳ vọng: BUILD SUCCESS, mọi test pass.
 
-- [ ] **Step 5: Commit**
+- [ ] **Bước 5: Commit**
 
 ```bash
 git add -A
@@ -613,28 +642,28 @@ git commit -m "refactor(security): remove password login (replaced by portal SSO
 
 ---
 
-## MILESTONE C — Frontend auth (no login screen)
+## MILESTONE C — Frontend auth (không có màn hình login)
 
 ### Task C1: FE auth store + bootstrap + Bearer + route guard
 
 **Files:**
 - Create: `mold-profile-fe/src/features/auth/composables/useAuthSession.ts` + `mold-profile-fe/src/app/stores/auth.ts` (Pinia)
-- Modify: `mold-profile-fe/src/shared/api/httpClient.ts` (attach Bearer from auth store; on 401 re-bootstrap once)
-- Modify: `mold-profile-fe/src/app/router/` guard (require session; no login route)
+- Modify: `mold-profile-fe/src/shared/api/httpClient.ts` (gắn Bearer từ auth store; khi 401 re-bootstrap một lần)
+- Modify: guard `mold-profile-fe/src/app/router/` (yêu cầu session; không có route login)
 
 **Interfaces:**
 - Consumes: `GET /api/v1/auth/session → { token, user, permissions[] }`.
-- Produces: `useAuthStore()` with `token`, `user`, `permissions`, `bootstrap()`, `hasPermission(code)`.
+- Produces: `useAuthStore()` với `token`, `user`, `permissions`, `bootstrap()`, `hasPermission(code)`.
 
-- [ ] **Step 1: Pinia `auth` store** — state `{ token, user, permissions }`; action `bootstrap()` calls `GET /auth/session` (cookie sent automatically, `withCredentials: true`), stores token/user/permissions; getter `hasPermission(code) = user.superadmin || permissions.includes(code)`.
-- [ ] **Step 2: `httpClient.ts`** — request interceptor adds `Authorization: Bearer ${authStore.token}` when present (keep existing `X-Request-Id`); response interceptor: on 401, call `bootstrap()` once and retry the original request; if still 401 → show "Không có quyền truy cập".
-- [ ] **Step 3: Router guard** — `beforeEach`: if no `authStore.token`, `await authStore.bootstrap()`; on failure route to an "access denied" view. No `/login` route.
-- [ ] **Step 4: Build FE.**
+- [ ] **Bước 1: Pinia store `auth`** — state `{ token, user, permissions }`; action `bootstrap()` gọi `GET /auth/session` (cookie gửi tự động, `withCredentials: true`), lưu token/user/permissions; getter `hasPermission(code) = user.superadmin || permissions.includes(code)`.
+- [ ] **Bước 2: `httpClient.ts`** — request interceptor thêm `Authorization: Bearer ${authStore.token}` khi có (giữ `X-Request-Id` sẵn có); response interceptor: khi 401, gọi `bootstrap()` một lần rồi retry request gốc; nếu vẫn 401 → hiện "Không có quyền truy cập".
+- [ ] **Bước 3: Router guard** — `beforeEach`: nếu chưa có `authStore.token`, `await authStore.bootstrap()`; khi thất bại điều hướng tới view "access denied". Không có route `/login`.
+- [ ] **Bước 4: Build FE.**
 
-Run (from `mold-profile-fe/`): `npm run build`
-Expected: build success, type-check passes.
+Chạy (từ `mold-profile-fe/`): `npm run build`
+Kỳ vọng: build thành công, type-check pass.
 
-- [ ] **Step 5: Commit**
+- [ ] **Bước 5: Commit**
 
 ```bash
 git add mold-profile-fe/src/
@@ -643,15 +672,15 @@ git commit -m "feat(fe): portal-SSO auth store + bootstrap + bearer interceptor 
 
 ---
 
-## Self-Review (completed by author)
+## Tự review (do tác giả hoàn thành)
 
-**Spec coverage:** §3 bootstrap → B5; §4 RBAC/SUPERADMIN bypass → A3(step7)+B5; §5 identity empCode + schema → A1–A4; §6 ports+cache+multi-datasource → B1–B4; §6 codien query → B2; §7 remove password-login + uid→empCode → A3,A4,B6; FE → C1. Out-of-scope (§3.7 UI, domain, email, route_permissions for domain) intentionally excluded.
+**Độ phủ spec:** §3 bootstrap → B5; §4 RBAC/SUPERADMIN bypass → A3(bước7)+B5; §5 danh tính empCode + schema → A1–A4; §6 ports+cache+multi-datasource → B1–B4; §6 query codien → B2; §7 gỡ password-login + uid→empCode → A3,A4,B6; FE → C1. Ngoài phạm vi (UI §3.7, domain, email, route_permissions cho domain) chủ động loại trừ.
 
-**Placeholders:** none — each task has concrete files, code, and run/expected commands. Open infra values (codien creds, HR URL) are env vars with documented keys and stub fallbacks, not code placeholders.
+**Placeholder:** không có — mỗi task có file cụ thể, code, và lệnh run/expected. Các giá trị hạ tầng mở (creds codien, HR URL) là env var với key được tài liệu hóa và fallback stub, không phải placeholder trong code.
 
-**Type consistency:** identity is `String empCode` across `JwtPrincipal`/`LoginInfo`/`SecurityUser`/`EffectiveAuthorityResolver`/mappers/audit; gate uses `long uid` (codien only); `PortalIdentity(maNV, uid, role)`; `JwtTokenService.issue(String,String,boolean)`; resolver `resolve(String)`. Consistent across tasks.
+**Nhất quán kiểu:** danh tính là `String empCode` xuyên suốt `JwtPrincipal`/`LoginInfo`/`SecurityUser`/`EffectiveAuthorityResolver`/mapper/audit; gate dùng `long uid` (chỉ codien); `PortalIdentity(maNV, uid, role)`; `JwtTokenService.issue(String,String,boolean)`; resolver `resolve(String)`. Nhất quán qua các task.
 
-## Open items for the implementer (carry from spec §9)
-1. Real codien connection (`CODIEN_URL/USER/PASSWORD`) + confirm `MOLD_PROFILE` is the exact `permissions.code`. Until then run with `app.codien.enabled=false` (StubAccessGate).
-2. Confirm HR API returns a flat array; if paginated, adapt `HrApiClient`.
-3. Confirm cookie name `access_token` + deploy mold-profile FE/BE on the SAME domain as the portal.
+## Hạng mục còn mở cho người triển khai (mang theo từ spec §9)
+1. Kết nối codien thật (`CODIEN_URL/USER/PASSWORD`) + xác nhận `MOLD_PROFILE` đúng là `permissions.code`. Trong lúc chưa có thì chạy với `app.codien.enabled=false` (StubAccessGate).
+2. Xác nhận HR API trả về mảng phẳng; nếu phân trang thì chỉnh `HrApiClient`.
+3. Xác nhận tên cookie `access_token` + deploy mold-profile FE/BE TRÊN CÙNG domain với portal.
