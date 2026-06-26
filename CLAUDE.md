@@ -28,6 +28,42 @@ Trước khi làm bất kỳ task nào, xác định nó thuộc phần nào và
 
 Mỗi file con đã khai phần **"AI Agent — Skills Integration"** quy định skill nào tự áp dụng và quy trình trước khi implement cho phần đó.
 
+## Quy trình làm việc (workflow)
+
+Chuỗi chuẩn cho mọi feature/refactor lớn — **KHÔNG nhảy thẳng vào code**:
+
+> **brainstorm → spec (`docs/superpowers/specs/`) → plan (`docs/superpowers/plans/`) → issues (GitHub) → implement**
+
+Mỗi mắt xích có đầu ra cụ thể; commit thường xuyên, làm trên feature branch (KHÔNG commit thẳng `main`). Chi tiết build/test theo `mold-profile-be/CLAUDE.md`.
+
+### Plan → issues (skill `to-issues`)
+
+Khi đã có plan, chẻ thành các issue **vertical slice (tracer bullet)** rồi publish lên GitHub Issues:
+
+- **Vertical, KHÔNG horizontal**: mỗi slice cắt xuyên hết các tầng (schema → API → UI → test) và **tự verify/demo được**, KHÔNG phải 1 lát của 1 tầng (vd "chỉ migration", "chỉ entity").
+- **Prefactor trước**: phần dọn dẹp/đổi nền (vd đổi kiểu identity) là slice đầu tiên — "make the change easy, then make the easy change".
+- **Quiz trước khi publish**: trình bày danh sách đánh số (Title · Blocked by · user stories) và hỏi user về độ mịn + quan hệ phụ thuộc; lặp tới khi user duyệt.
+- **Publish theo thứ tự phụ thuộc** (blocker trước) để điền số issue thật vào "Blocked by"; gắn label `ready-for-agent` (xem "Triage labels"). KHÔNG sửa/đóng issue cha.
+
+### Review trước khi code (BẮT BUỘC khi execute plan)
+
+Plan có thể **under-scope** so với code thật. Trước khi sửa dòng nào:
+
+1. **Rà blast radius**: grep mọi usage của thứ sắp đổi (kiểu, cột DB, method, mapper, generated artifact, test) — không tin danh sách file trong plan là đủ.
+2. **Đối chiếu plan ↔ code thật**: đặc biệt code generated (mybatis-generator) + feature CRUD ăn theo (vd `User`/`UserPermission` keyed theo `userId`).
+3. **Gặp gap/blocker → DỪNG và báo user** kèm phân tích + lựa chọn, KHÔNG implement nửa vời rồi để build đỏ. (Đúng bài học #9: đổi PK `userId`→`empCode` làm vỡ cả CRUD `User`/`UserPermission` mà plan không liệt kê.)
+
+### gh CLI (máy Windows này)
+
+`gh` KHÔNG có trong PATH (cả Bash lẫn PowerShell). Gọi qua đường dẫn đầy đủ trong PowerShell:
+
+```powershell
+$gh = "C:\Program Files\GitHub CLI\gh.exe"
+& $gh issue list --state all --json number,title | ConvertFrom-Json | ForEach-Object { "#$($_.number) $($_.title)" }
+```
+
+Lưu ý quoting: jq expression của `gh` dễ vỡ trong PowerShell — ưu tiên `--json ...` rồi `ConvertFrom-Json` thay vì `-q`.
+
 ## Logging (áp dụng cả 2 phần)
 
 Chi tiết theo phần: **Backend** → [`mold-profile-be/CLAUDE.md`](mold-profile-be/CLAUDE.md) (mục "Logging"). **Frontend** → [`mold-profile-fe/CLAUDE.md`](mold-profile-fe/CLAUDE.md) (mục "Logging").
