@@ -92,8 +92,11 @@ curl http://localhost:9000/api/v1/actuator/health
 ## Module map (thứ tự build & chiều phụ thuộc)
 
 ```
-framework  → security → dto → entity → persistence → business → application/{api,batch}
-                                                       (+ mybatis-generator, mybatis-schema-migration: tooling)
+framework → dto → entity → persistence → business → application/{api,batch}
+                                                     (+ mybatis-generator, mybatis-schema-migration: tooling)
+
+security/{core,google}: module hạ tầng ĐỘC LẬP — CHỈ application/api cắm vào.
+                        business KHÔNG phụ thuộc security (đã decouple, xem mục Security).
 ```
 
 | Module | Trách nhiệm |
@@ -101,14 +104,14 @@ framework  → security → dto → entity → persistence → business → appl
 | `framework` | Core dùng chung: `ErrorResponse`/`ErrorCode`, `DefaultRestExceptionControllerAdvice`, validators (`framework/validation`), `MessageService` (i18n), `LoginInfo` (ThreadLocal principal), util. Không phụ thuộc module nào. |
 | `security` | **Aggregator (packaging=pom)** gom `security/core` (artifactId `security-core`) + `security/google` (artifactId `security-google`). Java package giữ nguyên `vn.htmp.moldprofile.security.*`. |
 | `security/core` | **Module security tái sử dụng, auto-config.** JWT HS256 + RBAC, deny-all-except-whitelist, login password, 401/403 handlers. App khác khai dependency `security-core` + set secret + cung cấp 1 bean `SecurityUserService`. |
-| `security/google` | **Google OAuth 2.0** (Authorization Code flow), auto-config. App khai dependency `security-google` (kéo theo `security-core`) + set `GOOGLE_OAUTH_*` + cung cấp 1 bean `GoogleUserSyncService`. |
+| `security/google` | **Google OAuth 2.0** (Authorization Code flow), auto-config. **Hiện KHÔNG app nào dùng — `application/api` đã gỡ wiring Google OAuth** (giữ module để bật lại sau, xem mục Security). Khi bật lại: app khai dependency `security-google` (kéo theo `security-core`) + set `GOOGLE_OAUTH_*` + cung cấp 1 bean `GoogleUserSyncService`. |
 | `entity` | Entity MyBatis (vd `User`). |
 | `dto` | DTO + flow `common` (`REQUEST/DXO/PRM/RST/RESPONSE`, `Envelope/Meta`). |
 | `persistence` | DAO MyBatis (interface + XML colocated). |
-| `business` | `business-interface` (service interface) + `business-implementation` (impl). |
+| `business` | `business-interface` (service interface) + `business-implementation` (impl). **KHÔNG phụ thuộc `security`** — service RBAC admin không gọi sang security; cache tự refresh theo TTL (xem mục Security). |
 | `application` | Aggregator POM (packaging=pom) gom các app deployable. Shared deps (`business-implementation`, `spring-boot-maven-plugin`) khai 1 chỗ. Thêm app mới: tạo `application/<tên>/`. |
-| `application/api` | App chính (`PointManagementSysApplication`), controller, config, exception advice, adapter security. |
-| `application/batch` | Batch job độc lập (KHÔNG khai dependency `security`). |
+| `application/api` | App chính (`PointManagementSysApplication`), controller, config, exception advice, adapter security. **Khai dependency `security-core` TRỰC TIẾP** (nơi duy nhất cắm security vào; trước đây ăn ké transitive qua business). |
+| `application/batch` | Batch job độc lập (KHÔNG khai — và sau khi decouple, KHÔNG còn kéo transitive — dependency `security`; context load + build độc lập). |
 | `mybatis-generator` / `mybatis-schema-migration` | Tooling (generate code / DDL migration). |
 
 ## Coding rules / quy ước (BẮT BUỘC tuân theo)
@@ -135,12 +138,14 @@ framework  → security → dto → entity → persistence → business → appl
 - `@ControllerAdvice`: `DefaultRestExceptionControllerAdvice` (framework, có catch-all `Exception`→500) được kế thừa bởi `ExceptionControllerAdvice` (application/api). **Method-security ném exception BÊN TRONG controller** nên phải map ở application/api advice: `AccessDeniedException`→403, `AuthenticationException`→401 (nếu không sẽ bị catch-all nuốt thành 500).
 
 ### Security
-- **Module `security` là aggregator `security/{core,google}`**: `security-core` (login password + JWT + RBAC) và `security-google` (Google OAuth). App khai dependency `security-core` (+ `security-google` nếu cần Google login). Java package giữ nguyên `vn.htmp.moldprofile.security.*`. Mọi reference cũ tới artifactId `security` đã đổi sang `security-core`.
+- **Module `security` là aggregator `security/{core,google}`**: `security-core` (login password + JWT + RBAC) và `security-google` (Google OAuth). App khai dependency `security-core` (+ `security-google` nếu cần Google login). Java package giữ nguyên `vn.htmp.moldprofile.security.*`. Mọi reference cũ tới artifactId `security` đã đổi sang `security-core`. **Hiện `application/api` CHỈ dùng `security-core` (khai trực tiếp); Google OAuth đã gỡ wiring khỏi api.**
 - Module `security` **auto-config** (`@AutoConfiguration` + `AutoConfiguration.imports`). App `@SpringBootApplication(scanBasePackages="vn.htmp.moldprofile")` nên auto-config bị `AutoConfigurationExcludeFilter` loại khỏi component scan (đúng ý).
+- **Thứ tự auto-config (QUAN TRỌNG — KHÔNG bỏ):** `SecurityModuleAutoConfiguration` khai `@AutoConfigureBefore(SecurityAutoConfiguration.class` + tên `ManagementWebSecurityAutoConfiguration` của actuator`)` để `SecurityFilterChain` của module thắng race `@ConditionalOnMissingBean(SecurityFilterChain.class)`. Boot sắp xếp auto-config theo **alphabet FQN** khi không có thứ tự rõ ràng — package `vn.htmp.moldprofile.*` đứng SAU `org.springframework.*`, nên thiếu annotation này thì chain mặc định của Boot/actuator sẽ thắng và **vô hiệu hoá JWT + RBAC một cách âm thầm** (mọi request rơi vào chain "authenticate-all" → `/auth/login` 403, whitelist 401). ⚠️ Nhớ kiểm tra lại khi đổi root package.
 - `AuthController` là **`@RestController`** (được component scan bắt) — KHÔNG đăng ký lại bằng `@Bean` (plain `@Bean` + type-level `@RequestMapping` KHÔNG được map handler trong setup này → `/auth/login` không hoạt động).
 - Phân quyền method-level: `@PreAuthorize("hasAuthority('PERMISSION_CODE')")` (vd `USER_READ`, `USER_WRITE`). Authority string = `permission_code` trong DB; role map thành `ROLE_<code>`.
 - App tiêu thụ phải cung cấp 1 bean `SecurityUserService` (application/api: `SecurityUserServiceImpl` đọc qua `UserAuthMapper`). Secret: property `app.security.jwt.secret` (≥ 32 bytes); TTL `expiration` (30m), tự gia hạn khi còn ≤ `renew-window` (3m) qua header `X-New-Access-Token`.
-- **Google OAuth** (`security-google`): `POST /auth/google/callback` `{code, redirectUri}` → BE exchange code với Google, verify `id_token` (lib `google-api-client`), upsert user qua port `GoogleUserSyncService` (app cung cấp bean — `GoogleUserSyncServiceImpl` ở application/api), cấp JWT giống password login. Auto-link theo email khi `email_verified=true`, auto-signup gán role `app.security.oauth.google.default-role-code` (mặc định `USER`). `redirectUri` phải nằm trong `allowed-redirect-uris` (chống open-redirect). User OAuth-only: `username=email`, `password=''` (KHÔNG password-login được — `AuthController` chặn empty hash). Schema: cột `users.google_sub` + unique partial index (regenerate `User` entity sau khi ALTER — **xoá `UserMapper.xml` trước khi `mybatis-generator:generate`** vì generator merge/append XML gây trùng `BaseResultMap`). Env: `GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI`, `GOOGLE_OAUTH_ENABLED`. Lỗi Google upstream → `GoogleAuthException` → 502 (`EBADGATEWAY`).
+- **Decouple business ↔ security:** service RBAC admin (`RoutePermissionServiceImpl`, `UserPermissionServiceImpl` ở `business-implementation`) **KHÔNG** gọi `policy.refresh()` / `resolver.invalidate()` và `business-implementation` **KHÔNG** khai dependency `security`. Cache RBAC tự làm mới theo thời gian: route→permission qua `@Scheduled` (`app.security.route-permissions.refresh-interval-seconds`, ≤60s); effective-authority qua Caffeine `expireAfterWrite` (`app.security.effective-authority.cache-ttl`, ≤30s). **Hệ quả:** đổi RBAC có hiệu lực trong cửa sổ TTL, KHÔNG tức thì. Nếu sau này cần tức thì → dùng Spring `ApplicationEvent` (business publish, security `@EventListener`) để vừa tức thì vừa giữ decoupling — KHÔNG inject lại port security vào business.
+- **Google OAuth** (`security-google`) — ⚠️ **ĐÃ GỠ khỏi `application/api`** (xoá `GoogleUserSyncServiceImpl`, `GoogleClientServiceConfigurationProperties`, handler `GoogleAuthException`, block `oauth.google` trong `application.yml`, 2 integration test; api bỏ dependency `security-google`). Module `security-google` vẫn còn để bật lại. **Bật lại:** thêm dependency `security-google` vào `application/api`, cung cấp bean `GoogleUserSyncService` (vd `GoogleUserSyncServiceImpl`), khai lại config + env `GOOGLE_OAUTH_*`. Cơ chế (khi bật): `POST /auth/google/callback` `{code, redirectUri}` → BE exchange code với Google, verify `id_token` (lib `google-api-client`), upsert user qua port `GoogleUserSyncService` (app cung cấp bean — `GoogleUserSyncServiceImpl` ở application/api), cấp JWT giống password login. Auto-link theo email khi `email_verified=true`, auto-signup gán role `app.security.oauth.google.default-role-code` (mặc định `USER`). `redirectUri` phải nằm trong `allowed-redirect-uris` (chống open-redirect). User OAuth-only: `username=email`, `password=''` (KHÔNG password-login được — `AuthController` chặn empty hash). Schema: cột `users.google_sub` + unique partial index (regenerate `User` entity sau khi ALTER — **xoá `UserMapper.xml` trước khi `mybatis-generator:generate`** vì generator merge/append XML gây trùng `BaseResultMap`). Env: `GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI`, `GOOGLE_OAUTH_ENABLED`. Lỗi Google upstream → `GoogleAuthException` → 502 (`EBADGATEWAY`).
 
 ### Config & secrets
 - Cấu hình qua **env var + Spring profile** (`development` / `staging` / `production`). KHÔNG hardcode secret.

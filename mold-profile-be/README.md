@@ -1,4 +1,4 @@
-# point-management-sys — Spring Boot 3 multi-module base
+# mold-profile-be — Spring Boot 3 multi-module backend
 
 Base template (groupId `vn.htmp.moldprofile`) để khởi tạo dự án Java mới: **Spring Boot 3.3.5 / Java 21**, kiến trúc **multi-module** giao tiếp qua interface, **MyBatis + PostgreSQL**, **module security tái sử dụng** (JWT + RBAC), test tích hợp trên H2, và đóng gói **Docker multi-stage** cho dev/staging/production.
 
@@ -27,8 +27,9 @@ Base template (groupId `vn.htmp.moldprofile`) để khởi tạo dự án Java m
 Tách module giúp giảm trùng lặp, tái sử dụng (vd `security`, `framework`), build/test từng phần và dễ bảo trì. Thứ tự build và chiều phụ thuộc:
 
 ```
-framework → security → dto → entity → persistence → business → application/{api,batch}
+framework → dto → entity → persistence → business → application/{api,batch}
                                           (+ mybatis-generator, mybatis-schema-migration: tooling)
+security/{core,google}: module hạ tầng ĐỘC LẬP — chỉ application/api cắm vào (business KHÔNG phụ thuộc).
 ```
 
 ```
@@ -73,13 +74,13 @@ framework → security → dto → entity → persistence → business → appli
 | **framework** | Core: error envelope (`ErrorResponse`/`ErrorCode`), `@ControllerAdvice` mặc định, custom validators (`jakarta.*`), i18n (`MessageService`), `LoginInfo` (ThreadLocal principal), util. |
 | **security** | Aggregator (packaging=pom) gom `security-core` + `security-google`. |
 | **security-core** | JWT HS256 + RBAC tự-cấu-hình. Deny-all-except-whitelist, login `/auth/login`, 401/403 theo error envelope, tự gia hạn token. App khác **khai dependency `security-core` + set secret + cung cấp 1 bean `SecurityUserService`**. |
-| **security-google** | Google OAuth 2.0 (Authorization Code). `POST /auth/google/callback`, verify `id_token`, upsert user qua port `GoogleUserSyncService`, cấp JWT. App **khai dependency `security-google` + set `GOOGLE_OAUTH_*` + cung cấp 1 bean `GoogleUserSyncService`**. |
+| **security-google** | Google OAuth 2.0 (Authorization Code). **⚠️ Hiện `application/api` KHÔNG dùng (đã gỡ wiring Google).** Module còn để bật lại: khai dependency `security-google` + set `GOOGLE_OAUTH_*` + cung cấp 1 bean `GoogleUserSyncService`. |
 | **entity** | Entity MyBatis. |
 | **dto** | DTO + luồng dữ liệu giữa các tầng. |
 | **persistence** | Repository layer (MyBatis mapper). |
-| **business** | Business logic (interface + implementation tách riêng). |
+| **business** | Business logic (interface + implementation tách riêng). **KHÔNG phụ thuộc `security`** (đã decouple; cache RBAC tự refresh theo TTL). |
 | **application** | Aggregator (packaging=pom) gom các app deployable; shared deps khai 1 chỗ. |
-| **application/api** | App chính: REST controller, config, exception advice, adapter security. |
+| **application/api** | App chính: REST controller, config, exception advice, adapter security. **Khai `security-core` trực tiếp.** |
 | **application/batch** | Scheduled batch job. |
 | **mybatis-generator / mybatis-schema-migration** | Công cụ generate code / quản lý DDL. |
 
@@ -138,14 +139,7 @@ Seed mặc định: `admin` / `admin123` (role ADMIN: `USER_READ`+`USER_WRITE`),
 - Phân quyền method-level: `@PreAuthorize("hasAuthority('USER_WRITE')")` trên controller.
 - **Tự gia hạn**: khi token còn ≤ 3 phút, response trả token mới qua header `X-New-Access-Token` — client thay token đang lưu, phiên "trượt" liên tục mà không cần refresh-token riêng.
 - Dùng cho app khác: khai dependency `vn.htmp.moldprofile:security-core`, set `app.security.jwt.secret`, cung cấp 1 bean `SecurityUserService`.
-- **Sign in with Google** (module `security-google`): FE redirect user tới Google, nhận `code`, rồi:
-  ```bash
-  curl -X POST http://localhost:9000/api/v1/auth/google/callback \
-    -H 'Content-Type: application/json' \
-    -d '{"code":"<code-from-google>","redirectUri":"https://app.example.com/oauth/callback"}'
-  # → {"accessToken":"...","tokenType":"Bearer","expiresIn":1800}
-  ```
-  BE exchange code với Google, verify `id_token`, auto-link theo email / auto-signup (role `USER`), cấp JWT. Env: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` (phải nằm trong whitelist), `GOOGLE_OAUTH_ENABLED`. App tiêu thụ cung cấp 1 bean `GoogleUserSyncService`.
+- **Sign in with Google** (module `security-google`) — ⚠️ **HIỆN ĐÃ GỠ khỏi `application/api`**: endpoint `/auth/google/callback` không còn. Module `security-google` vẫn còn để bật lại (xem [CLAUDE.md](CLAUDE.md) mục Security). Khi bật, luồng là: FE lấy `code` từ Google → `POST /auth/google/callback {code, redirectUri}` → BE verify `id_token`, auto-link/auto-signup, cấp JWT; env `GOOGLE_OAUTH_*` + cung cấp bean `GoogleUserSyncService`.
 
 ## Database schema & migration
 
@@ -175,7 +169,7 @@ Seed mặc định: `admin` / `admin123` (role ADMIN: `USER_READ`+`USER_WRITE`),
 
 Staging/production dùng **PostgreSQL bên ngoài** (managed như Supabase / RDS / Neon, hoặc DB trên VPS khác — compose KHÔNG dựng DB). Image build tại chỗ trên VPS từ `Dockerfile` multi-stage (non-root). Secret inject lúc run qua `--env-file`. **VPS chỉ cần Docker + Docker Compose + git** — KHÔNG cần JDK/Maven (migration chạy trong container Maven tạm theo cách B ở mục trên).
 
-Biến **bắt buộc**: `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` (≥ 32 bytes), và (khi `GOOGLE_OAUTH_ENABLED=true`, mặc định) `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`. Thiếu bất kỳ biến nào → compose dừng ngay. Xem `.env.example` cho danh sách đầy đủ.
+Biến **bắt buộc**: `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` (≥ 32 bytes). Thiếu bất kỳ biến nào → compose dừng ngay. Xem `.env.example` cho danh sách đầy đủ. (Google OAuth đã gỡ khỏi api → `GOOGLE_OAUTH_*` không còn bắt buộc; chỉ cần khi bật lại module `security-google`.)
 
 ### Setup VPS lần đầu
 
