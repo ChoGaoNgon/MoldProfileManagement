@@ -2,14 +2,14 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="vn.htmp.moldprofile.persistence.dao.generator.UserMapper">
   <resultMap id="BaseResultMap" type="vn.htmp.moldprofile.entity.generator.User">
-    <id column="user_id" jdbcType="BIGINT" property="userId" />
-    <result column="username" jdbcType="VARCHAR" property="username" />
+    <id column="emp_code" jdbcType="VARCHAR" property="empCode" />
+    <result column="portal_uid" jdbcType="BIGINT" property="portalUid" />
+    <result column="full_name" jdbcType="VARCHAR" property="fullName" />
     <result column="email" jdbcType="VARCHAR" property="email" />
-    <result column="password" jdbcType="VARCHAR" property="password" />
-    <result column="google_sub" jdbcType="VARCHAR" property="googleSub" />
-    <result column="created_by" jdbcType="BIGINT" property="createdBy" />
+    <result column="active" jdbcType="SMALLINT" property="active" />
+    <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
     <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
-    <result column="updated_by" jdbcType="BIGINT" property="updatedBy" />
+    <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
     <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
     <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
   </resultMap>
@@ -72,7 +72,7 @@
     </where>
   </sql>
   <sql id="Base_Column_List">
-    user_id, username, email, password, google_sub, created_by, created_at, updated_by, 
+    emp_code, portal_uid, full_name, email, active, created_by, created_at, updated_by,
     updated_at, del_flag
   </sql>
   <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.UserCriteria" resultMap="BaseResultMap">
@@ -89,15 +89,15 @@
       order by ${orderByClause}
     </if>
   </select>
-  <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
-    select 
+  <select id="selectByPrimaryKey" parameterType="java.lang.String" resultMap="BaseResultMap">
+    select
     <include refid="Base_Column_List" />
     from users
-    where user_id = #{userId,jdbcType=BIGINT}
+    where emp_code = #{empCode,jdbcType=VARCHAR}
   </select>
-  <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.String">
     delete from users
-    where user_id = #{userId,jdbcType=BIGINT}
+    where emp_code = #{empCode,jdbcType=VARCHAR}
   </delete>
   <delete id="deleteByExample" parameterType="vn.htmp.moldprofile.entity.generator.UserCriteria">
     delete from users
@@ -105,30 +105,33 @@
       <include refid="Example_Where_Clause" />
     </if>
   </delete>
-  <insert id="insert" keyColumn="user_id" keyProperty="userId" parameterType="vn.htmp.moldprofile.entity.generator.User" useGeneratedKeys="true">
-    insert into users (username, email, password, 
-      google_sub, created_by, created_at, 
+  <insert id="insert" parameterType="vn.htmp.moldprofile.entity.generator.User">
+    insert into users (emp_code, portal_uid, full_name,
+      email, active, created_by, created_at,
       updated_by, updated_at, del_flag
       )
-    values (#{username,jdbcType=VARCHAR}, #{email,jdbcType=VARCHAR}, #{password,jdbcType=VARCHAR}, 
-      #{googleSub,jdbcType=VARCHAR}, #{createdBy,jdbcType=BIGINT}, #{createdAt,jdbcType=TIMESTAMP}, 
-      #{updatedBy,jdbcType=BIGINT}, #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}
+    values (#{empCode,jdbcType=VARCHAR}, #{portalUid,jdbcType=BIGINT}, #{fullName,jdbcType=VARCHAR},
+      #{email,jdbcType=VARCHAR}, #{active,jdbcType=SMALLINT}, #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP},
+      #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}
       )
   </insert>
-  <insert id="insertSelective" keyColumn="user_id" keyProperty="userId" parameterType="vn.htmp.moldprofile.entity.generator.User" useGeneratedKeys="true">
+  <insert id="insertSelective" parameterType="vn.htmp.moldprofile.entity.generator.User">
     insert into users
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="username != null">
-        username,
+      <if test="empCode != null">
+        emp_code,
+      </if>
+      <if test="portalUid != null">
+        portal_uid,
+      </if>
+      <if test="fullName != null">
+        full_name,
       </if>
       <if test="email != null">
         email,
       </if>
-      <if test="password != null">
-        password,
-      </if>
-      <if test="googleSub != null">
-        google_sub,
+      <if test="active != null">
+        active,
       </if>
       <if test="createdBy != null">
         created_by,
@@ -147,26 +150,29 @@
       </if>
     </trim>
     <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="username != null">
-        #{username,jdbcType=VARCHAR},
+      <if test="empCode != null">
+        #{empCode,jdbcType=VARCHAR},
+      </if>
+      <if test="portalUid != null">
+        #{portalUid,jdbcType=BIGINT},
+      </if>
+      <if test="fullName != null">
+        #{fullName,jdbcType=VARCHAR},
       </if>
       <if test="email != null">
         #{email,jdbcType=VARCHAR},
       </if>
-      <if test="password != null">
-        #{password,jdbcType=VARCHAR},
-      </if>
-      <if test="googleSub != null">
-        #{googleSub,jdbcType=VARCHAR},
+      <if test="active != null">
+        #{active,jdbcType=SMALLINT},
       </if>
       <if test="createdBy != null">
-        #{createdBy,jdbcType=BIGINT},
+        #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        #{updatedBy,jdbcType=BIGINT},
+        #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         #{updatedAt,jdbcType=TIMESTAMP},
@@ -185,29 +191,29 @@
   <update id="updateByExampleSelective" parameterType="map">
     update users
     <set>
-      <if test="record.userId != null">
-        user_id = #{record.userId,jdbcType=BIGINT},
+      <if test="record.empCode != null">
+        emp_code = #{record.empCode,jdbcType=VARCHAR},
       </if>
-      <if test="record.username != null">
-        username = #{record.username,jdbcType=VARCHAR},
+      <if test="record.portalUid != null">
+        portal_uid = #{record.portalUid,jdbcType=BIGINT},
+      </if>
+      <if test="record.fullName != null">
+        full_name = #{record.fullName,jdbcType=VARCHAR},
       </if>
       <if test="record.email != null">
         email = #{record.email,jdbcType=VARCHAR},
       </if>
-      <if test="record.password != null">
-        password = #{record.password,jdbcType=VARCHAR},
-      </if>
-      <if test="record.googleSub != null">
-        google_sub = #{record.googleSub,jdbcType=VARCHAR},
+      <if test="record.active != null">
+        active = #{record.active,jdbcType=SMALLINT},
       </if>
       <if test="record.createdBy != null">
-        created_by = #{record.createdBy,jdbcType=BIGINT},
+        created_by = #{record.createdBy,jdbcType=VARCHAR},
       </if>
       <if test="record.createdAt != null">
         created_at = #{record.createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="record.updatedBy != null">
-        updated_by = #{record.updatedBy,jdbcType=BIGINT},
+        updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="record.updatedAt != null">
         updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
@@ -222,14 +228,14 @@
   </update>
   <update id="updateByExample" parameterType="map">
     update users
-    set user_id = #{record.userId,jdbcType=BIGINT},
-      username = #{record.username,jdbcType=VARCHAR},
+    set emp_code = #{record.empCode,jdbcType=VARCHAR},
+      portal_uid = #{record.portalUid,jdbcType=BIGINT},
+      full_name = #{record.fullName,jdbcType=VARCHAR},
       email = #{record.email,jdbcType=VARCHAR},
-      password = #{record.password,jdbcType=VARCHAR},
-      google_sub = #{record.googleSub,jdbcType=VARCHAR},
-      created_by = #{record.createdBy,jdbcType=BIGINT},
+      active = #{record.active,jdbcType=SMALLINT},
+      created_by = #{record.createdBy,jdbcType=VARCHAR},
       created_at = #{record.createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{record.updatedBy,jdbcType=BIGINT},
+      updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{record.delFlag,jdbcType=SMALLINT}
     <if test="_parameter != null">
@@ -239,26 +245,26 @@
   <update id="updateByPrimaryKeySelective" parameterType="vn.htmp.moldprofile.entity.generator.User">
     update users
     <set>
-      <if test="username != null">
-        username = #{username,jdbcType=VARCHAR},
+      <if test="portalUid != null">
+        portal_uid = #{portalUid,jdbcType=BIGINT},
+      </if>
+      <if test="fullName != null">
+        full_name = #{fullName,jdbcType=VARCHAR},
       </if>
       <if test="email != null">
         email = #{email,jdbcType=VARCHAR},
       </if>
-      <if test="password != null">
-        password = #{password,jdbcType=VARCHAR},
-      </if>
-      <if test="googleSub != null">
-        google_sub = #{googleSub,jdbcType=VARCHAR},
+      <if test="active != null">
+        active = #{active,jdbcType=SMALLINT},
       </if>
       <if test="createdBy != null">
-        created_by = #{createdBy,jdbcType=BIGINT},
+        created_by = #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         created_at = #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        updated_by = #{updatedBy,jdbcType=BIGINT},
+        updated_by = #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         updated_at = #{updatedAt,jdbcType=TIMESTAMP},
@@ -267,20 +273,20 @@
         del_flag = #{delFlag,jdbcType=SMALLINT},
       </if>
     </set>
-    where user_id = #{userId,jdbcType=BIGINT}
+    where emp_code = #{empCode,jdbcType=VARCHAR}
   </update>
   <update id="updateByPrimaryKey" parameterType="vn.htmp.moldprofile.entity.generator.User">
     update users
-    set username = #{username,jdbcType=VARCHAR},
+    set portal_uid = #{portalUid,jdbcType=BIGINT},
+      full_name = #{fullName,jdbcType=VARCHAR},
       email = #{email,jdbcType=VARCHAR},
-      password = #{password,jdbcType=VARCHAR},
-      google_sub = #{googleSub,jdbcType=VARCHAR},
-      created_by = #{createdBy,jdbcType=BIGINT},
+      active = #{active,jdbcType=SMALLINT},
+      created_by = #{createdBy,jdbcType=VARCHAR},
       created_at = #{createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{updatedBy,jdbcType=BIGINT},
+      updated_by = #{updatedBy,jdbcType=VARCHAR},
       updated_at = #{updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{delFlag,jdbcType=SMALLINT}
-    where user_id = #{userId,jdbcType=BIGINT}
+    where emp_code = #{empCode,jdbcType=VARCHAR}
   </update>
   <select id="selectByExampleWithRowbounds" parameterType="vn.htmp.moldprofile.entity.generator.UserCriteria" resultMap="BaseResultMap">
     select

@@ -26,7 +26,7 @@ class RoutePermissionCoverageVerifierIntegrationTest {
     void run_withMissingSeed_warnsButDoesNotThrowInDev() {
         // Test profile has fail-fast-on-missing=false → expect warn, not throw.
         Long deletedId = jdbc.queryForObject(
-                "SELECT route_id FROM route_permissions WHERE path_pattern='/admin/users' AND http_method='GET' LIMIT 1",
+                "SELECT route_id FROM route_permissions WHERE path_pattern='/admin/route-permissions' AND http_method='GET' LIMIT 1",
                 Long.class);
         jdbc.update("DELETE FROM route_permissions WHERE route_id=?", deletedId);
         policy.refresh();
@@ -35,7 +35,7 @@ class RoutePermissionCoverageVerifierIntegrationTest {
         } finally {
             // Restore — keep state for sibling tests in the suite.
             jdbc.update("INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) "
-                    + "VALUES ('GET', '/admin/users', 1, 0, 0)");
+                    + "VALUES ('GET', '/admin/route-permissions', 3, 'system', 'system')");
             policy.refresh();
         }
     }

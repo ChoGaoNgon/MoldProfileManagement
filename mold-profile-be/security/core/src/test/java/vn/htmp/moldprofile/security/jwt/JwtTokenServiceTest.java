@@ -23,10 +23,17 @@ class JwtTokenServiceTest {
 
     @Test
     void issueThenParse_roundTrips() {
-        String token = service.issue(7L, "alice");
+        String token = service.issue("HP0001", "admin", false);
         JwtPrincipal p = service.parse(token);
-        assertThat(p.getUid()).isEqualTo(7L);
-        assertThat(p.getUsername()).isEqualTo("alice");
+        assertThat(p.getEmpCode()).isEqualTo("HP0001");
+        assertThat(p.getUsername()).isEqualTo("admin");
+        assertThat(p.isSuperadmin()).isFalse();
+    }
+
+    @Test
+    void issueSuperadmin_parsesSuperadminFlag() {
+        String token = service.issue("HP9999", "boss", true);
+        assertThat(service.parse(token).isSuperadmin()).isTrue();
     }
 
     @Test
@@ -38,10 +45,10 @@ class JwtTokenServiceTest {
     @Test
     void renewIfNeeded_returnsNewTokenOnlyWhenWithinWindow() {
         // token already inside the renew window (1 min left, window is 3 min)
-        String almostExpired = service.issueWithTtl(7L, "alice", Duration.ofMinutes(1));
+        String almostExpired = service.issueWithTtl("HP0001", "admin", false, Duration.ofMinutes(1));
         assertThat(service.renewIfNeeded(almostExpired)).isPresent();
 
-        String fresh = service.issue(7L, "alice");
+        String fresh = service.issue("HP0001", "admin", false);
         assertThat(service.renewIfNeeded(fresh)).isEmpty();
     }
 }

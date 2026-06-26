@@ -5,9 +5,9 @@
     <id column="permission_id" jdbcType="BIGINT" property="permissionId" />
     <result column="permission_code" jdbcType="VARCHAR" property="permissionCode" />
     <result column="permission_name" jdbcType="VARCHAR" property="permissionName" />
-    <result column="created_by" jdbcType="BIGINT" property="createdBy" />
+    <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
     <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
-    <result column="updated_by" jdbcType="BIGINT" property="updatedBy" />
+    <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
     <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
     <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
   </resultMap>
@@ -107,8 +107,8 @@
     insert into permissions (permission_code, permission_name, created_by, 
       created_at, updated_by, updated_at, 
       del_flag)
-    values (#{permissionCode,jdbcType=VARCHAR}, #{permissionName,jdbcType=VARCHAR}, #{createdBy,jdbcType=BIGINT}, 
-      #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=BIGINT}, #{updatedAt,jdbcType=TIMESTAMP}, 
+    values (#{permissionCode,jdbcType=VARCHAR}, #{permissionName,jdbcType=VARCHAR}, #{createdBy,jdbcType=VARCHAR}, 
+      #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, 
       #{delFlag,jdbcType=SMALLINT})
   </insert>
   <insert id="insertSelective" keyColumn="permission_id" keyProperty="permissionId" parameterType="vn.htmp.moldprofile.entity.generator.Permission" useGeneratedKeys="true">
@@ -144,13 +144,13 @@
         #{permissionName,jdbcType=VARCHAR},
       </if>
       <if test="createdBy != null">
-        #{createdBy,jdbcType=BIGINT},
+        #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        #{updatedBy,jdbcType=BIGINT},
+        #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         #{updatedAt,jdbcType=TIMESTAMP},
@@ -179,13 +179,13 @@
         permission_name = #{record.permissionName,jdbcType=VARCHAR},
       </if>
       <if test="record.createdBy != null">
-        created_by = #{record.createdBy,jdbcType=BIGINT},
+        created_by = #{record.createdBy,jdbcType=VARCHAR},
       </if>
       <if test="record.createdAt != null">
         created_at = #{record.createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="record.updatedBy != null">
-        updated_by = #{record.updatedBy,jdbcType=BIGINT},
+        updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="record.updatedAt != null">
         updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
@@ -203,9 +203,9 @@
     set permission_id = #{record.permissionId,jdbcType=BIGINT},
       permission_code = #{record.permissionCode,jdbcType=VARCHAR},
       permission_name = #{record.permissionName,jdbcType=VARCHAR},
-      created_by = #{record.createdBy,jdbcType=BIGINT},
+      created_by = #{record.createdBy,jdbcType=VARCHAR},
       created_at = #{record.createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{record.updatedBy,jdbcType=BIGINT},
+      updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{record.delFlag,jdbcType=SMALLINT}
     <if test="_parameter != null">
@@ -222,13 +222,13 @@
         permission_name = #{permissionName,jdbcType=VARCHAR},
       </if>
       <if test="createdBy != null">
-        created_by = #{createdBy,jdbcType=BIGINT},
+        created_by = #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         created_at = #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        updated_by = #{updatedBy,jdbcType=BIGINT},
+        updated_by = #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         updated_at = #{updatedAt,jdbcType=TIMESTAMP},
@@ -243,9 +243,9 @@
     update permissions
     set permission_code = #{permissionCode,jdbcType=VARCHAR},
       permission_name = #{permissionName,jdbcType=VARCHAR},
-      created_by = #{createdBy,jdbcType=BIGINT},
+      created_by = #{createdBy,jdbcType=VARCHAR},
       created_at = #{createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{updatedBy,jdbcType=BIGINT},
+      updated_by = #{updatedBy,jdbcType=VARCHAR},
       updated_at = #{updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{delFlag,jdbcType=SMALLINT}
     where permission_id = #{permissionId,jdbcType=BIGINT}

@@ -9,10 +9,10 @@ import java.util.Set;
  */
 public interface EffectiveAuthorityResolver {
 
-    Set<String> resolve(long userId);
+    Set<String> resolve(String empCode);
 
     /** Invalidate cache entry for one user (called after admin write to that user). */
-    void invalidate(long userId);
+    void invalidate(String empCode);
 
     /** Invalidate the full cache (called after role_permissions changes). */
     void invalidateAll();

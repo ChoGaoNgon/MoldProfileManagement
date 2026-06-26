@@ -12,17 +12,17 @@ import lombok.ToString;
 public class UserPermission implements Serializable {
     private Long userPermissionId;
 
-    private Long userId;
+    private String empCode;
 
     private Long permissionId;
 
     private String effect;
 
-    private Long createdBy;
+    private String createdBy;
 
     private Date createdAt;
 
-    private Long updatedBy;
+    private String updatedBy;
 
     private Date updatedAt;
 
@@ -32,12 +32,12 @@ public class UserPermission implements Serializable {
 
     public enum Column {
         userPermissionId("user_permission_id", "userPermissionId", "BIGINT", false),
-        userId("user_id", "userId", "BIGINT", false),
+        empCode("emp_code", "empCode", "VARCHAR", false),
         permissionId("permission_id", "permissionId", "BIGINT", false),
         effect("effect", "effect", "VARCHAR", false),
-        createdBy("created_by", "createdBy", "BIGINT", false),
+        createdBy("created_by", "createdBy", "VARCHAR", false),
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
-        updatedBy("updated_by", "updatedBy", "BIGINT", false),
+        updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
         delFlag("del_flag", "delFlag", "SMALLINT", false);
 

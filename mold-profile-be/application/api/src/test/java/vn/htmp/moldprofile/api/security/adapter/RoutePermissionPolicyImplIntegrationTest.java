@@ -21,8 +21,8 @@ class RoutePermissionPolicyImplIntegrationTest {
 
     @Test
     void seededRoute_returnsPermission() {
-        Optional<String> perm = policy.requiredPermission(HttpMethod.GET, "/admin/users");
-        assertThat(perm).contains("USER_READ");
+        Optional<String> perm = policy.requiredPermission(HttpMethod.GET, "/admin/route-permissions");
+        assertThat(perm).contains("RBAC_MANAGE");
     }
 
     @Test
@@ -33,14 +33,14 @@ class RoutePermissionPolicyImplIntegrationTest {
 
     @Test
     void pathVariableMatchedByAntPattern() {
-        Optional<String> perm = policy.requiredPermission(HttpMethod.GET, "/admin/users/42");
-        assertThat(perm).contains("USER_READ");
+        Optional<String> perm = policy.requiredPermission(HttpMethod.GET, "/admin/route-permissions/42");
+        assertThat(perm).contains("RBAC_MANAGE");
     }
 
     @Test
     void refresh_picksUpNewRow() {
         jdbc.update("INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) " +
-                    "VALUES ('GET', '/admin/dynamic-added', 1, 0, 0)");
+                    "VALUES ('GET', '/admin/dynamic-added', 1, 'system', 'system')");
         try {
             policy.refresh();
             assertThat(policy.requiredPermission(HttpMethod.GET, "/admin/dynamic-added")).contains("USER_READ");

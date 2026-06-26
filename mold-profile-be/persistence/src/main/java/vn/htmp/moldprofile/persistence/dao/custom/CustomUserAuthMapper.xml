@@ -3,30 +3,29 @@
 <mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomUserAuthMapper">
 
     <resultMap id="userAuthRow" type="vn.htmp.moldprofile.persistence.dao.custom.CustomUserAuthMapper$UserAuthRow">
-        <id column="user_id" jdbcType="BIGINT" property="userId"/>
-        <result column="username" jdbcType="VARCHAR" property="username"/>
-        <result column="password" jdbcType="VARCHAR" property="password"/>
-        <result column="del_flag" jdbcType="SMALLINT" property="delFlag"/>
+        <id     column="emp_code"  jdbcType="VARCHAR"  property="empCode"/>
+        <result column="full_name" jdbcType="VARCHAR"  property="fullName"/>
+        <result column="del_flag"  jdbcType="SMALLINT" property="delFlag"/>
     </resultMap>
 
-    <select id="findByUsername" resultMap="userAuthRow" parameterType="java.lang.String">
-        SELECT user_id, username, password, del_flag
+    <select id="findByEmpCode" resultMap="userAuthRow" parameterType="java.lang.String">
+        SELECT emp_code, full_name, del_flag
         FROM users
-        WHERE username = #{username} AND del_flag = 0
+        WHERE emp_code = #{empCode} AND del_flag = 0
     </select>
 
-    <select id="findRoleCodes" resultType="java.lang.String" parameterType="java.lang.Long">
+    <select id="findRoleCodes" resultType="java.lang.String" parameterType="java.lang.String">
         SELECT r.role_code
         FROM user_roles ur
         JOIN roles r ON r.role_id = ur.role_id AND r.del_flag = 0
-        WHERE ur.user_id = #{userId}
+        WHERE ur.emp_code = #{empCode}
     </select>
 
-    <select id="findPermissionCodes" resultType="java.lang.String" parameterType="java.lang.Long">
+    <select id="findPermissionCodes" resultType="java.lang.String" parameterType="java.lang.String">
         SELECT DISTINCT p.permission_code
         FROM user_roles ur
         JOIN role_permissions rp ON rp.role_id = ur.role_id
         JOIN permissions p ON p.permission_id = rp.permission_id AND p.del_flag = 0
-        WHERE ur.user_id = #{userId}
+        WHERE ur.emp_code = #{empCode}
     </select>
 </mapper>

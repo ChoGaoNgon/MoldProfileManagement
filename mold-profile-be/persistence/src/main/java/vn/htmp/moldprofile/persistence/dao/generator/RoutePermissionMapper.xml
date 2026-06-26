@@ -6,9 +6,9 @@
     <result column="http_method" jdbcType="VARCHAR" property="httpMethod" />
     <result column="path_pattern" jdbcType="VARCHAR" property="pathPattern" />
     <result column="permission_id" jdbcType="BIGINT" property="permissionId" />
-    <result column="created_by" jdbcType="BIGINT" property="createdBy" />
+    <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
     <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
-    <result column="updated_by" jdbcType="BIGINT" property="updatedBy" />
+    <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
     <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
     <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
   </resultMap>
@@ -109,7 +109,7 @@
       created_by, created_at, updated_by, 
       updated_at, del_flag)
     values (#{httpMethod,jdbcType=VARCHAR}, #{pathPattern,jdbcType=VARCHAR}, #{permissionId,jdbcType=BIGINT}, 
-      #{createdBy,jdbcType=BIGINT}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=BIGINT}, 
+      #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=VARCHAR}, 
       #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT})
   </insert>
   <insert id="insertSelective" keyColumn="route_id" keyProperty="routeId" parameterType="vn.htmp.moldprofile.entity.generator.RoutePermission" useGeneratedKeys="true">
@@ -151,13 +151,13 @@
         #{permissionId,jdbcType=BIGINT},
       </if>
       <if test="createdBy != null">
-        #{createdBy,jdbcType=BIGINT},
+        #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        #{updatedBy,jdbcType=BIGINT},
+        #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         #{updatedAt,jdbcType=TIMESTAMP},
@@ -189,13 +189,13 @@
         permission_id = #{record.permissionId,jdbcType=BIGINT},
       </if>
       <if test="record.createdBy != null">
-        created_by = #{record.createdBy,jdbcType=BIGINT},
+        created_by = #{record.createdBy,jdbcType=VARCHAR},
       </if>
       <if test="record.createdAt != null">
         created_at = #{record.createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="record.updatedBy != null">
-        updated_by = #{record.updatedBy,jdbcType=BIGINT},
+        updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="record.updatedAt != null">
         updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
@@ -214,9 +214,9 @@
       http_method = #{record.httpMethod,jdbcType=VARCHAR},
       path_pattern = #{record.pathPattern,jdbcType=VARCHAR},
       permission_id = #{record.permissionId,jdbcType=BIGINT},
-      created_by = #{record.createdBy,jdbcType=BIGINT},
+      created_by = #{record.createdBy,jdbcType=VARCHAR},
       created_at = #{record.createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{record.updatedBy,jdbcType=BIGINT},
+      updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{record.delFlag,jdbcType=SMALLINT}
     <if test="_parameter != null">
@@ -236,13 +236,13 @@
         permission_id = #{permissionId,jdbcType=BIGINT},
       </if>
       <if test="createdBy != null">
-        created_by = #{createdBy,jdbcType=BIGINT},
+        created_by = #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         created_at = #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        updated_by = #{updatedBy,jdbcType=BIGINT},
+        updated_by = #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         updated_at = #{updatedAt,jdbcType=TIMESTAMP},
@@ -258,9 +258,9 @@
     set http_method = #{httpMethod,jdbcType=VARCHAR},
       path_pattern = #{pathPattern,jdbcType=VARCHAR},
       permission_id = #{permissionId,jdbcType=BIGINT},
-      created_by = #{createdBy,jdbcType=BIGINT},
+      created_by = #{createdBy,jdbcType=VARCHAR},
       created_at = #{createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{updatedBy,jdbcType=BIGINT},
+      updated_by = #{updatedBy,jdbcType=VARCHAR},
       updated_at = #{updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{delFlag,jdbcType=SMALLINT}
     where route_id = #{routeId,jdbcType=BIGINT}

@@ -65,12 +65,12 @@ public class AuditInterceptor implements Interceptor {
     }
 
     private void settingUpdateField(Object target, LoginInfo loginInfo) throws NoSuchFieldException, IllegalAccessException {
-        setAuditingFields(target, UPDATED_UID_FIELD, getUid(loginInfo));
+        setAuditingFields(target, UPDATED_UID_FIELD, getEmpCode(loginInfo));
         setAuditingFields(target, UPDATED_AT_FIELD, Dates.now());
     }
 
     private void settingCreatedField(Object target, LoginInfo loginInfo) throws NoSuchFieldException, IllegalAccessException {
-        setAuditingFields(target, CREATED_UID_FIELD, getUid(loginInfo));
+        setAuditingFields(target, CREATED_UID_FIELD, getEmpCode(loginInfo));
         setAuditingFields(target, CREATED_AT_FIELD, Dates.now());
     }
 
@@ -103,9 +103,9 @@ public class AuditInterceptor implements Interceptor {
         return fields;
     }
 
-    private Long getUid(LoginInfo loginInfo) {
-        // Audit uid fields (createdBy/updatedBy) are Long; fall back to 0L for unauthenticated
-        // writes (e.g. SQL-init seed) so a reflective Long-field assignment never sees an int.
-        return loginInfo != null && loginInfo.getUid() != null ? loginInfo.getUid() : 0L;
+    private String getEmpCode(LoginInfo loginInfo) {
+        // Audit fields (created_by/updated_by) are now the String emp_code; fall back to "system"
+        // for unauthenticated writes (e.g. SQL-init seed) so the reflective String assignment is valid.
+        return loginInfo != null && loginInfo.getEmpCode() != null ? loginInfo.getEmpCode() : "system";
     }
 }

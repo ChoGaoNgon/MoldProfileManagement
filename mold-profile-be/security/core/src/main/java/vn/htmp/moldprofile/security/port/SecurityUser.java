@@ -8,7 +8,7 @@ import java.util.Set;
 @Value
 @Builder
 public class SecurityUser {
-    Long uid;
+    String empCode;
     String username;
     String passwordHash;
     boolean enabled;

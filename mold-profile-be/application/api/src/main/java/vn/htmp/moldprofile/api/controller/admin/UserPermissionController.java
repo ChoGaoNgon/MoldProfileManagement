@@ -35,8 +35,8 @@ public class UserPermissionController extends AbstractBaseController {
 
     @Operation(summary = "View user's permission breakdown (roles, inherited, direct grants/denies, effective)")
     @GetMapping(value = "${endpoint.admin.user_permission.view}")
-    public ResponseEntity<UserPermissionViewResponse> view(@PathVariable("userId") Long userId) {
-        UserPermissionView v = service.viewUserPermissions(userId);
+    public ResponseEntity<UserPermissionViewResponse> view(@PathVariable("empCode") String empCode) {
+        UserPermissionView v = service.viewUserPermissions(empCode);
         List<UserPermissionEntryResponse.UserPermissionEntryData> grants = v.directGrants.stream()
                 .map(UserPermissionEntryResponse.UserPermissionEntryData::of)
                 .collect(Collectors.toList());
@@ -45,18 +45,18 @@ public class UserPermissionController extends AbstractBaseController {
                 .collect(Collectors.toList());
         return ResponseEntity.status(HttpStatus.OK).body(
                 UserPermissionViewResponse.of(
-                        v.userId, v.username, v.roles, v.inheritedPermissions,
+                        v.empCode, v.fullName, v.roles, v.inheritedPermissions,
                         grants, denies, v.effectivePermissions));
     }
 
     @Operation(summary = "Add a direct GRANT or DENY for a user")
     @PostMapping(value = "${endpoint.admin.user_permission.add}")
     public ResponseEntity<UserPermissionEntryResponse> add(
-            @PathVariable("userId") Long userId,
+            @PathVariable("empCode") String empCode,
             @Valid @RequestBody UserPermissionAddRequest request,
             BindingResult bindingResult)
             throws BindException, InvocationTargetException, IllegalAccessException, InstantiationException {
-        request.setUserId(userId);
+        request.setEmpCode(empCode);
         UserPermission created =
                 (UserPermission) bindingResultWithValidate(bindingResult, request, service::addUserPermission);
         return ResponseEntity.status(HttpStatus.OK).body(
@@ -66,9 +66,9 @@ public class UserPermissionController extends AbstractBaseController {
     @Operation(summary = "Soft-delete a direct user permission row")
     @DeleteMapping(value = "${endpoint.admin.user_permission.delete}")
     public ResponseEntity<Void> delete(
-            @PathVariable("userId") Long userId,
+            @PathVariable("empCode") String empCode,
             @PathVariable("userPermissionId") Long userPermissionId) {
-        service.deleteUserPermission(userId, userPermissionId);
+        service.deleteUserPermission(empCode, userPermissionId);
         return ResponseEntity.noContent().build();
     }
 }

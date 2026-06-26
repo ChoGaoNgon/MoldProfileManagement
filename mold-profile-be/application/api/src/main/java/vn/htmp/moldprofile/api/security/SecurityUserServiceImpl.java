@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+// Identity is now keyed by emp_code (MaNV). Password login is obsolete after the SSO refactor;
+// this bean only needs to resolve a user + authorities by emp_code and is superseded by the
+// SSO provisioning path in Milestone B.
 @Service
 @AllArgsConstructor
 public class SecurityUserServiceImpl implements SecurityUserService {
@@ -18,17 +21,17 @@ public class SecurityUserServiceImpl implements SecurityUserService {
     private final CustomUserPermissionMapper userPermissionMapper;
 
     @Override
-    public SecurityUser loadByUsername(String username) {
-        CustomUserAuthMapper.UserAuthRow row = userAuthMapper.findByUsername(username);
+    public SecurityUser loadByUsername(String empCode) {
+        CustomUserAuthMapper.UserAuthRow row = userAuthMapper.findByEmpCode(empCode);
         if (row == null) {
             return null;
         }
-        Set<String> roles = new LinkedHashSet<>(userAuthMapper.findRoleCodes(row.userId));
-        Set<String> perms = new LinkedHashSet<>(userPermissionMapper.findEffectivePermissions(row.userId));
+        Set<String> roles = new LinkedHashSet<>(userAuthMapper.findRoleCodes(row.empCode));
+        Set<String> perms = new LinkedHashSet<>(userPermissionMapper.findEffectivePermissions(row.empCode));
         return SecurityUser.builder()
-                .uid(row.userId)
-                .username(row.username)
-                .passwordHash(row.password)
+                .empCode(row.empCode)
+                .username(row.fullName != null ? row.fullName : row.empCode)
+                .passwordHash("")
                 .enabled(true)
                 .roles(roles)
                 .permissions(perms)

@@ -20,7 +20,8 @@ public class JwtTokenService {
         }
     }
 
-    private static final String CLAIM_UID = "uid";
+    private static final String CLAIM_EMP = "empCode";
+    private static final String CLAIM_SUPERADMIN = "superadmin";
 
     private final SecretKey key;
     private final SecurityModuleProperties props;
@@ -34,16 +35,17 @@ public class JwtTokenService {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String issue(Long uid, String username) {
-        return issueWithTtl(uid, username, props.getJwt().getExpiration());
+    public String issue(String empCode, String username, boolean superadmin) {
+        return issueWithTtl(empCode, username, superadmin, props.getJwt().getExpiration());
     }
 
-    public String issueWithTtl(Long uid, String username, Duration ttl) {
+    public String issueWithTtl(String empCode, String username, boolean superadmin, Duration ttl) {
         Date now = new Date();
         Date exp = new Date(now.getTime() + ttl.toMillis());
         return Jwts.builder()
                 .subject(username)
-                .claim(CLAIM_UID, uid)
+                .claim(CLAIM_EMP, empCode)
+                .claim(CLAIM_SUPERADMIN, superadmin)
                 .issuedAt(now)
                 .expiration(exp)
                 .signWith(key)
@@ -52,9 +54,11 @@ public class JwtTokenService {
 
     public JwtPrincipal parse(String token) {
         try {
-            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-            Long uid = claims.get(CLAIM_UID, Number.class).longValue();
-            return new JwtPrincipal(uid, claims.getSubject());
+            Claims c = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            return new JwtPrincipal(
+                    c.get(CLAIM_EMP, String.class),
+                    c.getSubject(),
+                    Boolean.TRUE.equals(c.get(CLAIM_SUPERADMIN, Boolean.class)));
         } catch (JwtException | IllegalArgumentException | NullPointerException ex) {
             throw new InvalidTokenException("Invalid or expired JWT", ex);
         }
@@ -73,6 +77,6 @@ public class JwtTokenService {
             return Optional.empty();
         }
         JwtPrincipal p = parse(token);
-        return Optional.of(issue(p.getUid(), p.getUsername()));
+        return Optional.of(issue(p.getEmpCode(), p.getUsername(), p.isSuperadmin()));
     }
 }

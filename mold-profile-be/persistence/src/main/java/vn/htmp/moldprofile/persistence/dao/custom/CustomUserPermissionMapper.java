@@ -11,17 +11,17 @@ public interface CustomUserPermissionMapper {
      *   (role_perms ∪ direct_grants) − direct_denies
      * Only active rows considered (roles/permissions/user_permissions del_flag=0).
      */
-    List<String> findEffectivePermissions(Long userId);
+    List<String> findEffectivePermissions(String empCode);
 
     /** Active role codes for this user. */
-    List<String> findRoleCodes(Long userId);
+    List<String> findRoleCodes(String empCode);
 
     /** Permission codes inherited from roles only (no direct grants/denies). */
-    List<String> findInheritedPermissions(Long userId);
+    List<String> findInheritedPermissions(String empCode);
 
     /** Direct GRANT rows for this user, with joined permission_code. */
-    List<UserPermissionEntryRow> findGrantsByUserId(Long userId);
+    List<UserPermissionEntryRow> findGrantsByEmpCode(String empCode);
 
     /** Direct DENY rows for this user, with joined permission_code. */
-    List<UserPermissionEntryRow> findDeniesByUserId(Long userId);
+    List<UserPermissionEntryRow> findDeniesByEmpCode(String empCode);
 }

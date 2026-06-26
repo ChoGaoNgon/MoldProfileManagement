@@ -43,7 +43,7 @@ public class AuthController {
             // Empty hash => OAuth-only account; reject with the same generic message to avoid enumeration.
             throw new BadCredentialsException("Invalid username or password");
         }
-        String token = tokenService.issue(user.getUid(), user.getUsername());
+        String token = tokenService.issue(user.getEmpCode(), user.getUsername(), false);
         long expiresIn = props.getJwt().getExpiration().toSeconds();
         return ResponseEntity.ok(new LoginResponse(token, "Bearer", expiresIn));
     }

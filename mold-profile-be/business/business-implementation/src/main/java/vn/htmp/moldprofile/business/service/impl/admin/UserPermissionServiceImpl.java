@@ -40,36 +40,36 @@ public class UserPermissionServiceImpl extends AbstractBaseService implements Us
     private final CustomUserPermissionMapper customUserPermissionMapper;
 
     @Override
-    public UserPermissionView viewUserPermissions(Long userId) {
-        User user = findActiveUser(userId);
+    public UserPermissionView viewUserPermissions(String empCode) {
+        User user = findActiveUser(empCode);
 
-        List<String> roles = customUserPermissionMapper.findRoleCodes(userId);
-        List<String> inherited = customUserPermissionMapper.findInheritedPermissions(userId);
-        List<UserPermissionEntryRow> grants = customUserPermissionMapper.findGrantsByUserId(userId);
-        List<UserPermissionEntryRow> denies = customUserPermissionMapper.findDeniesByUserId(userId);
-        List<String> effective = customUserPermissionMapper.findEffectivePermissions(userId);
+        List<String> roles = customUserPermissionMapper.findRoleCodes(empCode);
+        List<String> inherited = customUserPermissionMapper.findInheritedPermissions(empCode);
+        List<UserPermissionEntryRow> grants = customUserPermissionMapper.findGrantsByEmpCode(empCode);
+        List<UserPermissionEntryRow> denies = customUserPermissionMapper.findDeniesByEmpCode(empCode);
+        List<String> effective = customUserPermissionMapper.findEffectivePermissions(empCode);
 
         return new UserPermissionView(
-                user.getUserId(), user.getUsername(),
+                user.getEmpCode(), user.getFullName(),
                 roles, inherited, grants, denies, effective);
     }
 
     @Override
     @Transactional
     public UserPermission addUserPermission(UserPermissionAddDxo dxo) {
-        Long currentUid = LoginInfo.fromContext().getUid();
+        String currentEmpCode = LoginInfo.fromContext().getEmpCode();
 
         // Self-lock guard: cannot DENY RBAC_MANAGE on yourself
-        if (dxo.getUserId().equals(currentUid)
+        if (dxo.getEmpCode().equals(currentEmpCode)
                 && EPermissionCode.RBAC_MANAGE.getCode().equals(dxo.getPermissionCode())
                 && EUserPermissionEffect.DENY.getCode().equals(dxo.getEffect())) {
             throw new ServiceException(HttpStatus.BAD_REQUEST,
                     "Cannot DENY RBAC_MANAGE on yourself");
         }
 
-        findActiveUser(dxo.getUserId());
+        findActiveUser(dxo.getEmpCode());
         Long permId = resolvePermissionId(dxo.getPermissionCode());
-        ensureNoActiveDuplicate(dxo.getUserId(), permId);
+        ensureNoActiveDuplicate(dxo.getEmpCode(), permId);
 
         UserPermission entity = dxo.toEntity(permId);
         userPermissionMapper.insertSelective(entity);
@@ -78,10 +78,10 @@ public class UserPermissionServiceImpl extends AbstractBaseService implements Us
 
     @Override
     @Transactional
-    public void deleteUserPermission(Long userId, Long userPermissionId) {
+    public void deleteUserPermission(String empCode, Long userPermissionId) {
         UserPermission existing = userPermissionMapper.selectByPrimaryKey(userPermissionId);
         if (existing == null
-                || !existing.getUserId().equals(userId)
+                || !existing.getEmpCode().equals(empCode)
                 || existing.getDelFlag() != EDeleteFlag.NOT_DELETED.getCode()) {
             throw new ServiceException(HttpStatus.NOT_FOUND, "User permission not found: " + userPermissionId);
         }
@@ -89,14 +89,14 @@ public class UserPermissionServiceImpl extends AbstractBaseService implements Us
         userPermissionMapper.updateByPrimaryKey(existing);
     }
 
-    private User findActiveUser(Long userId) {
+    private User findActiveUser(String empCode) {
         UserCriteria c = new UserCriteria();
         c.createCriteria()
-                .andUserIdEqualTo(userId)
+                .andEmpCodeEqualTo(empCode)
                 .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
         User user = userMapper.selectOneByExample(c);
         if (user == null) {
-            throw new ServiceException(HttpStatus.NOT_FOUND, "User not found: " + userId);
+            throw new ServiceException(HttpStatus.NOT_FOUND, "User not found: " + empCode);
         }
         return user;
     }
@@ -113,10 +113,10 @@ public class UserPermissionServiceImpl extends AbstractBaseService implements Us
         return p.getPermissionId();
     }
 
-    private void ensureNoActiveDuplicate(Long userId, Long permissionId) {
+    private void ensureNoActiveDuplicate(String empCode, Long permissionId) {
         UserPermissionCriteria c = new UserPermissionCriteria();
         c.createCriteria()
-                .andUserIdEqualTo(userId)
+                .andEmpCodeEqualTo(empCode)
                 .andPermissionIdEqualTo(permissionId)
                 .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
         long count = userPermissionMapper.countByExample(c);

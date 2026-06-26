@@ -13,7 +13,7 @@ public interface UserMapper {
 
     int deleteByExample(UserCriteria example);
 
-    int deleteByPrimaryKey(Long userId);
+    int deleteByPrimaryKey(String empCode);
 
     int insert(User record);
 
@@ -25,7 +25,7 @@ public interface UserMapper {
 
     List<User> selectByExample(UserCriteria example);
 
-    User selectByPrimaryKey(Long userId);
+    User selectByPrimaryKey(String empCode);
 
     int updateByExampleSelective(@Param("record") User record, @Param("example") UserCriteria example);
 

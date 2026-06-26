@@ -8,13 +8,13 @@ import lombok.Data;
 
 @Data
 public class UserPermissionAddDxo extends DXO {
-    private Long userId;
+    private String empCode;
     private String permissionCode;
     private String effect;
 
     public UserPermission toEntity(Long permissionId) {
         UserPermission e = new UserPermission();
-        e.setUserId(userId);
+        e.setEmpCode(empCode);
         e.setPermissionId(permissionId);
         e.setEffect(effect);
         e.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
