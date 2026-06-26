@@ -1252,3 +1252,6 @@ spring:
 
 ## 19. Luồng xác thực (cookie SSO cùng domain + kiểm quyền)
 được mô tả trong file [`mold-profile-fe/docs/LUONG_XAC_THUC.md`](mold-profile-fe/docs/LUONG_XAC_THUC.md)
+
+## 20. Design layout
+Hãy tham khảo giao diện [`mold-profile-fe/design/mold-profile.html`](mold-profile-fe/design/mold-profile.html) làm giao diện cho hệ thống này.
