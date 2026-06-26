@@ -26,7 +26,7 @@ done
 
 # Required module markers.
 for m in framework entity dto persistence business application/api; do
-  [[ -d "$m" ]] || { echo "Missing module: $m (this doesn't look like a springboot-multi-module project)" >&2; exit 1; }
+  [[ -d "$m" ]] || { echo "Missing module: $m (this doesn't look like a mold-profile-be project)" >&2; exit 1; }
 done
 
 # Extract groupId from project pom (first <groupId> outside <parent> block).

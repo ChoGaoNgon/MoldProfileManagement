@@ -8,7 +8,7 @@ Monorepo gồm 2 phần, mỗi phần có CLAUDE.md riêng:
 
 | Phần | Thư mục | Stack | Rule chi tiết |
 |---|---|---|---|
-| **Backend** | `springboot-multi-module/` | Spring Boot 3 multi-module, Java 21, MyBatis, PostgreSQL 16, Spring Security 6 + JWT | [`springboot-multi-module/CLAUDE.md`](springboot-multi-module/CLAUDE.md) |
+| **Backend** | `mold-profile-be/` | Spring Boot 3 multi-module, Java 21, MyBatis, PostgreSQL 16, Spring Security 6 + JWT | [`mold-profile-be/CLAUDE.md`](mold-profile-be/CLAUDE.md) |
 | **Frontend** | `mold-profile-fe/` | Vue 3 (Vite SPA) + Nuxt UI + TypeScript | [`mold-profile-fe/CLAUDE.md`](mold-profile-fe/CLAUDE.md) |
 
 > Spec nghiệp vụ đầy đủ: [`CONTEXT.md`](CONTEXT.md).
@@ -17,8 +17,8 @@ Monorepo gồm 2 phần, mỗi phần có CLAUDE.md riêng:
 
 Trước khi làm bất kỳ task nào, xác định nó thuộc phần nào và **đọc + tuân thủ CLAUDE.md tương ứng**:
 
-- **Task backend** (API, DB, Java, Spring, MyBatis, migration, batch...) → theo [`springboot-multi-module/CLAUDE.md`](springboot-multi-module/CLAUDE.md).
-  Thư mục gốc project Spring Boot là `springboot-multi-module/` — **mọi lệnh build/test/scaffold chạy với cwd = thư mục này**, KHÔNG phải root monorepo.
+- **Task backend** (API, DB, Java, Spring, MyBatis, migration, batch...) → theo [`mold-profile-be/CLAUDE.md`](mold-profile-be/CLAUDE.md).
+  Thư mục gốc project Spring Boot là `mold-profile-be/` — **mọi lệnh build/test/scaffold chạy với cwd = thư mục này**, KHÔNG phải root monorepo.
   Tạo API mới → dùng skill `springboot-create-api`.
 
 - **Task frontend** (UI, Vue 3, Vite, Nuxt UI, component, form, routing...) → theo [`mold-profile-fe/CLAUDE.md`](mold-profile-fe/CLAUDE.md).
@@ -30,7 +30,7 @@ Mỗi file con đã khai phần **"AI Agent — Skills Integration"** quy địn
 
 ## Logging (áp dụng cả 2 phần)
 
-Chi tiết theo phần: **Backend** → [`springboot-multi-module/CLAUDE.md`](springboot-multi-module/CLAUDE.md) (mục "Logging"). **Frontend** → [`mold-profile-fe/CLAUDE.md`](mold-profile-fe/CLAUDE.md) (mục "Logging").
+Chi tiết theo phần: **Backend** → [`mold-profile-be/CLAUDE.md`](mold-profile-be/CLAUDE.md) (mục "Logging"). **Frontend** → [`mold-profile-fe/CLAUDE.md`](mold-profile-fe/CLAUDE.md) (mục "Logging").
 
 ### Nguyên tắc chung
 
@@ -112,3 +112,17 @@ Tránh: `// TODO fix later`.
 - Public API có doc khi cần chưa?
 - Comment còn đúng sau khi sửa code không? (comment lệch = reject)
 - Có comment thừa mô tả code hiển nhiên không?
+
+## Agent skills
+
+### Issue tracker
+
+Issues tracked in GitHub Issues (repo `ChoGaoNgon/MoldProfileManagement`, via `gh` CLI). External PRs are NOT a triage surface. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Canonical five-role vocabulary, default names (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` + `docs/adr/` at repo root. See `docs/agents/domain.md`.

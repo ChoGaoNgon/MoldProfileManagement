@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomRoutePermissionMapper">
+
+    <resultMap id="routePermissionWithCodeRow"
+               type="vn.htmp.moldprofile.entity.projection.RoutePermissionWithCode">
+        <id     column="route_id"        jdbcType="BIGINT"    property="routeId"/>
+        <result column="http_method"     jdbcType="VARCHAR"   property="httpMethod"/>
+        <result column="path_pattern"    jdbcType="VARCHAR"   property="pathPattern"/>
+        <result column="permission_code" jdbcType="VARCHAR"   property="permissionCode"/>
+        <result column="created_by"      jdbcType="BIGINT"    property="createdBy"/>
+        <result column="created_at"      jdbcType="TIMESTAMP" property="createdAt"/>
+        <result column="updated_by"      jdbcType="BIGINT"    property="updatedBy"/>
+        <result column="updated_at"      jdbcType="TIMESTAMP" property="updatedAt"/>
+    </resultMap>
+
+    <select id="findAllWithPermissionCode" resultMap="routePermissionWithCodeRow">
+        SELECT rp.route_id, rp.http_method, rp.path_pattern, p.permission_code,
+               rp.created_by, rp.created_at, rp.updated_by, rp.updated_at
+          FROM route_permissions rp
+          JOIN permissions p ON p.permission_id = rp.permission_id AND p.del_flag = 0
+         WHERE rp.del_flag = 0
+        <if test="method != null and method != ''">
+          AND rp.http_method = #{method}
+        </if>
+        <if test="pathLike != null and pathLike != ''">
+          AND rp.path_pattern LIKE CONCAT('%', #{pathLike}, '%')
+        </if>
+         ORDER BY rp.http_method, rp.path_pattern
+    </select>
+
+    <select id="findOneWithPermissionCode" resultMap="routePermissionWithCodeRow" parameterType="java.lang.Long">
+        SELECT rp.route_id, rp.http_method, rp.path_pattern, p.permission_code,
+               rp.created_by, rp.created_at, rp.updated_by, rp.updated_at
+          FROM route_permissions rp
+          JOIN permissions p ON p.permission_id = rp.permission_id
+         WHERE rp.route_id = #{routeId} AND rp.del_flag = 0
+    </select>
+</mapper>
