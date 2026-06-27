@@ -11,6 +11,9 @@ spring:
       data-locations: classpath:data.sql
 
 app:
+  # File test ghi ra thư mục tạm của OS (không đụng /app/files).
+  files:
+    path: ${java.io.tmpdir}/mold-profile-test-files
   security:
     jwt:
       secret: test-secret-0123456789-0123456789-0123456789
