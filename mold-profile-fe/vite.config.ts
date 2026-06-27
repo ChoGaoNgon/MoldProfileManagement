@@ -13,5 +13,13 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    // Dev: cùng origin với FE để cookie portal (access_token) + JWT đi qua không vướng CORS.
+    // FE gọi base "/api/v1" (xem .env.development) → Vite forward sang BE :9000.
+    proxy: {
+      '/api/v1': {
+        target: 'http://localhost:9000',
+        changeOrigin: true,
+      },
+    },
   },
 })
