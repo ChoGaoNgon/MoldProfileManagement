@@ -3,6 +3,7 @@ package vn.htmp.moldprofile.api.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 import vn.htmp.moldprofile.security.web.JwtAuthenticationFilter;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -11,7 +12,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.Duration;
 
@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -32,65 +31,58 @@ class SecurityIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private JwtTokenService tokenService;
 
-    private String login(String username, String password) throws Exception {
-        MvcResult r = mockMvc.perform(post("/auth/login").servletPath("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").exists())
-                .andReturn();
-        return objectMapper.readTree(r.getResponse().getContentAsString()).path("accessToken").asText();
+    // Identity is keyed by emp_code; password login is gone, so tests mint local JWTs directly.
+    private String adminToken() {
+        return tokenService.issue("HP0001", "Admin Test", false);
     }
 
-    @Test
-    void login_wrongPassword_returns401() throws Exception {
-        mockMvc.perform(post("/auth/login").servletPath("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"WRONG\"}"))
-                .andExpect(status().isUnauthorized());
+    private String normalToken() {
+        return tokenService.issue("HP0002", "Normal Test", false);
+    }
+
+    @AfterEach
+    void clean() {
+        jdbc.update("DELETE FROM route_permissions WHERE path_pattern LIKE '/test/%'");
     }
 
     @Test
     void protectedEndpoint_noToken_returns401() throws Exception {
-        mockMvc.perform(get("/admin/users").servletPath("/admin/users"))
+        mockMvc.perform(get("/admin/route-permissions").servletPath("/admin/route-permissions"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void protectedEndpoint_garbageToken_returns401() throws Exception {
-        mockMvc.perform(get("/admin/users").servletPath("/admin/users").header("Authorization", "Bearer garbage"))
+        mockMvc.perform(get("/admin/route-permissions").servletPath("/admin/route-permissions")
+                        .header("Authorization", "Bearer garbage"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void normalUser_cannotWrite_butCanRead() throws Exception {
-        String token = login("normal", "user123");
-        mockMvc.perform(post("/admin/users").servletPath("/admin/users").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"x\",\"email\":\"x@example.com\"}"))
+    void normalUser_lacksRbacManage_returns403() throws Exception {
+        mockMvc.perform(get("/admin/route-permissions").servletPath("/admin/route-permissions")
+                        .header("Authorization", "Bearer " + normalToken()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/admin/users").servletPath("/admin/users").header("Authorization", "Bearer " + token))
+    }
+
+    @Test
+    void admin_canList() throws Exception {
+        mockMvc.perform(get("/admin/route-permissions").servletPath("/admin/route-permissions")
+                        .header("Authorization", "Bearer " + adminToken()))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void admin_canCreate_andAuditUidIsAdmin() throws Exception {
-        String token = login("admin", "admin123");
-        MvcResult created = mockMvc.perform(post("/admin/users").servletPath("/admin/users")
-                        .header("Authorization", "Bearer " + token)
+    void admin_create_stampsEmpCodeAudit() throws Exception {
+        mockMvc.perform(post("/admin/route-permissions").servletPath("/admin/route-permissions")
+                        .header("Authorization", "Bearer " + adminToken())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"created-by-admin\",\"email\":\"c@example.com\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.userId").exists())
-                .andReturn();
-        long newId = objectMapper.readTree(created.getResponse().getContentAsString()).path("data").path("userId").asLong();
-        mockMvc.perform(get("/admin/users/" + newId).servletPath("/admin/users/" + newId)
-                        .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.username").value("created-by-admin"));
-        // the JWT filter populated LoginInfo with admin's uid (1), so AuditInterceptor stamped created_by = 1
-        Long createdBy = jdbc.queryForObject("SELECT created_by FROM users WHERE user_id = ?", Long.class, newId);
-        assertThat(createdBy).isEqualTo(1L);
+                        .content("{\"httpMethod\":\"GET\",\"pathPattern\":\"/test/audit\",\"permissionCode\":\"USER_READ\"}"))
+                .andExpect(status().isOk());
+        // the JWT filter populated LoginInfo with admin's emp_code, so AuditInterceptor stamped created_by = 'HP0001'
+        String createdBy = jdbc.queryForObject(
+                "SELECT created_by FROM route_permissions WHERE path_pattern = '/test/audit'", String.class);
+        assertThat(createdBy).isEqualTo("HP0001");
     }
 
     @Test
@@ -102,8 +94,9 @@ class SecurityIntegrationTest {
     @Test
     void tokenWithinRenewWindow_getsNewTokenHeader() throws Exception {
         // mint a token with 1 minute TTL (inside the 3m renew-window)
-        String shortToken = tokenService.issueWithTtl(1L, "admin", Duration.ofMinutes(1));
-        mockMvc.perform(get("/admin/users").servletPath("/admin/users").header("Authorization", "Bearer " + shortToken))
+        String shortToken = tokenService.issueWithTtl("HP0001", "Admin Test", false, Duration.ofMinutes(1));
+        mockMvc.perform(get("/admin/route-permissions").servletPath("/admin/route-permissions")
+                        .header("Authorization", "Bearer " + shortToken))
                 .andExpect(status().isOk())
                 .andExpect(header().exists(JwtAuthenticationFilter.RENEW_HEADER));
     }

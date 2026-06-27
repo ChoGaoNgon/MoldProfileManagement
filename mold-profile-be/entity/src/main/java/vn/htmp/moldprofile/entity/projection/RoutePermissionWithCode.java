@@ -15,8 +15,8 @@ public class RoutePermissionWithCode {
     private String httpMethod;
     private String pathPattern;
     private String permissionCode;
-    private Long createdBy;
+    private String createdBy;
     private Date createdAt;
-    private Long updatedBy;
+    private String updatedBy;
     private Date updatedAt;
 }

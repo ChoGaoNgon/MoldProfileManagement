@@ -33,7 +33,7 @@ public class UserPermissionEntryResponse extends RESPONSE {
         private Long id;
         private String permissionCode;
         private Date createdAt;
-        private Long createdBy;
+        private String createdBy;
 
         public static UserPermissionEntryData of(UserPermission entity, String permissionCode) {
             UserPermissionEntryData d = new UserPermissionEntryData();

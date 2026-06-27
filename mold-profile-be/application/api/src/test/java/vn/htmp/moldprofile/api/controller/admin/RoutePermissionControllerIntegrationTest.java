@@ -1,6 +1,6 @@
 package vn.htmp.moldprofile.api.controller.admin;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,7 +10,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -23,8 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RoutePermissionControllerIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private JwtTokenService tokenService;
 
     /** Test rows live under {@code /test/...} so we can reset state between tests without touching seed. */
     @AfterEach
@@ -32,22 +31,13 @@ class RoutePermissionControllerIntegrationTest {
         jdbc.update("DELETE FROM route_permissions WHERE path_pattern LIKE '/test/%'");
     }
 
-    private String adminToken() throws Exception {
-        MvcResult r = mockMvc.perform(post("/auth/login").servletPath("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return objectMapper.readTree(r.getResponse().getContentAsString()).path("accessToken").asText();
+    // admin HP0001 (role ADMIN) holds RBAC_MANAGE; normal HP0002 (role USER) does not.
+    private String adminToken() {
+        return tokenService.issue("HP0001", "Admin Test", false);
     }
 
-    private String normalToken() throws Exception {
-        MvcResult r = mockMvc.perform(post("/auth/login").servletPath("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"normal\",\"password\":\"user123\"}"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return objectMapper.readTree(r.getResponse().getContentAsString()).path("accessToken").asText();
+    private String normalToken() {
+        return tokenService.issue("HP0002", "Normal Test", false);
     }
 
     @Test

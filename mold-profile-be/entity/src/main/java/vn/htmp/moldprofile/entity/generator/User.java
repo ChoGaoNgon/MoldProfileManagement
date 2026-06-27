@@ -10,21 +10,21 @@ import lombok.ToString;
 @Data
 @ToString
 public class User implements Serializable {
-    private Long userId;
+    private String empCode;
 
-    private String username;
+    private Long portalUid;
+
+    private String fullName;
 
     private String email;
 
-    private String password;
+    private Short active;
 
-    private String googleSub;
-
-    private Long createdBy;
+    private String createdBy;
 
     private Date createdAt;
 
-    private Long updatedBy;
+    private String updatedBy;
 
     private Date updatedAt;
 
@@ -33,14 +33,14 @@ public class User implements Serializable {
     private static final long serialVersionUID = 1L;
 
     public enum Column {
-        userId("user_id", "userId", "BIGINT", false),
-        username("username", "username", "VARCHAR", false),
+        empCode("emp_code", "empCode", "VARCHAR", false),
+        portalUid("portal_uid", "portalUid", "BIGINT", false),
+        fullName("full_name", "fullName", "VARCHAR", false),
         email("email", "email", "VARCHAR", false),
-        password("password", "password", "VARCHAR", false),
-        googleSub("google_sub", "googleSub", "VARCHAR", false),
-        createdBy("created_by", "createdBy", "BIGINT", false),
+        active("active", "active", "SMALLINT", false),
+        createdBy("created_by", "createdBy", "VARCHAR", false),
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
-        updatedBy("updated_by", "updatedBy", "BIGINT", false),
+        updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
         delFlag("del_flag", "delFlag", "SMALLINT", false);
 

@@ -8,9 +8,9 @@
         <result column="http_method"     jdbcType="VARCHAR"   property="httpMethod"/>
         <result column="path_pattern"    jdbcType="VARCHAR"   property="pathPattern"/>
         <result column="permission_code" jdbcType="VARCHAR"   property="permissionCode"/>
-        <result column="created_by"      jdbcType="BIGINT"    property="createdBy"/>
+        <result column="created_by"      jdbcType="VARCHAR"   property="createdBy"/>
         <result column="created_at"      jdbcType="TIMESTAMP" property="createdAt"/>
-        <result column="updated_by"      jdbcType="BIGINT"    property="updatedBy"/>
+        <result column="updated_by"      jdbcType="VARCHAR"   property="updatedBy"/>
         <result column="updated_at"      jdbcType="TIMESTAMP" property="updatedAt"/>
     </resultMap>
 

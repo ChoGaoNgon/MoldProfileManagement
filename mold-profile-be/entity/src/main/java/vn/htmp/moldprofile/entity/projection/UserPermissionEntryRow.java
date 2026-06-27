@@ -14,5 +14,5 @@ public class UserPermissionEntryRow {
     private Long userPermissionId;
     private String permissionCode;
     private Date createdAt;
-    private Long createdBy;
+    private String createdBy;
 }

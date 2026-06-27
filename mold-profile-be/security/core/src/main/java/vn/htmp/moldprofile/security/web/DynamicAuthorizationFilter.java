@@ -72,6 +72,13 @@ public class DynamicAuthorizationFilter extends OncePerRequestFilter {
             return;
         }
 
+        // SUPERADMIN (portal role) bypasses local RBAC entirely; no route/permission lookup needed.
+        boolean superadmin = (auth.getPrincipal() instanceof JwtPrincipal sp) && sp.isSuperadmin();
+        if (superadmin) {
+            chain.doFilter(req, res);
+            return;
+        }
+
         String lookupPath = req.getServletPath();
         if (lookupPath == null || lookupPath.isEmpty()) {
             // Fallback when servlet path is not set (some test harnesses); strip context-path if present.
@@ -89,29 +96,21 @@ public class DynamicAuthorizationFilter extends OncePerRequestFilter {
             return;
         }
 
-        long uid = extractUid(auth.getPrincipal());
-        if (uid < 0) {
+        String empCode = (auth.getPrincipal() instanceof JwtPrincipal p) ? p.getEmpCode() : null;
+        if (empCode == null) {
             accessDeniedHandler.handle(req, res,
                     new AccessDeniedException("Unexpected principal type"));
             return;
         }
 
-        Set<String> effective = resolver.resolve(uid);
+        Set<String> effective = resolver.resolve(empCode);
         if (!effective.contains(required.get())) {
-            log.debug("User {} missing permission {} for {} {}", uid, required.get(), method, lookupPath);
+            log.debug("User {} missing permission {} for {} {}", empCode, required.get(), method, lookupPath);
             accessDeniedHandler.handle(req, res,
                     new AccessDeniedException("Missing permission: " + required.get()));
             return;
         }
 
         chain.doFilter(req, res);
-    }
-
-    private long extractUid(Object principal) {
-        if (principal instanceof JwtPrincipal p) {
-            Long uid = p.getUid();
-            return uid == null ? -1L : uid;
-        }
-        return -1L;
     }
 }

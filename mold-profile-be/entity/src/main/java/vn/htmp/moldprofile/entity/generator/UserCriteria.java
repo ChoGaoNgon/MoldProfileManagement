@@ -143,93 +143,93 @@ public class UserCriteria {
             criteria.add(new Criterion(condition, value1, value2));
         }
 
-        public Criteria andUserIdIsNull() {
-            addCriterion("user_id is null");
+        public Criteria andEmpCodeIsNull() {
+            addCriterion("emp_code is null");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdIsNotNull() {
-            addCriterion("user_id is not null");
+        public Criteria andEmpCodeIsNotNull() {
+            addCriterion("emp_code is not null");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdEqualTo(Long value) {
-            addCriterion("user_id =", value, "userId");
+        public Criteria andEmpCodeEqualTo(String value) {
+            addCriterion("emp_code =", value, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("user_id = ").append(column.getEscapedColumnName()).toString());
+        public Criteria andEmpCodeEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("emp_code = ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andUserIdNotEqualTo(Long value) {
-            addCriterion("user_id <>", value, "userId");
+        public Criteria andEmpCodeNotEqualTo(String value) {
+            addCriterion("emp_code <>", value, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdNotEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("user_id <> ").append(column.getEscapedColumnName()).toString());
+        public Criteria andEmpCodeNotEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("emp_code <> ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andUserIdGreaterThan(Long value) {
-            addCriterion("user_id >", value, "userId");
+        public Criteria andEmpCodeGreaterThan(String value) {
+            addCriterion("emp_code >", value, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdGreaterThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("user_id > ").append(column.getEscapedColumnName()).toString());
+        public Criteria andEmpCodeGreaterThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("emp_code > ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andUserIdGreaterThanOrEqualTo(Long value) {
-            addCriterion("user_id >=", value, "userId");
+        public Criteria andEmpCodeGreaterThanOrEqualTo(String value) {
+            addCriterion("emp_code >=", value, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdGreaterThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("user_id >= ").append(column.getEscapedColumnName()).toString());
+        public Criteria andEmpCodeGreaterThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("emp_code >= ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andUserIdLessThan(Long value) {
-            addCriterion("user_id <", value, "userId");
+        public Criteria andEmpCodeLessThan(String value) {
+            addCriterion("emp_code <", value, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdLessThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("user_id < ").append(column.getEscapedColumnName()).toString());
+        public Criteria andEmpCodeLessThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("emp_code < ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andUserIdLessThanOrEqualTo(Long value) {
-            addCriterion("user_id <=", value, "userId");
+        public Criteria andEmpCodeLessThanOrEqualTo(String value) {
+            addCriterion("emp_code <=", value, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdLessThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("user_id <= ").append(column.getEscapedColumnName()).toString());
+        public Criteria andEmpCodeLessThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("emp_code <= ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andUserIdIn(List<Long> values) {
-            addCriterion("user_id in", values, "userId");
+        public Criteria andEmpCodeIn(List<String> values) {
+            addCriterion("emp_code in", values, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdNotIn(List<Long> values) {
-            addCriterion("user_id not in", values, "userId");
+        public Criteria andEmpCodeNotIn(List<String> values) {
+            addCriterion("emp_code not in", values, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdBetween(Long value1, Long value2) {
-            addCriterion("user_id between", value1, value2, "userId");
+        public Criteria andEmpCodeBetween(String value1, String value2) {
+            addCriterion("emp_code between", value1, value2, "empCode");
             return (Criteria) this;
         }
 
-        public Criteria andUserIdNotBetween(Long value1, Long value2) {
-            addCriterion("user_id not between", value1, value2, "userId");
+        public Criteria andEmpCodeNotBetween(String value1, String value2) {
+            addCriterion("emp_code not between", value1, value2, "empCode");
             return (Criteria) this;
         }
 
@@ -643,7 +643,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByEqualTo(Long value) {
+        public Criteria andCreatedByEqualTo(String value) {
             addCriterion("created_by =", value, "createdBy");
             return (Criteria) this;
         }
@@ -653,7 +653,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByNotEqualTo(Long value) {
+        public Criteria andCreatedByNotEqualTo(String value) {
             addCriterion("created_by <>", value, "createdBy");
             return (Criteria) this;
         }
@@ -663,7 +663,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByGreaterThan(Long value) {
+        public Criteria andCreatedByGreaterThan(String value) {
             addCriterion("created_by >", value, "createdBy");
             return (Criteria) this;
         }
@@ -673,7 +673,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByGreaterThanOrEqualTo(Long value) {
+        public Criteria andCreatedByGreaterThanOrEqualTo(String value) {
             addCriterion("created_by >=", value, "createdBy");
             return (Criteria) this;
         }
@@ -683,7 +683,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByLessThan(Long value) {
+        public Criteria andCreatedByLessThan(String value) {
             addCriterion("created_by <", value, "createdBy");
             return (Criteria) this;
         }
@@ -693,7 +693,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByLessThanOrEqualTo(Long value) {
+        public Criteria andCreatedByLessThanOrEqualTo(String value) {
             addCriterion("created_by <=", value, "createdBy");
             return (Criteria) this;
         }
@@ -703,22 +703,22 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByIn(List<Long> values) {
+        public Criteria andCreatedByIn(List<String> values) {
             addCriterion("created_by in", values, "createdBy");
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByNotIn(List<Long> values) {
+        public Criteria andCreatedByNotIn(List<String> values) {
             addCriterion("created_by not in", values, "createdBy");
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByBetween(Long value1, Long value2) {
+        public Criteria andCreatedByBetween(String value1, String value2) {
             addCriterion("created_by between", value1, value2, "createdBy");
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByNotBetween(Long value1, Long value2) {
+        public Criteria andCreatedByNotBetween(String value1, String value2) {
             addCriterion("created_by not between", value1, value2, "createdBy");
             return (Criteria) this;
         }
@@ -823,7 +823,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByEqualTo(Long value) {
+        public Criteria andUpdatedByEqualTo(String value) {
             addCriterion("updated_by =", value, "updatedBy");
             return (Criteria) this;
         }
@@ -833,7 +833,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByNotEqualTo(Long value) {
+        public Criteria andUpdatedByNotEqualTo(String value) {
             addCriterion("updated_by <>", value, "updatedBy");
             return (Criteria) this;
         }
@@ -843,7 +843,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByGreaterThan(Long value) {
+        public Criteria andUpdatedByGreaterThan(String value) {
             addCriterion("updated_by >", value, "updatedBy");
             return (Criteria) this;
         }
@@ -853,7 +853,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByGreaterThanOrEqualTo(Long value) {
+        public Criteria andUpdatedByGreaterThanOrEqualTo(String value) {
             addCriterion("updated_by >=", value, "updatedBy");
             return (Criteria) this;
         }
@@ -863,7 +863,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByLessThan(Long value) {
+        public Criteria andUpdatedByLessThan(String value) {
             addCriterion("updated_by <", value, "updatedBy");
             return (Criteria) this;
         }
@@ -873,7 +873,7 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByLessThanOrEqualTo(Long value) {
+        public Criteria andUpdatedByLessThanOrEqualTo(String value) {
             addCriterion("updated_by <=", value, "updatedBy");
             return (Criteria) this;
         }
@@ -883,22 +883,22 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByIn(List<Long> values) {
+        public Criteria andUpdatedByIn(List<String> values) {
             addCriterion("updated_by in", values, "updatedBy");
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByNotIn(List<Long> values) {
+        public Criteria andUpdatedByNotIn(List<String> values) {
             addCriterion("updated_by not in", values, "updatedBy");
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByBetween(Long value1, Long value2) {
+        public Criteria andUpdatedByBetween(String value1, String value2) {
             addCriterion("updated_by between", value1, value2, "updatedBy");
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByNotBetween(Long value1, Long value2) {
+        public Criteria andUpdatedByNotBetween(String value1, String value2) {
             addCriterion("updated_by not between", value1, value2, "updatedBy");
             return (Criteria) this;
         }

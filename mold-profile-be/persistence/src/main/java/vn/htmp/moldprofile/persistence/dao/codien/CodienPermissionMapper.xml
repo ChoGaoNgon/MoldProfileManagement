@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.codien.CodienPermissionMapper">
+
+    <!-- codien (MySQL) schema. Tables/columns owned externally; queries are read-only. -->
+
+    <select id="existsEmployee" resultType="int" parameterType="long">
+        SELECT COUNT(1) FROM employees WHERE id = #{uid}
+    </select>
+
+    <select id="hasMoldProfile" resultType="int" parameterType="long">
+        SELECT COUNT(1) FROM permissions p
+        JOIN role_permissions rp ON rp.permission_id = p.id
+        JOIN employees e ON e.role = rp.role_name
+        WHERE e.id = #{uid} AND p.code = 'MOLD_PROFILE'
+          AND NOT EXISTS (
+              SELECT 1 FROM employee_permissions ep
+              WHERE ep.employee_id = #{uid} AND ep.permission_id = p.id AND ep.is_granted = 0)
+        UNION
+        SELECT COUNT(1) FROM permissions p
+        JOIN employee_permissions ep ON ep.permission_id = p.id
+        WHERE ep.employee_id = #{uid} AND ep.is_granted = 1 AND p.code = 'MOLD_PROFILE'
+    </select>
+</mapper>

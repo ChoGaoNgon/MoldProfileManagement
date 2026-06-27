@@ -6,8 +6,9 @@ import lombok.Value;
 @Value
 public class LoginInfo {
 
-    Long uid;
+    String empCode;
     String username;
+    boolean superadmin;
 
     private static final ThreadLocal<LoginInfo> CONTEXT = new ThreadLocal<>();
 

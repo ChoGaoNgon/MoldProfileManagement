@@ -1,36 +1,26 @@
 INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
-VALUES (1, 'USER_READ', 'Read users', 0, 0), (2, 'USER_WRITE', 'Write users', 0, 0);
+VALUES (1, 'USER_READ', 'Read users', 'system', 'system'),
+       (2, 'USER_WRITE', 'Write users', 'system', 'system'),
+       (3, 'RBAC_MANAGE', 'Manage RBAC', 'system', 'system');
 
 INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
-VALUES (1, 'ADMIN', 'Administrator', 0, 0), (2, 'USER', 'Standard user', 0, 0);
+VALUES (1, 'ADMIN', 'Administrator', 'system', 'system'),
+       (2, 'USER', 'Standard user', 'system', 'system');
 
-INSERT INTO role_permissions (role_id, permission_id) VALUES (1, 1), (1, 2), (2, 1);
+INSERT INTO role_permissions (role_id, permission_id) VALUES (1, 1), (1, 2), (1, 3), (2, 1);
 
-INSERT INTO users (user_id, username, email, password, google_sub, created_by, updated_by)
-VALUES (1, 'admin', 'admin@example.com', '$2a$10$eHdnG7uGKUnlpg/2H.zSv.qhmC.Bf0vRpGRyEmF4CTP3wE1vkSdaC', NULL, 0, 0),
-       (2, 'normal', 'normal@example.com', '$2a$10$p6OTUNjOeNlBq3.Fx2G9V.OyWQAYTIzqbaoLFTl3rFvUNnqtOAKqi', NULL, 0, 0),
-       (3, 'oauth@example.com', 'oauth@example.com', '', '999000111', 0, 0);
+INSERT INTO users (emp_code, portal_uid, full_name, email, active, created_by, updated_by)
+VALUES ('HP0001', 1, 'Admin Test', 'admin@htmp.vn', 1, 'system', 'system'),
+       ('HP0002', 2, 'Normal Test', 'normal@htmp.vn', 1, 'system', 'system');
 
-INSERT INTO user_roles (user_id, role_id) VALUES (1, 1), (2, 2), (3, 2);
-
-INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
-VALUES (3, 'RBAC_MANAGE', 'Manage RBAC', 0, 0);
-
-INSERT INTO role_permissions (role_id, permission_id) VALUES (1, 3);
+INSERT INTO user_roles (emp_code, role_id) VALUES ('HP0001', 1), ('HP0002', 2);
 
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
-    ('GET',    '/admin/users',                                  1, 0, 0),
-    ('GET',    '/admin/users/{userId}',                         1, 0, 0),
-    ('POST',   '/admin/users',                                  2, 0, 0),
-    ('GET',    '/admin/route-permissions',                      3, 0, 0),
-    ('GET',    '/admin/route-permissions/{id}',                 3, 0, 0),
-    ('POST',   '/admin/route-permissions',                      3, 0, 0),
-    ('PUT',    '/admin/route-permissions/{id}',                 3, 0, 0),
-    ('DELETE', '/admin/route-permissions/{id}',                 3, 0, 0),
-    ('GET',    '/admin/users/{userId}/permissions',             3, 0, 0),
-    ('POST',   '/admin/users/{userId}/permissions',             3, 0, 0),
-    ('DELETE', '/admin/users/{userId}/permissions/{id}',        3, 0, 0);
-
--- Explicit user ids above do not advance the IDENTITY sequence (Postgres/H2 semantics);
--- restart it past the seed so API-created users don't collide on the primary key.
-ALTER TABLE users ALTER COLUMN user_id RESTART WITH 100;
+    ('GET',    '/admin/route-permissions',                      3, 'system', 'system'),
+    ('GET',    '/admin/route-permissions/{routeId}',            3, 'system', 'system'),
+    ('POST',   '/admin/route-permissions',                      3, 'system', 'system'),
+    ('PUT',    '/admin/route-permissions/{routeId}',            3, 'system', 'system'),
+    ('DELETE', '/admin/route-permissions/{routeId}',            3, 'system', 'system'),
+    ('GET',    '/admin/users/{empCode}/permissions',            3, 'system', 'system'),
+    ('POST',   '/admin/users/{empCode}/permissions',            3, 'system', 'system'),
+    ('DELETE', '/admin/users/{empCode}/permissions/{userPermissionId}', 3, 'system', 'system');

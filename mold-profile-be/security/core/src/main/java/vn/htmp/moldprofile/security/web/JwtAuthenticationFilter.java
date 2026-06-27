@@ -40,7 +40,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(principal, null, Collections.emptyList());
                 SecurityContextHolder.getContext().setAuthentication(auth);
-                LoginInfo.set(new LoginInfo(principal.getUid(), principal.getUsername()));
+                LoginInfo.set(new LoginInfo(principal.getEmpCode(), principal.getUsername(), principal.isSuperadmin()));
 
                 tokenService.renewIfNeeded(token).ifPresent(t -> response.setHeader(RENEW_HEADER, t));
             } catch (JwtTokenService.InvalidTokenException ignored) {

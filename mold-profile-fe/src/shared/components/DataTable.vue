@@ -1,0 +1,92 @@
+<script setup lang="ts" generic="T extends object = Record<string, unknown>">
+import TablePagination from './TablePagination.vue'
+
+/** Column descriptor; `mono` renders cells in the monospace font (codes/ids). */
+export interface DataTableColumn {
+  key: string
+  label: string
+  align?: 'left' | 'center' | 'right'
+  mono?: boolean
+}
+
+const props = defineProps<{
+  columns: DataTableColumn[]
+  rows: T[]
+  loading?: boolean
+  /** Pagination is shown only when page/pageSize/total are all provided. */
+  page?: number
+  pageSize?: number
+  total?: number
+}>()
+
+const emit = defineEmits<{ 'update:page': [page: number] }>()
+
+function alignClass(align?: DataTableColumn['align']): string {
+  if (align === 'right') return 'text-right'
+  if (align === 'center') return 'text-center'
+  return 'text-left'
+}
+
+// Generic rows are constrained to `object` (so interface types like MoldRow are
+// accepted); the cast is needed to index by an arbitrary column key.
+function cellValue(row: T, key: string): unknown {
+  return (row as Record<string, unknown>)[key]
+}
+
+const showPagination = (): boolean =>
+  props.page !== undefined && props.pageSize !== undefined && props.total !== undefined
+</script>
+
+<template>
+  <div class="overflow-hidden rounded-xl border border-line bg-white">
+    <table class="w-full border-collapse text-sm">
+      <thead>
+        <tr class="border-b border-line bg-surface/60">
+          <th
+            v-for="col in columns"
+            :key="col.key"
+            class="px-4 py-2.5 text-xs font-semibold text-ink-soft"
+            :class="alignClass(col.align)"
+          >
+            {{ col.label }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-if="loading">
+          <td :colspan="columns.length" class="px-4 py-8 text-center text-muted">Đang tải…</td>
+        </tr>
+        <tr v-else-if="rows.length === 0">
+          <td :colspan="columns.length" class="px-4 py-8 text-center text-muted">Không có dữ liệu.</td>
+        </tr>
+        <template v-else>
+          <tr
+            v-for="(row, rowIndex) in rows"
+            :key="rowIndex"
+            class="border-b border-line/70 last:border-0 hover:bg-surface/40"
+          >
+            <td
+              v-for="col in columns"
+              :key="col.key"
+              class="px-4 py-2.5 text-ink"
+              :class="[alignClass(col.align), col.mono ? 'font-mono' : '']"
+            >
+              <slot :name="`cell-${col.key}`" :row="row" :value="cellValue(row, col.key)">
+                {{ cellValue(row, col.key) }}
+              </slot>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+
+    <div v-if="showPagination()" class="border-t border-line px-4 py-2.5">
+      <TablePagination
+        :page="page!"
+        :page-size="pageSize!"
+        :total="total!"
+        @update:page="(p: number) => emit('update:page', p)"
+      />
+    </div>
+  </div>
+</template>

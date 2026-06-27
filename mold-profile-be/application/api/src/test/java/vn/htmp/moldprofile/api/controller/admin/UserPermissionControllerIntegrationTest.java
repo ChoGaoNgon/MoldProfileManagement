@@ -1,6 +1,6 @@
 package vn.htmp.moldprofile.api.controller.admin;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 import vn.htmp.moldprofile.security.port.EffectiveAuthorityResolver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -11,7 +11,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,9 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserPermissionControllerIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private EffectiveAuthorityResolver resolver;
+    @Autowired private JwtTokenService tokenService;
 
     @AfterEach
     void clean() {
@@ -34,31 +33,27 @@ class UserPermissionControllerIntegrationTest {
         resolver.invalidateAll();
     }
 
-    private String adminToken() throws Exception {
-        MvcResult r = mockMvc.perform(post("/auth/login").servletPath("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return objectMapper.readTree(r.getResponse().getContentAsString()).path("accessToken").asText();
+    // admin HP0001 holds RBAC_MANAGE (role ADMIN).
+    private String adminToken() {
+        return tokenService.issue("HP0001", "Admin Test", false);
     }
 
     @Test
     void grant_thenView_showsInDirectGrants() throws Exception {
         String token = adminToken();
 
-        mockMvc.perform(post("/admin/users/2/permissions").servletPath("/admin/users/2/permissions")
+        mockMvc.perform(post("/admin/users/HP0002/permissions").servletPath("/admin/users/HP0002/permissions")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissionCode\":\"USER_WRITE\",\"effect\":\"GRANT\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.permissionCode").value("USER_WRITE"));
 
-        mockMvc.perform(get("/admin/users/2/permissions").servletPath("/admin/users/2/permissions")
+        mockMvc.perform(get("/admin/users/HP0002/permissions").servletPath("/admin/users/HP0002/permissions")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.userId").value(2))
-                .andExpect(jsonPath("$.data.username").value("normal"))
+                .andExpect(jsonPath("$.data.empCode").value("HP0002"))
+                .andExpect(jsonPath("$.data.fullName").value("Normal Test"))
                 .andExpect(jsonPath("$.data.directGrants[0].permissionCode").value("USER_WRITE"))
                 .andExpect(jsonPath("$.data.effectivePermissions[?(@=='USER_WRITE')]").exists());
     }
@@ -67,13 +62,13 @@ class UserPermissionControllerIntegrationTest {
     void deny_thenView_removesFromEffective() throws Exception {
         String token = adminToken();
 
-        mockMvc.perform(post("/admin/users/1/permissions").servletPath("/admin/users/1/permissions")
+        mockMvc.perform(post("/admin/users/HP0001/permissions").servletPath("/admin/users/HP0001/permissions")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissionCode\":\"USER_WRITE\",\"effect\":\"DENY\"}"))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/admin/users/1/permissions").servletPath("/admin/users/1/permissions")
+        mockMvc.perform(get("/admin/users/HP0001/permissions").servletPath("/admin/users/HP0001/permissions")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.directDenies[0].permissionCode").value("USER_WRITE"))
@@ -84,7 +79,7 @@ class UserPermissionControllerIntegrationTest {
     @Test
     void selfDeny_RBAC_MANAGE_returns400() throws Exception {
         String token = adminToken();
-        mockMvc.perform(post("/admin/users/1/permissions").servletPath("/admin/users/1/permissions")
+        mockMvc.perform(post("/admin/users/HP0001/permissions").servletPath("/admin/users/HP0001/permissions")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissionCode\":\"RBAC_MANAGE\",\"effect\":\"DENY\"}"))
@@ -96,13 +91,13 @@ class UserPermissionControllerIntegrationTest {
         String token = adminToken();
         String body = "{\"permissionCode\":\"USER_WRITE\",\"effect\":\"GRANT\"}";
 
-        mockMvc.perform(post("/admin/users/2/permissions").servletPath("/admin/users/2/permissions")
+        mockMvc.perform(post("/admin/users/HP0002/permissions").servletPath("/admin/users/HP0002/permissions")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/admin/users/2/permissions").servletPath("/admin/users/2/permissions")
+        mockMvc.perform(post("/admin/users/HP0002/permissions").servletPath("/admin/users/HP0002/permissions")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

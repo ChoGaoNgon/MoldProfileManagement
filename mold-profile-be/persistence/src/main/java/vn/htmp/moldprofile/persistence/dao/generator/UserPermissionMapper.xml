@@ -3,12 +3,12 @@
 <mapper namespace="vn.htmp.moldprofile.persistence.dao.generator.UserPermissionMapper">
   <resultMap id="BaseResultMap" type="vn.htmp.moldprofile.entity.generator.UserPermission">
     <id column="user_permission_id" jdbcType="BIGINT" property="userPermissionId" />
-    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="emp_code" jdbcType="VARCHAR" property="empCode" />
     <result column="permission_id" jdbcType="BIGINT" property="permissionId" />
     <result column="effect" jdbcType="VARCHAR" property="effect" />
-    <result column="created_by" jdbcType="BIGINT" property="createdBy" />
+    <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
     <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
-    <result column="updated_by" jdbcType="BIGINT" property="updatedBy" />
+    <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
     <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
     <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
   </resultMap>
@@ -71,7 +71,7 @@
     </where>
   </sql>
   <sql id="Base_Column_List">
-    user_permission_id, user_id, permission_id, effect, created_by, created_at, updated_by, 
+    user_permission_id, emp_code, permission_id, effect, created_by, created_at, updated_by, 
     updated_at, del_flag
   </sql>
   <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.UserPermissionCriteria" resultMap="BaseResultMap">
@@ -105,18 +105,18 @@
     </if>
   </delete>
   <insert id="insert" keyColumn="user_permission_id" keyProperty="userPermissionId" parameterType="vn.htmp.moldprofile.entity.generator.UserPermission" useGeneratedKeys="true">
-    insert into user_permissions (user_id, permission_id, effect, 
+    insert into user_permissions (emp_code, permission_id, effect, 
       created_by, created_at, updated_by, 
       updated_at, del_flag)
-    values (#{userId,jdbcType=BIGINT}, #{permissionId,jdbcType=BIGINT}, #{effect,jdbcType=VARCHAR}, 
-      #{createdBy,jdbcType=BIGINT}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=BIGINT}, 
+    values (#{empCode,jdbcType=VARCHAR}, #{permissionId,jdbcType=BIGINT}, #{effect,jdbcType=VARCHAR}, 
+      #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=VARCHAR}, 
       #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT})
   </insert>
   <insert id="insertSelective" keyColumn="user_permission_id" keyProperty="userPermissionId" parameterType="vn.htmp.moldprofile.entity.generator.UserPermission" useGeneratedKeys="true">
     insert into user_permissions
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="userId != null">
-        user_id,
+      <if test="empCode != null">
+        emp_code,
       </if>
       <if test="permissionId != null">
         permission_id,
@@ -141,8 +141,8 @@
       </if>
     </trim>
     <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="userId != null">
-        #{userId,jdbcType=BIGINT},
+      <if test="empCode != null">
+        #{empCode,jdbcType=VARCHAR},
       </if>
       <if test="permissionId != null">
         #{permissionId,jdbcType=BIGINT},
@@ -151,13 +151,13 @@
         #{effect,jdbcType=VARCHAR},
       </if>
       <if test="createdBy != null">
-        #{createdBy,jdbcType=BIGINT},
+        #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        #{updatedBy,jdbcType=BIGINT},
+        #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         #{updatedAt,jdbcType=TIMESTAMP},
@@ -179,8 +179,8 @@
       <if test="record.userPermissionId != null">
         user_permission_id = #{record.userPermissionId,jdbcType=BIGINT},
       </if>
-      <if test="record.userId != null">
-        user_id = #{record.userId,jdbcType=BIGINT},
+      <if test="record.empCode != null">
+        emp_code = #{record.empCode,jdbcType=VARCHAR},
       </if>
       <if test="record.permissionId != null">
         permission_id = #{record.permissionId,jdbcType=BIGINT},
@@ -189,13 +189,13 @@
         effect = #{record.effect,jdbcType=VARCHAR},
       </if>
       <if test="record.createdBy != null">
-        created_by = #{record.createdBy,jdbcType=BIGINT},
+        created_by = #{record.createdBy,jdbcType=VARCHAR},
       </if>
       <if test="record.createdAt != null">
         created_at = #{record.createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="record.updatedBy != null">
-        updated_by = #{record.updatedBy,jdbcType=BIGINT},
+        updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="record.updatedAt != null">
         updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
@@ -211,12 +211,12 @@
   <update id="updateByExample" parameterType="map">
     update user_permissions
     set user_permission_id = #{record.userPermissionId,jdbcType=BIGINT},
-      user_id = #{record.userId,jdbcType=BIGINT},
+      emp_code = #{record.empCode,jdbcType=VARCHAR},
       permission_id = #{record.permissionId,jdbcType=BIGINT},
       effect = #{record.effect,jdbcType=VARCHAR},
-      created_by = #{record.createdBy,jdbcType=BIGINT},
+      created_by = #{record.createdBy,jdbcType=VARCHAR},
       created_at = #{record.createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{record.updatedBy,jdbcType=BIGINT},
+      updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{record.delFlag,jdbcType=SMALLINT}
     <if test="_parameter != null">
@@ -226,8 +226,8 @@
   <update id="updateByPrimaryKeySelective" parameterType="vn.htmp.moldprofile.entity.generator.UserPermission">
     update user_permissions
     <set>
-      <if test="userId != null">
-        user_id = #{userId,jdbcType=BIGINT},
+      <if test="empCode != null">
+        emp_code = #{empCode,jdbcType=VARCHAR},
       </if>
       <if test="permissionId != null">
         permission_id = #{permissionId,jdbcType=BIGINT},
@@ -236,13 +236,13 @@
         effect = #{effect,jdbcType=VARCHAR},
       </if>
       <if test="createdBy != null">
-        created_by = #{createdBy,jdbcType=BIGINT},
+        created_by = #{createdBy,jdbcType=VARCHAR},
       </if>
       <if test="createdAt != null">
         created_at = #{createdAt,jdbcType=TIMESTAMP},
       </if>
       <if test="updatedBy != null">
-        updated_by = #{updatedBy,jdbcType=BIGINT},
+        updated_by = #{updatedBy,jdbcType=VARCHAR},
       </if>
       <if test="updatedAt != null">
         updated_at = #{updatedAt,jdbcType=TIMESTAMP},
@@ -255,12 +255,12 @@
   </update>
   <update id="updateByPrimaryKey" parameterType="vn.htmp.moldprofile.entity.generator.UserPermission">
     update user_permissions
-    set user_id = #{userId,jdbcType=BIGINT},
+    set emp_code = #{empCode,jdbcType=VARCHAR},
       permission_id = #{permissionId,jdbcType=BIGINT},
       effect = #{effect,jdbcType=VARCHAR},
-      created_by = #{createdBy,jdbcType=BIGINT},
+      created_by = #{createdBy,jdbcType=VARCHAR},
       created_at = #{createdAt,jdbcType=TIMESTAMP},
-      updated_by = #{updatedBy,jdbcType=BIGINT},
+      updated_by = #{updatedBy,jdbcType=VARCHAR},
       updated_at = #{updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{delFlag,jdbcType=SMALLINT}
     where user_permission_id = #{userPermissionId,jdbcType=BIGINT}

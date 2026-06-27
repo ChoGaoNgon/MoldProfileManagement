@@ -46,6 +46,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Driver for the secondary read-only codien datasource (CodienDataSourceConfig).
+             Only loaded at runtime when app.codien.enabled=true; the stub gate needs no driver. -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
     </dependencies>
 
 </project>

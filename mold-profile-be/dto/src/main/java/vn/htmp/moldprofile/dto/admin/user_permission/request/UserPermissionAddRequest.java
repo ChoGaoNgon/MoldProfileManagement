@@ -14,7 +14,7 @@ import java.lang.reflect.InvocationTargetException;
 public class UserPermissionAddRequest extends REQUEST {
 
     /** Set by controller from @PathVariable, not from JSON body. */
-    private Long userId;
+    private String empCode;
 
     @Schema(example = "USER_WRITE")
     @RequiredNotBlank
@@ -28,7 +28,7 @@ public class UserPermissionAddRequest extends REQUEST {
     @Override
     public UserPermissionAddDxo toDxo() throws IllegalAccessException, InstantiationException, InvocationTargetException {
         UserPermissionAddDxo dxo = new UserPermissionAddDxo();
-        dxo.setUserId(this.userId);
+        dxo.setEmpCode(this.empCode);
         dxo.setPermissionCode(this.permissionCode);
         dxo.setEffect(this.effect);
         return dxo;

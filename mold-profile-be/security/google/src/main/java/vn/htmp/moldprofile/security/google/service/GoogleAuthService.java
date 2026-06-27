@@ -52,7 +52,7 @@ public class GoogleAuthService {
             throw new BadCredentialsException("Account disabled");
         }
 
-        String token = tokenService.issue(user.getUid(), user.getUsername());
+        String token = tokenService.issue(user.getEmpCode(), user.getUsername(), false);
         long expiresIn = securityProps.getJwt().getExpiration().toSeconds();
         return new LoginResponse(token, "Bearer", expiresIn);
     }

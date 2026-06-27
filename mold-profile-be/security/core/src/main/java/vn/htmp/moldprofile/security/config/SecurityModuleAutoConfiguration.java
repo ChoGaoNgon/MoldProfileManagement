@@ -18,8 +18,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -48,15 +46,11 @@ public class SecurityModuleAutoConfiguration {
     // keeps the app's broad scanBasePackages="vn.htmp.moldprofile" from registering it twice.
 
     private static final String[] DEFAULT_PUBLIC_PATHS = {
-            "/auth/login", "/swagger-ui/**", "/swagger-ui.html",
+            // Portal SSO bootstrap: public so an unauthenticated request can exchange the portal
+            // cookie for a local JWT. Replaces the removed password-login endpoint (/auth/login).
+            "/auth/session", "/swagger-ui/**", "/swagger-ui.html",
             "/api-docs/**", "/v3/api-docs/**", "/actuator/health"
     };
-
-    @Bean
-    @ConditionalOnMissingBean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
 
     @Bean
     @ConditionalOnMissingBean
@@ -81,9 +75,9 @@ public class SecurityModuleAutoConfiguration {
         return new JwtAuthenticationFilter(tokenService);
     }
 
-    // AuthController is a @RestController picked up by the app's component scan, not registered here,
-    // so it is not double-registered. The consuming app must provide a SecurityUserService bean (the
-    // module's contract) for AuthController to wire.
+    // SsoBootstrapController is a @RestController picked up by the app's component scan, not registered
+    // here, so it is not double-registered. The consuming app provides the security ports it needs
+    // (MoldProfileAccessGate, PortalTokenReader, UserProvisioningService, ...).
 
     @Bean
     public DynamicAuthorizationFilter dynamicAuthorizationFilter(RoutePermissionPolicy policy,

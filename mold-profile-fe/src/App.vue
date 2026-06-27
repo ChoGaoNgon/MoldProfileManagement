@@ -1,9 +1,13 @@
 <script setup lang="ts">
-// Root component. <UApp> cung cấp context cho toàn bộ Nuxt UI (toast, overlay, locale...).
+// Root component. <UApp> provides Nuxt UI context (toast, overlay, locale…);
+// DefaultLayout wraps the routed view in the app shell (sidebar + header).
+import DefaultLayout from '@/app/layouts/DefaultLayout.vue'
 </script>
 
 <template>
   <UApp>
-    <RouterView />
+    <DefaultLayout>
+      <RouterView />
+    </DefaultLayout>
   </UApp>
 </template>

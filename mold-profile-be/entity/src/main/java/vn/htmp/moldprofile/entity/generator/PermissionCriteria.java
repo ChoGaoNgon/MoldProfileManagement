@@ -443,7 +443,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByEqualTo(Long value) {
+        public Criteria andCreatedByEqualTo(String value) {
             addCriterion("created_by =", value, "createdBy");
             return (Criteria) this;
         }
@@ -453,7 +453,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByNotEqualTo(Long value) {
+        public Criteria andCreatedByNotEqualTo(String value) {
             addCriterion("created_by <>", value, "createdBy");
             return (Criteria) this;
         }
@@ -463,7 +463,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByGreaterThan(Long value) {
+        public Criteria andCreatedByGreaterThan(String value) {
             addCriterion("created_by >", value, "createdBy");
             return (Criteria) this;
         }
@@ -473,7 +473,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByGreaterThanOrEqualTo(Long value) {
+        public Criteria andCreatedByGreaterThanOrEqualTo(String value) {
             addCriterion("created_by >=", value, "createdBy");
             return (Criteria) this;
         }
@@ -483,7 +483,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByLessThan(Long value) {
+        public Criteria andCreatedByLessThan(String value) {
             addCriterion("created_by <", value, "createdBy");
             return (Criteria) this;
         }
@@ -493,7 +493,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByLessThanOrEqualTo(Long value) {
+        public Criteria andCreatedByLessThanOrEqualTo(String value) {
             addCriterion("created_by <=", value, "createdBy");
             return (Criteria) this;
         }
@@ -503,22 +503,22 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByIn(List<Long> values) {
+        public Criteria andCreatedByIn(List<String> values) {
             addCriterion("created_by in", values, "createdBy");
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByNotIn(List<Long> values) {
+        public Criteria andCreatedByNotIn(List<String> values) {
             addCriterion("created_by not in", values, "createdBy");
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByBetween(Long value1, Long value2) {
+        public Criteria andCreatedByBetween(String value1, String value2) {
             addCriterion("created_by between", value1, value2, "createdBy");
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByNotBetween(Long value1, Long value2) {
+        public Criteria andCreatedByNotBetween(String value1, String value2) {
             addCriterion("created_by not between", value1, value2, "createdBy");
             return (Criteria) this;
         }
@@ -623,7 +623,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByEqualTo(Long value) {
+        public Criteria andUpdatedByEqualTo(String value) {
             addCriterion("updated_by =", value, "updatedBy");
             return (Criteria) this;
         }
@@ -633,7 +633,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByNotEqualTo(Long value) {
+        public Criteria andUpdatedByNotEqualTo(String value) {
             addCriterion("updated_by <>", value, "updatedBy");
             return (Criteria) this;
         }
@@ -643,7 +643,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByGreaterThan(Long value) {
+        public Criteria andUpdatedByGreaterThan(String value) {
             addCriterion("updated_by >", value, "updatedBy");
             return (Criteria) this;
         }
@@ -653,7 +653,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByGreaterThanOrEqualTo(Long value) {
+        public Criteria andUpdatedByGreaterThanOrEqualTo(String value) {
             addCriterion("updated_by >=", value, "updatedBy");
             return (Criteria) this;
         }
@@ -663,7 +663,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByLessThan(Long value) {
+        public Criteria andUpdatedByLessThan(String value) {
             addCriterion("updated_by <", value, "updatedBy");
             return (Criteria) this;
         }
@@ -673,7 +673,7 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByLessThanOrEqualTo(Long value) {
+        public Criteria andUpdatedByLessThanOrEqualTo(String value) {
             addCriterion("updated_by <=", value, "updatedBy");
             return (Criteria) this;
         }
@@ -683,22 +683,22 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByIn(List<Long> values) {
+        public Criteria andUpdatedByIn(List<String> values) {
             addCriterion("updated_by in", values, "updatedBy");
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByNotIn(List<Long> values) {
+        public Criteria andUpdatedByNotIn(List<String> values) {
             addCriterion("updated_by not in", values, "updatedBy");
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByBetween(Long value1, Long value2) {
+        public Criteria andUpdatedByBetween(String value1, String value2) {
             addCriterion("updated_by between", value1, value2, "updatedBy");
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByNotBetween(Long value1, Long value2) {
+        public Criteria andUpdatedByNotBetween(String value1, String value2) {
             addCriterion("updated_by not between", value1, value2, "updatedBy");
             return (Criteria) this;
         }

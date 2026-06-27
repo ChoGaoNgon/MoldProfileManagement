@@ -56,7 +56,7 @@ class GoogleAuthServiceTest {
         when(verifier.verify("idtok")).thenReturn(GoogleUserInfo.builder()
                 .sub("110169").email("u@gmail.com").emailVerified(true).name("U").build());
         when(syncService.syncFromGoogle(any())).thenReturn(SecurityUser.builder()
-                .uid(101L).username("u@gmail.com").passwordHash("").enabled(true)
+                .empCode("HP0101").username("u@gmail.com").passwordHash("").enabled(true)
                 .roles(Set.of("USER")).permissions(Set.of("USER_READ")).build());
 
         LoginResponse res = service.handleCallback("code", "https://app/oauth/callback");
@@ -88,7 +88,7 @@ class GoogleAuthServiceTest {
         when(verifier.verify("idtok")).thenReturn(GoogleUserInfo.builder()
                 .sub("110169").email("u@gmail.com").emailVerified(true).build());
         when(syncService.syncFromGoogle(any())).thenReturn(SecurityUser.builder()
-                .uid(101L).username("u@gmail.com").passwordHash("").enabled(false)
+                .empCode("HP0101").username("u@gmail.com").passwordHash("").enabled(false)
                 .roles(Set.of()).permissions(Set.of()).build());
 
         assertThatThrownBy(() -> service.handleCallback("code", "https://app/oauth/callback"))

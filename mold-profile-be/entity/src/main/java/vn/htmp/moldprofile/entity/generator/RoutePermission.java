@@ -18,11 +18,11 @@ public class RoutePermission implements Serializable {
 
     private Long permissionId;
 
-    private Long createdBy;
+    private String createdBy;
 
     private Date createdAt;
 
-    private Long updatedBy;
+    private String updatedBy;
 
     private Date updatedAt;
 
@@ -35,9 +35,9 @@ public class RoutePermission implements Serializable {
         httpMethod("http_method", "httpMethod", "VARCHAR", false),
         pathPattern("path_pattern", "pathPattern", "VARCHAR", false),
         permissionId("permission_id", "permissionId", "BIGINT", false),
-        createdBy("created_by", "createdBy", "BIGINT", false),
+        createdBy("created_by", "createdBy", "VARCHAR", false),
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
-        updatedBy("updated_by", "updatedBy", "BIGINT", false),
+        updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
         delFlag("del_flag", "delFlag", "SMALLINT", false);
 

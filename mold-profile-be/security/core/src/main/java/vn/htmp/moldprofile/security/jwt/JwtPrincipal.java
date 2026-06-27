@@ -4,6 +4,7 @@ import lombok.Value;
 
 @Value
 public class JwtPrincipal {
-    Long uid;
+    String empCode;
     String username;
+    boolean superadmin;
 }

@@ -14,8 +14,8 @@ public class UserPermissionViewResponse extends RESPONSE {
     private UserPermissionViewData data;
 
     public static UserPermissionViewResponse of(
-            Long userId,
-            String username,
+            String empCode,
+            String fullName,
             List<String> roles,
             List<String> inheritedPermissions,
             List<UserPermissionEntryResponse.UserPermissionEntryData> directGrants,
@@ -23,8 +23,8 @@ public class UserPermissionViewResponse extends RESPONSE {
             List<String> effectivePermissions) {
         UserPermissionViewResponse r = new UserPermissionViewResponse();
         UserPermissionViewData d = new UserPermissionViewData();
-        d.setUserId(userId);
-        d.setUsername(username);
+        d.setEmpCode(empCode);
+        d.setFullName(fullName);
         d.setRoles(roles);
         d.setInheritedPermissions(inheritedPermissions);
         d.setDirectGrants(directGrants);
@@ -37,8 +37,8 @@ public class UserPermissionViewResponse extends RESPONSE {
     @Schema(name = "UserPermissionViewResponse.Data")
     @Data
     public static class UserPermissionViewData {
-        private Long userId;
-        private String username;
+        private String empCode;
+        private String fullName;
         private List<String> roles;
         private List<String> inheritedPermissions;
         private List<UserPermissionEntryResponse.UserPermissionEntryData> directGrants;

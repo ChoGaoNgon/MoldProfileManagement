@@ -14,7 +14,7 @@ import java.util.Set;
 public class EffectiveAuthorityResolverImpl implements EffectiveAuthorityResolver {
 
     private final CustomUserPermissionMapper mapper;
-    private final Cache<Long, Set<String>> cache;
+    private final Cache<String, Set<String>> cache;
 
     public EffectiveAuthorityResolverImpl(
             CustomUserPermissionMapper mapper,
@@ -28,13 +28,13 @@ public class EffectiveAuthorityResolverImpl implements EffectiveAuthorityResolve
     }
 
     @Override
-    public Set<String> resolve(long userId) {
-        return cache.get(userId, k -> Set.copyOf(mapper.findEffectivePermissions(k)));
+    public Set<String> resolve(String empCode) {
+        return cache.get(empCode, k -> Set.copyOf(mapper.findEffectivePermissions(k)));
     }
 
     @Override
-    public void invalidate(long userId) {
-        cache.invalidate(userId);
+    public void invalidate(String empCode) {
+        cache.invalidate(empCode);
     }
 
     @Override
