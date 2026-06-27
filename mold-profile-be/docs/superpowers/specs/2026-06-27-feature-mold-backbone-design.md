@@ -45,7 +45,7 @@ Index: `code` (unique đã có), `stage`, `customer`.
 `id BIGINT PK` · `mold_id BIGINT NOT NULL REFERENCES molds(mold_id)` · `code VARCHAR(100) NOT NULL` · audit · `del_flag`. Unique `(mold_id, code) WHERE del_flag=0`.
 
 ### 4.3 `files` (generic, tái dùng)
-`id BIGINT PK` · `original_name VARCHAR(255) NOT NULL` · `storage_path VARCHAR(512) NOT NULL UNIQUE` (đường dẫn **tương đối** dưới `app.files.path`, gồm loại + chủ sở hữu + tên random — vd `mold_cad/{mold_id}/{uuid}.ext`) · `ext VARCHAR(16)` · `content_type VARCHAR(100)` · `size_bytes BIGINT` · `status VARCHAR(16) NOT NULL DEFAULT 'STORED'` (STORED/PROCESSING/READY/FAILED) · `checksum VARCHAR(64)` (SHA-256) · `error_message TEXT` · audit · `del_flag`.
+`id BIGINT PK` · `original_name VARCHAR(255) NOT NULL` · `storage_path VARCHAR(512) NOT NULL UNIQUE` (đường dẫn **tương đối** dưới `app.files.path`, gồm loại + chủ sở hữu + tên random — vd `mold_cad/{mold_id}/{uuid}.ext`) · `ext VARCHAR(16)` (lưu **viết HOA** — GLTF/DWG/ELT/IFC/STP/GLB, §8.3; tách riêng để truy vấn/badge và làm **khóa chọn renderer cho CAD viewer online sau này**) · `content_type VARCHAR(100)` · `size_bytes BIGINT` · `status VARCHAR(16) NOT NULL DEFAULT 'STORED'` (STORED/PROCESSING/READY/FAILED) · `checksum VARCHAR(64)` (SHA-256) · `error_message TEXT` · audit · `del_flag`.
 
 ### 4.4 `mold_cad_files` (link mold ↔ file)
 `id BIGINT PK` · `mold_id BIGINT NOT NULL REFERENCES molds(mold_id)` · `file_id BIGINT NOT NULL REFERENCES files(id)` · audit · `del_flag`. Index `(mold_id) WHERE del_flag=0`.
