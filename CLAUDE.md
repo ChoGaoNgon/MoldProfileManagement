@@ -36,6 +36,23 @@ Chuỗi chuẩn cho mọi feature/refactor lớn — **KHÔNG nhảy thẳng và
 
 Mỗi mắt xích có đầu ra cụ thể; commit thường xuyên, làm trên feature branch (KHÔNG commit thẳng `main`). Chi tiết build/test theo `mold-profile-be/CLAUDE.md`.
 
+### Chu kỳ branch → PR → merge mỗi issue/task (BẮT BUỘC)
+
+Để mỗi issue luôn truy vết được PR tương ứng (user kiểm soát issue ↔ PR), áp dụng chu kỳ sau cho **MỌI task/issue mới**:
+
+1. **Bắt đầu task/issue** — lấy code mới nhất trên `main` rồi tạo branch mới **từ `main`**:
+   ```bash
+   git checkout main && git pull --ff-only origin main
+   git checkout -b <type>/<scope>-<issue>      # vd: feat/mold-foundation-26
+   ```
+2. **Làm task** trên branch đó, commit thường xuyên (conventional commits). KHÔNG commit thẳng `main`.
+3. **Task done → mở Pull Request** về `main`, và **note PR vào issue/task tương ứng**:
+   - PR body gắn `Closes #<issue>` (1 issue ↔ 1 PR).
+   - Comment link PR vào issue (hoặc dựa vào liên kết tự động của `Closes`).
+4. **Sau khi merge** → quay lại **bước 1** cho task kế tiếp (luôn tạo nhánh mới từ `main` đã cập nhật).
+
+> Nguyên tắc cứng: **1 issue = 1 branch = 1 PR**, PR luôn tham chiếu issue; mỗi task mới luôn bắt đầu từ `main` mới nhất. Không gộp nhiều issue chưa liên quan vào 1 branch.
+
 ### Plan → issues (skill `to-issues`)
 
 Khi đã có plan, chẻ thành các issue **vertical slice (tracer bullet)** rồi publish lên GitHub Issues:
