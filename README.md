@@ -11,16 +11,28 @@ Monorepo: **Backend** Spring Boot 3 multi-module (`mold-profile-be/`) + **Fronte
 
 **Yêu cầu:** JDK 21, Maven 3.9, Node 20+, Docker Desktop.
 
-### 1) Database (Postgres + pgAdmin) — Docker
+### 1) Database + schema (Docker + migration tool)
+
+DB local dựng schema bằng **mybatis-migration** (path B), không auto qua docker init.
 
 ```bash
+# DB rỗng: postgres :5432 (db mold_profile) + pgAdmin :5050
 cd mold-profile-be/docker/postgres
-docker compose up -d          # postgres :5432 (db mold_profile) + pgAdmin :5050
+docker compose up -d
 ```
 
-- Schema + seed **tự tạo lần đầu** qua `init/01-create-users.sql` (chỉ chạy khi volume rỗng). Seed sẵn: `ADMIN`/`USER` role, 27 quyền, user `HP0001` (admin) & `HP0002` (user).
-- **Đổi schema rồi muốn nạp lại?** Phải xoá volume: `docker compose down -v && docker compose up -d` (init chỉ chạy trên volume rỗng).
-- pgAdmin: http://localhost:5050.
+```powershell
+# Dựng schema + seed gốc (24 quyền, route_permissions) bằng migration
+cd mold-profile-be\mybatis-schema-migration
+$env:MAVEN_OPTS='-Duser.timezone=Asia/Ho_Chi_Minh'
+mvn migration:up "-Dmigration.env=local"
+
+# (tuỳ chọn) seed roles + dev users HP0001/HP0002 để test user thường (SUPERADMIN không cần)
+Get-Content ..\docker\postgres\dev-seed.sql -Raw | docker exec -i pms-postgres psql -U postgres -d mold_profile
+```
+
+- Đổi schema / muốn dựng lại sạch: `docker compose down -v && docker compose up -d` rồi `migration:up` lại.
+- Chi tiết + lưu ý Windows (quoting `-D`, timezone): [`mybatis-schema-migration/README.md`](mold-profile-be/mybatis-schema-migration/README.md). pgAdmin: http://localhost:5050.
 
 ### 2) Backend (:9000)
 

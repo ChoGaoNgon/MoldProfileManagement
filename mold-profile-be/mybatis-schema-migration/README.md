@@ -30,6 +30,43 @@ $ mvn -Dmigration.env=production migration:status
 
 ```
 
+---
+
+## ⚠️ Windows (PowerShell) — đọc trước khi chạy
+
+1. **Bọc tham số `-D...` trong nháy kép**, nếu không PowerShell chẻ nhầm token:
+   - ❌ `mvn migration:status -Dmigration.env=local` → `Unknown lifecycle phase ".env=local"`
+   - ✅ `mvn migration:status "-Dmigration.env=local"`
+2. **Đặt timezone JVM hợp lệ.** Máy để TZ `Asia/Saigon` sẽ làm Postgres 16 báo `FATAL: invalid value for parameter "TimeZone"`. Set `MAVEN_OPTS` (plugin chạy trong JVM của Maven):
+
+```powershell
+$env:JAVA_HOME='D:\dev-setup\jdk-21.0.10_windows-x64_bin\jdk-21.0.10'   # JDK 21 theo máy
+$env:MAVEN_OPTS='-Duser.timezone=Asia/Ho_Chi_Minh'
+cd mold-profile-be\mybatis-schema-migration
+mvn migration:status "-Dmigration.env=local"
+```
+
+## Chạy local (path B — dùng migration tool dựng schema)
+
+DB local phải **RỖNG** trước khi `migration:up` (đừng để docker init tự tạo schema — sẽ lỗi *"table already exists"*). Repo đã bỏ init-schema ở `docker/postgres/init/`, nên `docker compose up` chỉ tạo DB rỗng.
+
+```powershell
+# 1) DB rỗng (postgres + pgAdmin)
+cd mold-profile-be\docker\postgres
+docker compose down -v ; docker compose up -d
+
+# 2) Dựng schema bằng migration (env=local đọc environments/local.properties)
+cd ..\..\mybatis-schema-migration
+$env:MAVEN_OPTS='-Duser.timezone=Asia/Ho_Chi_Minh'
+mvn migration:up "-Dmigration.env=local"
+mvn migration:status "-Dmigration.env=local"     # kỳ vọng: tất cả ...applied...
+
+# 3) (tuỳ chọn) seed roles + dev users để test user thường (SUPERADMIN không cần)
+Get-Content ..\docker\postgres\dev-seed.sql -Raw | docker exec -i pms-postgres psql -U postgres -d mold_profile
+```
+
+> Lưu ý: `Get-Content ... | docker exec -i` thay cho `psql < file` vì PowerShell 5.1 không hỗ trợ toán tử `<`.
+
 ./scripts
 
 This directory contains your migration SQL files.  These are the files
