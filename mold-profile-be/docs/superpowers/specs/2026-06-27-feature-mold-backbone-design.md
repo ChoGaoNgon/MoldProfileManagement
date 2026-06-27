@@ -30,7 +30,7 @@ Dựng **xương sống quản lý khuôn**: thực thể `Mold` + CRUD + Danh s
 |---|---|---|
 | §14.2 `molds.id UUID` | **`mold_id BIGINT` identity**; `code VARCHAR(100)` UNIQUE (nhà máy cấp, tự nhập) | Đồng bộ convention RBAC + mybatis-generator/audit hiện có; định danh nghiệp vụ là `code`. |
 | §14.2 `created_by UUID REFERENCES users(id)` | audit `created_by`/`updated_by` **VARCHAR(50) = empCode** (qua `AuditInterceptor`) | users đã refactor sang `emp_code` (xem DATABASE.md). |
-| §16 lưu nested `/molds/{id}/cad/` tên gốc | lưu **flat**, tên **random** (uuid+ext), DB ánh xạ id→tên gốc→tên-lưu | tránh đụng tên/path traversal; bảng `files` tái dùng cho docs/incident sau. |
+| §16 lưu nested `/molds/{id}/cad/` tên gốc | lưu **phân cấp theo loại + khuôn**: `mold_cad/{mold_id}/{uuid}.ext`; tên **random**; DB (`files.storage_path`) ánh xạ id→tên gốc→đường dẫn lưu | dễ tìm/backup/xóa theo khuôn, không thư mục khổng lồ, chống đụng tên + path-traversal; bảng `files` generic tái dùng cho docs/incident sau. |
 | §13.2 path `/api/molds` | giữ ở domain `/molds` (context-path `/api/v1`), **không** `/admin/` | `/admin/*` dành cho RBAC admin; mold là domain. |
 
 ## 4. Data model
@@ -45,7 +45,7 @@ Index: `code` (unique đã có), `stage`, `customer`.
 `id BIGINT PK` · `mold_id BIGINT NOT NULL REFERENCES molds(mold_id)` · `code VARCHAR(100) NOT NULL` · audit · `del_flag`. Unique `(mold_id, code) WHERE del_flag=0`.
 
 ### 4.3 `files` (generic, tái dùng)
-`id BIGINT PK` · `original_name VARCHAR(255) NOT NULL` · `stored_name VARCHAR(255) NOT NULL UNIQUE` (uuid+ext, lưu flat) · `ext VARCHAR(16)` · `content_type VARCHAR(100)` · `size_bytes BIGINT` · `status VARCHAR(16) NOT NULL DEFAULT 'STORED'` (STORED/PROCESSING/READY/FAILED) · `checksum VARCHAR(64)` (SHA-256) · `error_message TEXT` · audit · `del_flag`.
+`id BIGINT PK` · `original_name VARCHAR(255) NOT NULL` · `storage_path VARCHAR(512) NOT NULL UNIQUE` (đường dẫn **tương đối** dưới `app.files.path`, gồm loại + chủ sở hữu + tên random — vd `mold_cad/{mold_id}/{uuid}.ext`) · `ext VARCHAR(16)` · `content_type VARCHAR(100)` · `size_bytes BIGINT` · `status VARCHAR(16) NOT NULL DEFAULT 'STORED'` (STORED/PROCESSING/READY/FAILED) · `checksum VARCHAR(64)` (SHA-256) · `error_message TEXT` · audit · `del_flag`.
 
 ### 4.4 `mold_cad_files` (link mold ↔ file)
 `id BIGINT PK` · `mold_id BIGINT NOT NULL REFERENCES molds(mold_id)` · `file_id BIGINT NOT NULL REFERENCES files(id)` · audit · `del_flag`. Index `(mold_id) WHERE del_flag=0`.
@@ -72,7 +72,7 @@ Theo **"Feature CRUD pattern 10 mục"** (controller ở `application/api/.../co
 
 - **List**: `MoldListRequest extends PaginatedListRequest` (field filter: `keyword`, `stage`); service dùng `PageHelper` + join tối thiểu (tổng shot/maint% tính từ cột sẵn có); KHÔNG `@RequestParam` rời rạc.
 - **Phân quyền route động**: seed `route_permissions` cho mọi route `/molds*`, `/cad-files*` → mã `mold.*` (để `DynamicAuthorizationFilter` phủ ở prod; dev profile đã nới `fail-fast-on-missing=false`).
-- **`FileStorageService`** (framework/api): ghi **streaming** ra `${app.files.path}` (mặc định `/app/files`, mount Docker), tên random `uuid.ext`; `load(storedName) → Resource`; whitelist ext (`.elt/.dwg/.gltf/.glb/.ifc/.stp`) + max **200MB** (multipart `max-file-size` đã `-1`, đặt giới hạn tại service).
+- **`FileStorageService`** (framework/api): API generic theo **đường dẫn tương đối** — `store(relativePath, stream)` ghi **streaming** ra `${app.files.path}/{relativePath}` (mặc định `/app/files`, mount Docker), tự tạo thư mục cha; `load(relativePath) → Resource`; `delete(relativePath)`. Caller (CadFileService) dựng `relativePath = mold_cad/{moldId}/{uuid}.ext`. Whitelist ext (`.elt/.dwg/.gltf/.glb/.ifc/.stp`) + max **200MB** (đặt giới hạn tại service); **chống path-traversal**: canonicalize và đảm bảo nằm trong `app.files.path`.
 
 ## 6. CAD upload — async hai pha (lean)
 
