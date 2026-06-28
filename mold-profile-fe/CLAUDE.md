@@ -246,6 +246,8 @@ Validation rules must be reusable. Avoid manual validation logic inside componen
 
 Requirements: inline validation · submit loading state · clear error messages.
 
+> **Lưu ý (zod v4):** `@vee-validate/zod` hiện **xung đột peer-dep với zod v4** (chưa cài được). Pattern đang dùng: giữ schema Zod tái dùng ở `shared/validation/`, validate bằng `schema.safeParse()` trong **composable** (vd `features/mold-form/model/useMoldForm.ts`) — KHÔNG để logic validate trong component. Khi adapter hỗ trợ zod v4, có thể chuyển sang `toTypedSchema` của VeeValidate.
+
 ---
 
 # Routing
