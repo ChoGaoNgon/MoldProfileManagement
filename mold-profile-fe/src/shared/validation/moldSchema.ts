@@ -61,8 +61,15 @@ export const moldFormSchema = z.object({
   status: optText,
   // Bảo trì & bảo hành
   warrantyShots: optNum,
-  maintShotThreshold: z.coerce.number().int().positive('Ngưỡng shot phải > 0'),
-  maxMaintDays: z.coerce.number().int().min(1).max(730, 'TG bảo trì 1–730 ngày'),
+  maintShotThreshold: z.coerce
+    .number()
+    .int('Ngưỡng shot phải là số nguyên')
+    .positive('Ngưỡng shot phải > 0'),
+  maxMaintDays: z.coerce
+    .number()
+    .int('TG bảo trì phải là số nguyên')
+    .min(1, 'TG bảo trì tối đa phải từ 1–730 ngày')
+    .max(730, 'TG bảo trì tối đa phải từ 1–730 ngày'),
   // Ghi chú
   specialNote: optText,
   maintNote: optText,
