@@ -75,3 +75,22 @@ VALUES ('GET',    '/molds/{id}/overview',        4, 'system', 'system'),
        ('POST',   '/molds/{id}/products',        6, 'system', 'system'),
        ('DELETE', '/molds/{id}/products/{code}', 6, 'system', 'system'),
        ('GET',    '/molds/{id}/activities',      4, 'system', 'system');
+
+-- route_permissions cho CAD upload (servletPath, không có /api/v1 prefix).
+-- permission_id: mold.view=4, mold.edit=6 (khớp seed data.sql dòng trên).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
+SELECT routes.m, routes.p, perm.permission_id, 'system', 'system'
+FROM (VALUES
+    ('POST',   '/molds/{id}/cad-files',         'mold.edit'),
+    ('GET',    '/molds/{id}/cad-files',         'mold.view'),
+    ('GET',    '/cad-files/{fileId}',           'mold.view'),
+    ('GET',    '/cad-files/{fileId}/download',  'mold.view'),
+    ('POST',   '/cad-files/{fileId}/reprocess', 'mold.edit'),
+    ('DELETE', '/cad-files/{fileId}',           'mold.edit')
+) AS routes(m, p, perm_code)
+JOIN permissions perm ON perm.permission_code = routes.perm_code
+WHERE NOT EXISTS (
+    SELECT 1 FROM route_permissions rp
+     WHERE rp.http_method  = routes.m
+       AND rp.path_pattern = routes.p
+);
