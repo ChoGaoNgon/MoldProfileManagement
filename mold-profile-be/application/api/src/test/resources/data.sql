@@ -62,3 +62,14 @@ VALUES (1, 'K_TEST-001', 'Khuôn test 1', 'Denso',   'V353', 'production',  5000
        (2, 'K_TEST-002', 'Khuôn test 2', 'Stanley', 'A12',  'develop',         0,     0, 100000, 240, 'system', 'system');
 -- Seed dùng mold_id tường minh (1,2) nên identity chưa nhảy qua -> RESTART để insert mới không đụng PK.
 ALTER TABLE molds ALTER COLUMN mold_id RESTART WITH 100;
+
+-- Sản phẩm seed cho mold 1 (dùng bởi MoldProductControllerIntegrationTest).
+INSERT INTO mold_products (mold_id, code, created_by, updated_by)
+VALUES (1, 'SP-001', 'system', 'system'),
+       (1, 'SP-002', 'system', 'system');
+
+-- route_permissions cho /molds/{id}/products (servletPath, không có /api/v1 prefix).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
+VALUES ('GET',    '/molds/{id}/products',        4, 'system', 'system'),
+       ('POST',   '/molds/{id}/products',        6, 'system', 'system'),
+       ('DELETE', '/molds/{id}/products/{code}', 6, 'system', 'system');
