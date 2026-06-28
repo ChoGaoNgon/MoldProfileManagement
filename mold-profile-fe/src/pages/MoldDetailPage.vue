@@ -2,16 +2,20 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMoldDetail, OverviewTab } from '@/features/mold-detail'
+import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
 import { STAGE_LABEL } from '@/entities/mold'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
 import PageTabs from '@/shared/components/PageTabs.vue'
+import { useAuthSession } from '@/features/auth/composables/useAuthSession'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
+const { hasPermission } = useAuthSession()
 const moldId = computed(() => Number(props.id))
 const { mold, isLoading, isError } = useMoldDetail(moldId)
 
 const activeTab = ref('overview')
+const showEdit = ref(false)
 const tabs = [
   { key: 'overview', label: 'Tổng quan' },
   { key: 'trial', label: 'Thử khuôn' },
@@ -57,12 +61,23 @@ const tabs = [
             · {{ mold.customer ?? '—' }} · {{ mold.model ?? '—' }} · {{ mold.moldPos ?? '—' }}
           </p>
         </div>
+        <UButton v-if="hasPermission('mold.edit')" icon="i-lucide-pencil" @click="showEdit = true">Sửa</UButton>
       </div>
 
       <PageTabs v-model="activeTab" :tabs="tabs" class="mt-4" />
 
       <OverviewTab v-if="activeTab === 'overview'" :mold="mold" />
       <div v-else class="p-10 text-center text-muted">Tab này sẽ được build ở phase sau.</div>
+
+      <MoldFormModal
+        v-if="showEdit"
+        :open="showEdit"
+        mode="edit"
+        :mold-id="mold.moldId"
+        :initial="mapMoldToForm(mold)"
+        @close="showEdit = false"
+        @saved="showEdit = false"
+      />
     </template>
   </div>
 </template>
