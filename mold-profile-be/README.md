@@ -62,7 +62,7 @@ security/{core,google}: module hạ tầng ĐỘC LẬP — chỉ application/ap
 ├── mybatis-generator/              # tooling: generate entity/dao
 ├── mybatis-schema-migration/       # tooling: DDL migration + migrate.sh
 ├── docker/                         # ── Docker deployment per app per env ──
-│   ├── postgres/                   # DEV: postgres compose + init SQL (tạo pms-net)
+│   ├── postgres/                   # postgres compose {dev,staging,production} (+ init SQL chỉ dev) — tạo pms-net
 │   ├── api/                        # api: docker-compose.{dev,staging,production}.yaml
 │   └── batch/                      # batch: docker-compose.{dev,staging,production}.yaml
 ├── Dockerfile                      # parameterized ARG APP_MODULE (multi-stage, non-root)
@@ -167,7 +167,9 @@ Seed mặc định: `admin` / `admin123` (role ADMIN: `USER_READ`+`USER_WRITE`),
 
 ## How to run — Staging / Production
 
-Staging/production dùng **PostgreSQL bên ngoài** (managed như Supabase / RDS / Neon, hoặc DB trên VPS khác — compose KHÔNG dựng DB). Image build tại chỗ trên VPS từ `Dockerfile` multi-stage (non-root). Secret inject lúc run qua `--env-file`. **VPS chỉ cần Docker + Docker Compose + git** — KHÔNG cần JDK/Maven (migration chạy trong container Maven tạm theo cách B ở mục trên).
+Staging/production có 2 lựa chọn DB: **(a) tự host** qua `docker/postgres/docker-compose.{staging,production}.yaml` (data bind ra host `/opt/data/mold-profile/database/data/postgres`, port qua `POSTGRES_PORT`; **start TRƯỚC api** để tạo network `pms-net`); hoặc **(b) PostgreSQL ngoài** (managed Supabase/RDS/Neon — khi đó bỏ qua postgres compose). Image build tại chỗ trên VPS từ `Dockerfile` multi-stage (non-root). Secret inject lúc run qua `--env-file`. **VPS chỉ cần Docker + Docker Compose + git** — KHÔNG cần JDK/Maven (migration chạy trong container Maven tạm theo cách B ở mục trên).
+
+> **Volume host (staging/prod):** api bind `files` → `/opt/data/mold-profile/backend/files`, `logs` → `/opt/data/mold-profile/backend/logs`; postgres bind data → `/opt/data/mold-profile/database/data/postgres`. Tạo sẵn các thư mục này và đảm bảo **writable cho UID container (non-root)** trước khi `up`. Override path qua `FILES_HOST_PATH` / `LOGS_HOST_PATH` / `PG_DATA_HOST_PATH`.
 
 Biến **bắt buộc**: `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` (≥ 32 bytes). Thiếu bất kỳ biến nào → compose dừng ngay. Xem `.env.example` cho danh sách đầy đủ. (Google OAuth đã gỡ khỏi api → `GOOGLE_OAUTH_*` không còn bắt buộc; chỉ cần khi bật lại module `security-google`.)
 
@@ -246,9 +248,12 @@ Y hệt production, đổi `production` → `staging` (`.env.staging`, `docker/a
 | `POSTGRES_HOST/PORT/DB/USER/PASSWORD` | ✅ (staging/prod) | Kết nối PostgreSQL |
 | `JWT_SECRET` | ✅ | Khóa HS256, ≥ 32 bytes |
 | `APP_PORT` | — | Port publish (mặc định 9000) |
-| `LOG_PATH` | — | Thư mục log (mặc định `/var/log/app`) |
-| `JAVA_TOOL_OPTIONS` | — | Mặc định `-XX:MaxRAMPercentage=75` |
-| `CPU_LIMIT` / `MEM_LIMIT` | — | Giới hạn tài nguyên container |
+| `LOG_PATH` | — | Thư mục log trong container (mặc định `/var/log/app`) |
+| `FILES_PATH` | — | Thư mục lưu file trong container (mặc định `/app/files`) |
+| `JAVA_TOOL_OPTIONS` | — | Mặc định `-XX:MaxRAMPercentage=75` (heap ≈ 75% × `MEM_LIMIT`) |
+| `MEM_LIMIT` | — | Trần RAM container (mặc định `2g`). **CPU không giới hạn** — dùng full core host. |
+| `FILES_HOST_PATH` / `LOGS_HOST_PATH` | — | (staging/prod) Bind host cho files/logs — mặc định `/opt/data/mold-profile/backend/{files,logs}` |
+| `PG_DATA_HOST_PATH` / `POSTGRES_PORT` | — | (postgres compose) Bind host data + port publish — mặc định `/opt/data/mold-profile/database/data/postgres`, `5432` |
 
 ## API documentation (Swagger UI)
 

@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-06-27):** mới có nền **identity + RBAC** (sau refactor SSO/empCode). **Chưa có bảng nghiệp vụ khuôn** (Mold, thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) — sẽ thêm ở các phase sau.
+> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ đầu tiên **`molds`** (P1b — xem khuôn). Còn lại (mold_products, files/mold_cad_files, thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -75,6 +75,7 @@ erDiagram
 | `role_permissions` | N–N: role ↔ permission | `(role_id, permission_id)` |
 | `user_permissions` | Override quyền theo từng user (GRANT/DENY) | `user_permission_id` |
 | `route_permissions` | Map `method + path` → quyền yêu cầu (authz động) | `route_id` |
+| `molds` | **Khuôn** — thực thể nghiệp vụ xương sống (thông tin NMD + bảo trì) | `mold_id` |
 
 > Ngoài ra có bảng `changelog` do **mybatis-migrations** tự tạo để theo dõi migration đã chạy — là metadata công cụ, không thuộc schema ứng dụng.
 
@@ -150,11 +151,24 @@ Cho phép GRANT thêm hoặc DENY (chặn) một quyền cụ thể cho một us
 |---|---|---|---|
 | `route_id` | BIGINT | **PK**, identity | |
 | `http_method` | VARCHAR(10) | NOT NULL | GET/POST/PUT/DELETE/`*` |
-| `path_pattern` | VARCHAR(255) | NOT NULL | vd `/api/v1/admin/route-permissions/{id}` |
+| `path_pattern` | VARCHAR(255) | NOT NULL | Viết theo **`servletPath`** (KHÔNG có context-path `/api/v1`), vd `/molds/{id}`, `/admin/route-permissions/{id}` |
 | `permission_id` | BIGINT | NOT NULL, FK → `permissions(permission_id)` | Quyền yêu cầu |
 | audit + `del_flag` | | | như trên |
 
 **Index:** `UNIQUE (http_method, path_pattern) WHERE del_flag = 0`; `INDEX (permission_id)`.
+
+### `molds` — khuôn (domain)
+Thực thể xương sống. PK nghiệp vụ `mold_id` (BIGINT identity); `code` (mã nhà máy cấp) UNIQUE = định danh nghiệp vụ. Gồm đầy đủ trường NMD cung cấp (CONTEXT §8.1) + trường bảo trì (§8.2). Entity generated `entity.generator.Mold`; list đa điều kiện qua `CustomMoldMapper.findList`.
+
+| Nhóm cột | Cột (rút gọn) |
+|---|---|
+| Định danh | `mold_id` PK · `code` UNIQUE · `name` · `customer` · `model` · `hi_code` · `die_no` |
+| Thông số NMD | `type` · `cavity` · `gate_type` · `hot_runner` · `water_screw` · `oil_valve` · `weight DECIMAL(10,2)` · `sprue_dia` · `locating_ring` · `size` · `surface` · `insert_sets` · `lifters` · `sliders` · `date_pins` · `connectors` · `gas_coils` · `date_year/month/day` · `mold_temp` · `plastic_color` · `plastic_prop` · `core_material` · `special_note TEXT` |
+| Tiếp nhận & vị trí | `receive_date` · `hsk_class` · `hsk_pos` · `mold_pos` · `condition` · `status` · `stage VARCHAR(20) NOT NULL DEFAULT 'develop'` |
+| SX & bảo trì | `warranty_shots` · `total_shots DEFAULT 0` · `last_prod_date` · `last_maint_date` · `shots_at_last_maint` · `shots_after_maint` · `maint_shot_threshold DEFAULT 100000` · `max_maint_days DEFAULT 240` · `maint_note TEXT` · `note TEXT` |
+| Audit + soft delete | `created_by/updated_by VARCHAR(50)` · `created_at/updated_at` · `del_flag` |
+
+**Index:** `UNIQUE (code)`; `INDEX (stage) WHERE del_flag=0`; `INDEX (customer) WHERE del_flag=0`. (`stage` ∈ develop/handover/production/maintenance/storage — enum `EMoldStage`.)
 
 ---
 
@@ -205,10 +219,12 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260618000000_add_user_permissions.sql` | `user_permissions` |
 | `20260618000001_add_route_permissions.sql` | `route_permissions` + quyền `RBAC_MANAGE` |
 | `20260626000000_sso_identity_refactor.sql` | **Refactor SSO**: `users` PK→`emp_code` (+`portal_uid`/`full_name`/`email`/`active`, bỏ password/google_sub), re-key `user_roles`/`user_permissions` theo emp_code, audit cột → VARCHAR, thêm `permissions.category` + seed 24 quyền |
+| `20260627100000_create_molds.sql` | Bảng **`molds`** (domain khuôn) + index `stage`/`customer` + seed `route_permissions` `/molds*` → `mold.*` (servletPath-relative) |
 
 ## Ghi chú / việc còn lại
 
-- **Chưa có bảng nghiệp vụ khuôn** — đây mới là nền identity/RBAC. Domain (Mold, maintenance, handover, incident, shot, document…) thêm sau theo `CONTEXT.md`.
+- **Domain khuôn đã khởi động** với bảng `molds` (P1b). Các bảng còn lại — `mold_products`, `files`/`mold_cad_files` (P1b kế), rồi maintenance/handover/incident/shot/document — thêm sau theo `CONTEXT.md` + `ROADMAP`.
+- **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1/...` (không khớp filter) → cần rà/sửa; migration `molds` đã đúng (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó.
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.
 - **Lệch code↔DB đã biết:** cột `permissions.category` có trong DB nhưng **chưa được map** vào entity `Permission` + `PermissionMapper` (generated). Hệ quả: API hiện tại không đọc/ghi/sắp xếp theo `category`. Khi làm UI phân quyền §3.7, cần thêm field `category` (String) vào `Permission.java` (+ `Column` enum) và `PermissionMapper.xml` BaseResultMap — hoặc regenerate entity qua `mybatis-generator`.
