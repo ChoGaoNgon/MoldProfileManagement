@@ -6,7 +6,7 @@ Hướng dẫn cho AI/agent (và dev mới) làm việc trong repo này. Đọc 
 
 Đây là **backend của Webapp Quản lý Hồ sơ Khuôn (HTMP)**, khởi tạo từ template `point-management-sys` — **Spring Boot 3 multi-module** (groupId `vn.htmp.moldprofile`). Kiến trúc multi-module, các module giao tiếp qua interface, quản lý version tập trung ở root `pom.xml`.
 
-> **Lưu ý:** ngoài nền RBAC (`User`/`Permission`/`RoutePermission`), **domain khuôn đã khởi động**: entity `Mold` + API CRUD khuôn (`GET/POST/PUT/DELETE /molds`) + **nhật ký hoạt động** (`activity_log`, ghi event khi CRUD khuôn) — xem [`docs/DATABASE.md`](docs/DATABASE.md). Phần còn lại (thử khuôn, bàn giao, bảo trì, sự cố, shot, tài liệu, CAD upload) thêm dần theo [`docs/ROADMAP.md`](../docs/ROADMAP.md). Khi thêm nghiệp vụ: generate entity (`mybatis-generator`) rồi scaffold qua skill `springboot-create-api`.
+> **Lưu ý:** ngoài nền RBAC (`User`/`Permission`/`RoutePermission`), **domain khuôn (EPIC P1b) đã xong**: entity `Mold` + CRUD khuôn (`/molds`) + sản phẩm khuôn (`/molds/{id}/products`, `/overview`) + **upload CAD 2 pha** (`/molds/{id}/cad-files`, `/cad-files/{id}`) + **nhật ký hoạt động** (`activity_log` + đọc `/molds/{id}/activities`) — xem [`docs/DATABASE.md`](docs/DATABASE.md). Phần còn lại (thử khuôn, bàn giao, bảo trì, sự cố, shot, tài liệu — P2–P5) thêm dần theo [`docs/ROADMAP.md`](../docs/ROADMAP.md). Khi thêm nghiệp vụ: generate entity (`mybatis-generator`) rồi scaffold qua skill `springboot-create-api`.
 
 ## AI Agent — Skills Integration (BẮT BUỘC)
 

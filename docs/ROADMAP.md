@@ -8,7 +8,7 @@
 >
 > **P0 đã HOÀN TẤT (27/06):** auth/RBAC/SSO (empCode) + FE shell + FE auth đã implement, verify độc lập (BE 46 test · FE 22 test). Khối nghiệp vụ (P1–P5) chạy từ tuần 2.
 >
-> **P1b ĐANG CHẠY:** Mold backbone chẻ 5 issue (#26–30, EPIC P1 #19). **#26** (nền tảng) + **#27** (xem khuôn) + **#28** (thêm/sửa/xóa) + **#29** (sản phẩm + overview) đã merge. Còn **#30** (CAD upload async).
+> **P1b HOÀN TẤT:** Mold backbone 5 issue (#26–30, EPIC P1 #19) đã merge xong — nền tảng · xem khuôn · CRUD · sản phẩm+overview · CAD upload async 2 pha. EPIC P1 đóng. Kế tiếp: **P2 — Thử khuôn** (cần brainstorm→spec→plan).
 >
 > **Kéo sớm từ P6:** **#37 Nhật ký hoạt động (write-side)** — bảng `activity_log` + cơ chế event-driven ghi log khi CRUD khuôn (để bắt sự kiện ngay từ bây giờ; màn hình đọc nhật ký vẫn ở P6). Đã implement (BE 55 test).
 
@@ -56,7 +56,7 @@ Mỗi phase là **vertical slice tự demo được** (schema → API → UI →
 | Phase | Tên | Nội dung chính | Phụ thuộc | Lịch | Trạng thái |
 |---|---|---|---|---|---|
 | **P0** | Nền tảng | auth/RBAC/SSO (empCode) · FE shell · FE auth · docker FE | — | Tuần 1 · 29/06–03/07 | ✅ Done (PR #25) |
-| **P1** | Xương sống khuôn | Master Data (12 danh mục) · Mold CRUD · Danh sách (paginate/filter) · Chi tiết tab Tổng quan · upload/liệt kê/tải file CAD *(3D Viewer hoãn → P6)* | P0 | Tuần 2–3 · 06–17/07 | 🔄 P1b: #26 #27 #28 #29 ✅ · #30 ⬜ · +#37 activity_log ✅ |
+| **P1** | Xương sống khuôn | Master Data (12 danh mục) · Mold CRUD · Danh sách (paginate/filter) · Chi tiết tab Tổng quan · upload/liệt kê/tải file CAD *(3D Viewer hoãn → P6)* | P0 | Tuần 2–3 · 06–17/07 | ✅ P1b done: #26–30 ✅ · +#37 activity_log ✅ *(Master Data P1a hoãn)* |
 | **P2** | Thử khuôn (NMD) | Tab Thử khuôn + 4 modal (receive/trial/send/fixed) · timeline · stage develop→handover | P1 | Tuần 3–4 · 15–22/07 | ⬜ |
 | **P3** | Bàn giao | Tab Bàn giao + modal approve/reject/return/drop · chuyển stage handover→production→storage | P1, P2 | Tuần 4 · 20–24/07 | ⬜ |
 | **P4** | Sản xuất & Bảo trì | Nhập shot SX · tab Bảo trì (2 gauge, reset, cấu hình ngưỡng) · màn Bảo trì toàn nhà máy · tính maintStatus | P1, P3 | Tuần 5 · 27–31/07 | ⬜ |
@@ -117,14 +117,14 @@ Quy trình chuẩn: **brainstorm → spec → plan → issues → implement** ([
 | Phase | Spec | Plan | Ghi chú |
 |---|---|---|---|
 | P0 | ✅ auth-rbac-sso · frontend-docker · frontend-scaffold-fsd | ✅ auth-rbac-sso · fe-shell | ✅ **Implemented** — PR #25 (BE 46 test · FE 22 test) |
-| P1 | ✅ mold-backbone (P1b) + feature-mold-list (FE) + activity-log (#37) | ✅ mold-backbone · activity-log | 🔄 Implement: #26 #27 #28 #29 ✅ · #30 ⬜ · #37 activity_log ✅. Còn thiếu: Master Data (P1a), 3D Viewer (P6) |
+| P1 | ✅ mold-backbone (P1b) + feature-mold-list (FE) + activity-log (#37) | ✅ mold-backbone · activity-log | ✅ **Done**: #26–30 + #37 đã merge. Còn thiếu (hoãn): Master Data (P1a), 3D Viewer (P6) |
 | P2 | ❌ | ❌ | Cần brainstorm→spec→plan |
 | P3 | ❌ | ❌ | Cần brainstorm→spec→plan |
 | P4 | ❌ | ❌ | Cần brainstorm→spec→plan |
 | P5 | ❌ | ❌ | Cần brainstorm→spec→plan |
 | P6+ | ❌ | ❌ | Lập khi mở giai đoạn 2 |
 
-**Đang triển khai:** P1b (Mold backbone) — #26 (nền tảng) + #27 (xem khuôn) + #28 (thêm/sửa/xóa) + #29 (sản phẩm + overview) đã merge; #37 (activity_log write-side) đã merge; còn **#30** (CAD upload async). **Khoảng trắng kế tiếp:** P2–P5 chưa có spec/plan (cần brainstorm→spec→plan); Master Data (P1a) + 3D Viewer (P6) hoãn.
+**Đã xong:** P1b (Mold backbone) — #26–30 + #37 (activity_log) đã merge → **EPIC P1 đóng**. **Kế tiếp:** P2 (Thử khuôn) — chưa có spec/plan, cần brainstorm→spec→plan. P3–P5 tương tự; Master Data (P1a) + 3D Viewer (P6) hoãn.
 
 ---
 

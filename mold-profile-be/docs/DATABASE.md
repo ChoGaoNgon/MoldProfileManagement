@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn). Còn lại (files/mold_cad_files, thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn). Hết P1b — còn lại (thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -77,7 +77,9 @@ erDiagram
 | `route_permissions` | Map `method + path` → quyền yêu cầu (authz động) | `route_id` |
 | `molds` | **Khuôn** — thực thể nghiệp vụ xương sống (thông tin NMD + bảo trì) | `mold_id` |
 | `mold_products` | **Mã sản phẩm** gắn với khuôn (1 khuôn ↔ N mã SP) | `id` |
-| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn (write-only ở giai đoạn này) | `id` |
+| `files` | **File** generic (upload CAD 2 pha: STORED→PROCESSING→READY/FAILED) | `id` |
+| `mold_cad_files` | Link N–N khuôn ↔ file CAD | `id` |
+| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm | `id` |
 
 > Ngoài ra có bảng `changelog` do **mybatis-migrations** tự tạo để theo dõi migration đã chạy — là metadata công cụ, không thuộc schema ứng dụng.
 
@@ -184,6 +186,35 @@ Một khuôn có thể tạo ra nhiều mã sản phẩm. Quản lý qua API: `G
 
 **Index:** `UNIQUE (mold_id, code) WHERE del_flag = 0` (mỗi khuôn không trùng mã SP active). *(Test H2 dùng unique thường — không partial.)* Thêm mã trùng active → 409; thao tác trên khuôn không tồn tại → 404.
 
+### `files` + `mold_cad_files` — file CAD (upload 2 pha)
+Lưu file CAD của khuôn theo cơ chế **bất đồng bộ 2 pha**: pha 1 (đồng bộ) stream file ra đĩa + tạo `files(STORED)` + link; pha 2 (`@Async`, `CadUploadProcessor`) `PROCESSING` → checksum SHA-256 → `READY`/`FAILED`. File vật lý lưu phân cấp `mold_cad/{moldId}/{uuid}.{ext}` (qua `FileStorageService`, chống path-traversal). API: `POST/GET /molds/{id}/cad-files`, `GET /cad-files/{id}` (poll), `/download`, `POST /cad-files/{id}/reprocess`, `DELETE /cad-files/{id}` (soft delete; dọn đĩa bằng job P6). Pha 2 chỉ kích hoạt **sau khi transaction pha 1 commit** (TransactionSynchronization) để thread async thấy được row.
+
+**`files`** (generic, tái dùng cho loại file khác sau):
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `original_name` | VARCHAR(255) | NOT NULL | Tên file gốc khi upload |
+| `storage_path` | VARCHAR(512) | NOT NULL, **UNIQUE** | Đường dẫn tương đối trên đĩa (`mold_cad/{moldId}/{uuid}.ext`) |
+| `ext` | VARCHAR(16) | null | Phần mở rộng lưu **HOA** (khóa renderer cho 3D viewer P6) |
+| `content_type` | VARCHAR(100) | null | MIME khi upload |
+| `size_bytes` | BIGINT | null | Kích thước thực ghi |
+| `status` | VARCHAR(16) | NOT NULL, default `STORED` | STORED/PROCESSING/READY/FAILED — enum `EFileStatus` |
+| `checksum` | VARCHAR(64) | null | SHA-256 (set ở pha 2 khi READY) |
+| `error_message` | TEXT | null | Lý do FAILED (≤1000 ký tự) |
+| audit + `del_flag` | | | như quy ước chung |
+
+**`mold_cad_files`** (link khuôn ↔ file):
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | BIGINT | **PK**, identity |
+| `mold_id` | BIGINT | NOT NULL, FK → `molds(mold_id)` |
+| `file_id` | BIGINT | NOT NULL, FK → `files(id)` |
+| audit + `del_flag` | | |
+
+**Index:** `mold_cad_files (mold_id) WHERE del_flag = 0`. Whitelist ext + giới hạn ≤200MB ở `framework/constants/CadFile` (multipart limit ~210MB).
+
 ### `activity_log` — nhật ký hoạt động
 Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`) và **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
 
@@ -256,10 +287,12 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260627100001_create_mold_products.sql` | Bảng **`mold_products`** + unique `(mold_id, code)` active + seed routes `/molds/{id}/products*` & `/molds/{id}/overview` → `mold.view/edit` |
 | `20260628000000_fix_route_permissions_prefix.sql` | Strip prefix `/api/v1` khỏi `route_permissions.path_pattern` (seed cũ sai → không khớp servletPath filter) |
 | `20260628120000_create_activity_log.sql` | Bảng **`activity_log`** (nhật ký hoạt động) + index `created_at`/`mold_id`/`entity_type` |
+| `20260628130000_seed_route_mold_activities.sql` | Seed route `GET /molds/{id}/activities` → `mold.view` (đọc nhật ký theo khuôn) |
+| `20260628140000_create_files_and_mold_cad.sql` | Bảng **`files`** + **`mold_cad_files`** (upload CAD 2 pha) + seed routes `/molds/{id}/cad-files*` & `/cad-files/{fileId}*` → `mold.view/edit` |
 
 ## Ghi chú / việc còn lại
 
-- **Domain khuôn đã khởi động** với bảng `molds` + `mold_products` (mã SP) + `activity_log` (nhật ký hoạt động, hiện chỉ ghi sự kiện CRUD khuôn). Các bảng còn lại — `files`/`mold_cad_files` (P1b kế, #30 CAD upload), rồi maintenance/handover/incident/shot/document — thêm sau theo `CONTEXT.md` + `ROADMAP`. Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType`; màn hình đọc nhật ký (`activity.view`) làm ở P6.
+- **EPIC P1b hoàn tất** với bảng `molds` + `mold_products` (mã SP) + `files`/`mold_cad_files` (CAD upload 2 pha) + `activity_log` (nhật ký hoạt động). Các bảng còn lại — maintenance/handover/incident/shot/document (P2–P5) — thêm sau theo `CONTEXT.md` + `ROADMAP`. Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType`; màn hình đọc nhật ký (`activity.view`) làm ở P6.
 - **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1` → **đã sửa bằng migration `20260628000000`** (strip prefix); migration `molds` đúng từ đầu (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó. Khi bật (`app.codien.enabled=true`) sẽ có **2 DataSource** → DataSource Postgres nghiệp vụ khai **`@Primary`** + `sqlSessionFactory` chính `@Primary` (`MyBatisConfig`); codien dùng `codienSqlSessionFactory` scan riêng `persistence.dao.codien` (`CodienDataSourceConfig`). Thiếu `@Primary` → lỗi "expected single matching bean ... found 2 SqlSessionFactory".
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.
