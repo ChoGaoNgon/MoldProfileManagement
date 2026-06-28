@@ -109,7 +109,8 @@ type FieldDef = {
   dim?: boolean
 }
 
-const SECTIONS: { title: string; fields: FieldDef[] }[] = [
+/** Section "Thông tin khuôn". */
+const MOLD_INFO_SECTIONS: { title: string; fields: FieldDef[] }[] = [
   {
     title: 'Định danh khuôn (NMD)',
     fields: [
@@ -171,6 +172,10 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'status', label: 'Trạng thái' },
     ],
   },
+]
+
+/** Section "Thông tin bảo dưỡng" — tách xuống dưới cùng để phân biệt với thông tin khuôn. */
+const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
   {
     title: 'Bảo trì & bảo hành',
     fields: [
@@ -197,8 +202,13 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
     :width="820"
     @close="emit('close')"
   >
-    <form class="flex flex-col gap-5" @submit.prevent="submit">
-      <section v-for="sec in SECTIONS" :key="sec.title">
+    <form class="flex flex-col gap-6" @submit.prevent="submit">
+      <!-- ===== Khối: THÔNG TIN KHUÔN ===== -->
+      <h2 class="border-b-2 border-primary/40 pb-1.5 text-base font-bold text-ink">
+        Thông tin khuôn
+      </h2>
+
+      <section v-for="sec in MOLD_INFO_SECTIONS" :key="sec.title">
         <h3 class="mb-2 text-sm font-bold text-ink">{{ sec.title }}</h3>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div
@@ -298,18 +308,53 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
         <!-- mode=edit: quản lý SP real-time qua API (moldId đã có) -->
         <ProductChips v-else-if="mode === 'edit' && props.moldId" :mold-id="props.moldId" />
       </section>
-    </form>
 
-    <!-- Section File CAD (ngoài <form> để tránh các nút trigger submit form) -->
-    <section class="mt-5">
-      <h3 class="mb-2 text-sm font-bold text-ink">File CAD / 3D</h3>
-      <!-- mode=create: chưa có moldId — hướng dẫn người dùng lưu khuôn trước. -->
-      <p v-if="mode === 'create'" class="text-sm italic text-muted">
-        Lưu khuôn trước khi tải file CAD lên.
-      </p>
-      <!-- mode=edit: moldId đã có — hiển thị section upload đầy đủ. -->
-      <CadFileSection v-else-if="props.moldId" :mold-id="props.moldId" />
-    </section>
+      <!-- Section File CAD (các nút trong CadFileSection đều là UButton type=button → an toàn trong form) -->
+      <section>
+        <h3 class="mb-2 text-sm font-bold text-ink">File CAD / 3D</h3>
+        <p v-if="mode === 'create'" class="text-sm italic text-muted">
+          Lưu khuôn trước khi tải file CAD lên.
+        </p>
+        <CadFileSection v-else-if="props.moldId" :mold-id="props.moldId" />
+      </section>
+
+      <!-- ===== Khối: THÔNG TIN BẢO DƯỠNG (ngăn cách rõ với thông tin khuôn) ===== -->
+      <div class="flex flex-col gap-5 border-t-4 border-line pt-6">
+        <h2 class="border-b-2 border-primary/40 pb-1.5 text-base font-bold text-ink">
+          Thông tin bảo dưỡng
+        </h2>
+
+        <section v-for="sec in MAINTENANCE_SECTIONS" :key="sec.title">
+          <h3 class="mb-2 text-sm font-bold text-ink">{{ sec.title }}</h3>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              v-for="f in sec.fields"
+              :key="f.key"
+              class="flex flex-col gap-1"
+              :class="{ 'sm:col-span-2 lg:col-span-3': f.textarea }"
+            >
+              <label class="text-xs font-semibold text-ink-soft">
+                {{ f.label }}<span v-if="f.required" class="text-error"> *</span>
+              </label>
+              <textarea
+                v-if="f.textarea"
+                v-model="values[f.key]"
+                rows="2"
+                class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <input
+                v-else
+                v-model="values[f.key]"
+                :type="f.number ? 'number' : f.date ? 'date' : 'text'"
+                :list="f.list ? `opt-${f.list}` : undefined"
+                class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <span v-if="errors[f.key]" class="text-xs text-error">{{ errors[f.key] }}</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </form>
 
     <!-- datalist gợi ý (tạm hardcode; P1a thay Master Data) -->
     <datalist v-for="(opts, key) in MOLD_OPTIONS" :id="`opt-${key}`" :key="key">
