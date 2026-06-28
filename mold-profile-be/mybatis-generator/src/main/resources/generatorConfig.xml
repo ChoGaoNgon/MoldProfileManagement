@@ -135,6 +135,13 @@
         <table tableName="mold_cad_files" domainObjectName="MoldCadFile" mapperName="MoldCadFileMapper">
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
         </table>
+
+        <table tableName="documents" domainObjectName="Document" mapperName="DocumentMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
+        <table tableName="document_versions" domainObjectName="DocumentVersion" mapperName="DocumentVersionMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
     </context>
 
 </generatorConfiguration>

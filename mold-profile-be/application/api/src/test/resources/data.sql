@@ -76,6 +76,44 @@ VALUES ('GET',    '/molds/{id}/overview',        4, 'system', 'system'),
        ('DELETE', '/molds/{id}/products/{code}', 6, 'system', 'system'),
        ('GET',    '/molds/{id}/activities',      4, 'system', 'system');
 
+-- Document permissions (ids 8..11 nối tiếp)
+INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
+VALUES (8,  'document.view',   'Xem tài liệu',            'system', 'system'),
+       (9,  'document.upload', 'Tải lên tài liệu/version','system', 'system'),
+       (10, 'document.create', 'Thêm tài liệu mới',       'system', 'system'),
+       (11, 'document.delete', 'Xóa tài liệu/version',    'system', 'system');
+
+-- Roles/users RIÊNG cho test tài liệu:
+--  DOC_ADMIN  (full document.*), DOC_EDITOR (view/upload/create, KHÔNG delete), DOC_VIEWER (chỉ view)
+INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
+VALUES (5, 'DOC_ADMIN',  'Doc admin',  'system', 'system'),
+       (6, 'DOC_EDITOR', 'Doc editor', 'system', 'system'),
+       (7, 'DOC_VIEWER', 'Doc viewer', 'system', 'system');
+
+INSERT INTO role_permissions (role_id, permission_id) VALUES
+    (5, 8), (5, 9), (5, 10), (5, 11),   -- DOC_ADMIN: full
+    (6, 8), (6, 9), (6, 10),            -- DOC_EDITOR: không delete
+    (7, 8);                             -- DOC_VIEWER: chỉ view
+
+INSERT INTO users (emp_code, portal_uid, full_name, email, active, created_by, updated_by)
+VALUES ('HPD01', 201, 'Doc Admin',  'docadmin@htmp.vn',  1, 'system', 'system'),
+       ('HPD02', 202, 'Doc Editor', 'doceditor@htmp.vn', 1, 'system', 'system'),
+       ('HPD03', 203, 'Doc Viewer', 'docviewer@htmp.vn', 1, 'system', 'system');
+
+INSERT INTO user_roles (emp_code, role_id) VALUES ('HPD01', 5), ('HPD02', 6), ('HPD03', 7);
+
+-- route_permissions tài liệu (servletPath, không /api/v1)
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',    '/documents',                              8,  'system', 'system'),
+    ('POST',   '/documents',                              10, 'system', 'system'),
+    ('GET',    '/documents/{id}',                         8,  'system', 'system'),
+    ('PUT',    '/documents/{id}',                         10, 'system', 'system'),
+    ('DELETE', '/documents/{id}',                         11, 'system', 'system'),
+    ('POST',   '/documents/{id}/versions',                9,  'system', 'system'),
+    ('GET',    '/documents/{id}/versions/{vId}/download', 8,  'system', 'system'),
+    ('POST',   '/documents/{id}/versions/{vId}/reprocess',9,  'system', 'system'),
+    ('DELETE', '/documents/{id}/versions/{vId}',          11, 'system', 'system');
+
 -- route_permissions cho CAD upload (servletPath, không có /api/v1 prefix).
 -- permission_id: mold.view=4, mold.edit=6 (khớp seed data.sql dòng trên).
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
