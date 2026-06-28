@@ -63,6 +63,7 @@ Whitelist ext tài liệu: `pdf, doc, docx, xls, xlsx, dwg` (hằng số `framew
 | DELETE | `/documents/{id}` | `document.delete` | Xóa mềm tài liệu (+ các version + link) |
 | POST | `/documents/{id}/versions` | `document.upload` | multipart `{file, note}` → version mới (202) |
 | GET | `/documents/{id}/versions/{vId}/download` | `document.view` | Tải file của 1 version (Content-Disposition UTF-8) |
+| POST | `/documents/{id}/versions/{vId}/reprocess` | `document.upload` | Chạy lại pha 2 (checksum) trên file đã lưu — KHÔNG re-upload (cho nút Retry khi FAILED) |
 | DELETE | `/documents/{id}/versions/{vId}` | `document.delete` | Xóa mềm 1 version |
 
 - Tài liệu/version không tồn tại → 404; ext ngoài whitelist → 400; >200MB → 413; viewer thao tác ghi → 403.
@@ -73,7 +74,7 @@ Whitelist ext tài liệu: `pdf, doc, docx, xls, xlsx, dwg` (hằng số `framew
 `pages/DocumentsPage.vue` + feature `features/documents` (Feature-Sliced):
 - **Thanh công cụ:** input tìm kiếm (lọc theo tên, client-side) + nút "＋ Thêm tài liệu" (modal: tên, category với gợi ý, chọn file → upload).
 - **Danh sách nhóm theo category:** mỗi tài liệu 1 hàng/thẻ: badge loại file (theo ext, màu), tên, version hiện hành (vN · ngày · người upload), trạng thái version mới nhất (PROCESSING/READY/FAILED badge), nút **Tải lên version** (modal: file + note), **Lịch sử (N)** (expand: bảng vN/ngày/ghi chú/người/dung lượng/tag Hiện hành + nút tải + xóa version), nút **Sửa** (metadata), **Xóa** (tài liệu, có popup xác nhận).
-- **Upload UX:** thanh % (`onUploadProgress`) + **poll 1s** trạng thái version tới READY/FAILED (tái dùng pattern `useCadUpload`), badge trạng thái, (tùy) Retry khi FAILED.
+- **Upload UX:** thanh % (`onUploadProgress`) + **poll 1s** trạng thái version tới READY/FAILED (tái dùng pattern `useCadUpload`), badge trạng thái, **nút Retry khi FAILED** (gọi reprocess version rồi poll lại).
 - Tải file **kèm Bearer** qua `httpClient` blob (như CAD). Ẩn nút ghi/xóa theo quyền (`document.upload/create/delete`).
 - Component: `documentsApi`, `useDocuments` (list), `useDocumentUpload` (state machine upload+poll), `DocumentList.vue` (nhóm), `DocumentRow.vue` (+ lịch sử), `DocumentFormModal.vue` (tạo/sửa), `VersionUploadModal.vue`.
 
@@ -83,7 +84,7 @@ Whitelist ext tài liệu: `pdf, doc, docx, xls, xlsx, dwg` (hằng số `framew
 
 ## Test
 
-- BE integration (H2, không mock processor): tạo tài liệu+version (202, READY sau poll) → list (version hiện hành đúng) → upload version 2 (hiện hành=v2) → download bytes khớp → xóa version 2 (hiện hành lùi v1) → sửa metadata → xóa tài liệu (list rỗng) → ext lạ 400 → viewer 403 → not-found 404. Quyền `document.delete` enforce đúng.
+- BE integration (H2, không mock processor): tạo tài liệu+version (202, READY sau poll) → list (version hiện hành đúng) → upload version 2 (hiện hành=v2) → download bytes khớp → reprocess version → READY lại → xóa version 2 (hiện hành lùi v1) → sửa metadata → xóa tài liệu (list rỗng) → ext lạ 400 → viewer 403 → not-found 404. Quyền `document.delete` enforce đúng.
 - FE: typecheck 0 lỗi; (tùy) unit cho state machine upload.
 
 ## Quyết định đã chốt (brainstorm)
@@ -92,4 +93,4 @@ Whitelist ext tài liệu: `pdf, doc, docx, xls, xlsx, dwg` (hằng số `framew
 2. Category: linh hoạt (free-text + gợi ý), nhóm theo category.
 3. Thao tác: CRUD đầy đủ (xóa tài liệu, xóa version, sửa metadata).
 4. Quyền: **tạo `document.delete` riêng** (tách khỏi create).
-5. Upload: **async 2 pha** như CAD (file ≤200MB).
+5. Upload: **async 2 pha** như CAD (file ≤200MB) + **nút Retry khi FAILED** (endpoint reprocess version).
