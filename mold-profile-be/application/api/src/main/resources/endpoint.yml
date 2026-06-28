@@ -1,11 +1,12 @@
 endpoint:
   mold:
-    list:     /molds
-    detail:   /molds/{id}
-    create:   /molds
-    update:   /molds/{id}
-    delete:   /molds/{id}
-    overview: /molds/{id}/overview
+    list:       /molds
+    detail:     /molds/{id}
+    create:     /molds
+    update:     /molds/{id}
+    delete:     /molds/{id}
+    overview:   /molds/{id}/overview
+    activities: /molds/{id}/activities
     products:
       list:   /molds/{id}/products
       add:    /molds/{id}/products

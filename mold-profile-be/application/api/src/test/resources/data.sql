@@ -68,9 +68,10 @@ INSERT INTO mold_products (mold_id, code, created_by, updated_by)
 VALUES (1, 'SP-001', 'system', 'system'),
        (1, 'SP-002', 'system', 'system');
 
--- route_permissions cho /molds/{id}/overview + /molds/{id}/products (servletPath, không có /api/v1 prefix).
+-- route_permissions cho /molds/{id}/overview + /molds/{id}/products + /molds/{id}/activities (servletPath, không có /api/v1 prefix).
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
 VALUES ('GET',    '/molds/{id}/overview',        4, 'system', 'system'),
        ('GET',    '/molds/{id}/products',        4, 'system', 'system'),
        ('POST',   '/molds/{id}/products',        6, 'system', 'system'),
-       ('DELETE', '/molds/{id}/products/{code}', 6, 'system', 'system');
+       ('DELETE', '/molds/{id}/products/{code}', 6, 'system', 'system'),
+       ('GET',    '/molds/{id}/activities',      4, 'system', 'system');

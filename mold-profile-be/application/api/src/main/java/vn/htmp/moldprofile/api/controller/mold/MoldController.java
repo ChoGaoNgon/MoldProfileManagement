@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.htmp.moldprofile.api.controller.AbstractBaseController;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
+import vn.htmp.moldprofile.dto.mold.activity.response.MoldActivityListResponse;
 import vn.htmp.moldprofile.dto.mold.request.MoldCreateRequest;
 import vn.htmp.moldprofile.dto.mold.request.MoldListRequest;
 import vn.htmp.moldprofile.dto.mold.request.MoldUpdateRequest;
@@ -86,5 +87,12 @@ public class MoldController extends AbstractBaseController {
     @GetMapping(value = "${endpoint.mold.overview}")
     public ResponseEntity<MoldOverviewResponse> overview(@PathVariable("id") Long id) {
         return ResponseEntity.ok(moldService.getOverview(id));
+    }
+
+    @Operation(summary = "Nhật ký hoạt động của khuôn (CREATE/UPDATE/DELETE, sắp xếp cũ → mới)")
+    @PreAuthorize("hasAuthority('mold.view')")
+    @GetMapping(value = "${endpoint.mold.activities}")
+    public ResponseEntity<MoldActivityListResponse> activities(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(moldService.listActivities(id));
     }
 }

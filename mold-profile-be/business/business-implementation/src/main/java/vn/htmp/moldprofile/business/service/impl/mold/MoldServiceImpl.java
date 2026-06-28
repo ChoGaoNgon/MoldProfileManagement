@@ -15,16 +15,20 @@ import vn.htmp.moldprofile.business.service.mold.MoldProductService;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
 import vn.htmp.moldprofile.business.util.JsonUtil;
 import vn.htmp.moldprofile.business.util.MoldDiff;
+import vn.htmp.moldprofile.dto.mold.activity.response.MoldActivityListResponse;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
+import vn.htmp.moldprofile.entity.generator.ActivityLog;
+import vn.htmp.moldprofile.entity.generator.ActivityLogCriteria;
 import vn.htmp.moldprofile.entity.generator.Mold;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.framework.enums.EActivityAction;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.ActivityLogMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 
 import java.util.List;
@@ -39,6 +43,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
     private final ApplicationEventPublisher events;
     private final ObjectMapper objectMapper;
     private final MoldProductService moldProductService;
+    private final ActivityLogMapper activityLogMapper;
 
     @Override
     public Page<Mold> listMolds(MoldListDxo dxo) {
@@ -93,6 +98,24 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         events.publishEvent(MoldActivityEvent.forMold(
                 EActivityAction.DELETE.getCode(), moldId, m.getCode(),
                 "Xóa khuôn " + m.getCode(), null));
+    }
+
+    @Override
+    public MoldActivityListResponse listActivities(Long moldId) {
+        // 404 nếu khuôn không tồn tại / đã xóa mềm — nhất quán với các endpoint khác.
+        findActiveOrThrow(moldId);
+
+        ActivityLogCriteria c = new ActivityLogCriteria();
+        c.createCriteria()
+                .andMoldIdEqualTo(moldId)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        // Timeline cũ → mới: sắp xếp tăng dần created_at rồi id để đảm bảo thứ tự
+        // ổn định khi nhiều sự kiện có cùng timestamp (vd batch import sau này).
+        c.orderBy(ActivityLog.Column.createdAt.asc(), ActivityLog.Column.id.asc());
+
+        List<ActivityLog> logs = activityLogMapper.selectByExample(c);
+        log.debug("MoldActivities moldId={} count={}", moldId, logs.size());
+        return MoldActivityListResponse.of(logs);
     }
 
     /** 409 nếu code đã tồn tại ở khuôn active khác. */
