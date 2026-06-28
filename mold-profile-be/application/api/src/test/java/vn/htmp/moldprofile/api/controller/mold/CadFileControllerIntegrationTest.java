@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Integration test cho CAD upload 2 pha.
  *
  * <p>KHÔNG @Transactional ở class — cần transaction pha 1 commit thật để afterCommit
- * kích hoạt pha 2 (@Async cadUploadExecutor). Processor chạy thật, KHÔNG mock.</p>
+ * kích hoạt pha 2 (@Async fileUploadExecutor). Processor chạy thật, KHÔNG mock.</p>
  *
  * <p>Cleanup: @AfterEach hard-delete rows HPM01 khỏi files + mold_cad_files.
  * File vật lý ghi ra ${java.io.tmpdir}/mold-profile-test-files (không dọn — OS tự xử lý).</p>
@@ -60,10 +60,10 @@ class CadFileControllerIntegrationTest {
 
     /**
      * Poll GET /cad-files/{fileId} tới khi status = READY hoặc FAILED.
-     * Timeout ~5s (50 × 100ms). Pha 2 (CadUploadProcessor) chạy thật — KHÔNG mock.
+     * Timeout ~5s (50 × 100ms). Pha 2 (FileChecksumProcessor) chạy thật — KHÔNG mock.
      *
      * @throws AssertionError nếu hết timeout mà status vẫn STORED/PROCESSING
-     *         → kiểm tra race condition hoặc cấu hình cadUploadExecutor.
+     *         → kiểm tra race condition hoặc cấu hình fileUploadExecutor.
      */
     private String waitReady(long fileId, String token) throws Exception {
         for (int i = 0; i < 50; i++) {
@@ -77,7 +77,7 @@ class CadFileControllerIntegrationTest {
             Thread.sleep(100);
         }
         throw new AssertionError("timeout waiting READY/FAILED for fileId=" + fileId
-                + " — kiểm tra cadUploadExecutor hoặc race condition afterCommit.");
+                + " — kiểm tra fileUploadExecutor hoặc race condition afterCommit.");
     }
 
     // ---------- Upload pha 1 + poll pha 2 + download ----------

@@ -32,7 +32,7 @@ public class CadFileController extends AbstractBaseController {
 
     /**
      * Upload file CAD (pha 1 sync): lưu file + tạo row STORED → trả 202 Accepted ngay.
-     * Pha 2 (checksum SHA-256 → READY/FAILED) chạy nền trên cadUploadExecutor.
+     * Pha 2 (checksum SHA-256 → READY/FAILED) chạy nền trên fileUploadExecutor.
      * Client poll GET /cad-files/{fileId} để theo dõi trạng thái.
      */
     @Operation(summary = "Upload file CAD cho khuôn (202 = đã nhận, đang xử lý nền)")
