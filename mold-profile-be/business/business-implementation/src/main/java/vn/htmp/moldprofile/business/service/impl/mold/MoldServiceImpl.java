@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.htmp.moldprofile.business.event.MoldActivityEvent;
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
+import vn.htmp.moldprofile.business.util.JsonUtil;
 import vn.htmp.moldprofile.business.util.MoldDiff;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
@@ -55,7 +56,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         Mold saved = moldMapper.selectByPrimaryKey(entity.getMoldId());
         events.publishEvent(new MoldActivityEvent(
                 EActivityAction.CREATE.getCode(), saved.getMoldId(), saved.getCode(),
-                "Tạo khuôn " + saved.getCode(), toJson(MoldDiff.snapshot(saved))));
+                "Tạo khuôn " + saved.getCode(), JsonUtil.toJsonOrNull(objectMapper, MoldDiff.snapshot(saved))));
         return saved;
     }
 
@@ -71,7 +72,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         Mold saved = moldMapper.selectByPrimaryKey(dxo.getMoldId());
         events.publishEvent(new MoldActivityEvent(
                 EActivityAction.UPDATE.getCode(), saved.getMoldId(), saved.getCode(),
-                "Sửa khuôn " + saved.getCode(), toJson(MoldDiff.changes(current, saved))));
+                "Sửa khuôn " + saved.getCode(), JsonUtil.toJsonOrNull(objectMapper, MoldDiff.changes(current, saved))));
         return saved;
     }
 
@@ -114,15 +115,5 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
             throw new ServiceException(HttpStatus.NOT_FOUND, "Mold not found: " + moldId);
         }
         return m;
-    }
-
-    /** Serialize object sang JSON; log warn và trả null nếu serialize thất bại (không chặn transaction). */
-    private String toJson(Object v) {
-        try {
-            return objectMapper.writeValueAsString(v);
-        } catch (Exception ex) {
-            log.warn("ActivityDetailSerializeFailed: {}", ex.getMessage());
-            return null;
-        }
     }
 }
