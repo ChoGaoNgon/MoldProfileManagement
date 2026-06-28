@@ -1,16 +1,48 @@
-import type { Mold, MoldStatus } from '@/entities/mold'
+import type { PaginatedResponse } from '@/shared/api/pagination'
+import type { MoldListItem, MoldStage } from '@/entities/mold'
+import type { MoldListParams } from './moldListApi'
 
-const STATUSES: MoldStatus[] = ['NEW', 'TESTING', 'HANDOVER', 'PRODUCTION', 'MAINTENANCE', 'STORAGE']
+const STAGES: MoldStage[] = ['develop', 'handover', 'production', 'maintenance', 'storage']
+const MOCK_DELAY_MS = 300
 
 /** Fixture 25 khuôn dùng cho dev mock (deterministic, không random). */
-export const MOLD_FIXTURE: Mold[] = Array.from({ length: 25 }, (_, i) => {
+export const MOLD_FIXTURE: MoldListItem[] = Array.from({ length: 25 }, (_, i) => {
   const n = i + 1
   return {
     moldId: n,
-    moldCode: `MD-${String(n).padStart(4, '0')}`,
-    moldName: `Khuôn mẫu ${n}`,
-    status: STATUSES[i % STATUSES.length],
-    currentShot: (n * 1373) % 50000,
-    updatedAt: `2026-06-${String((i % 28) + 1).padStart(2, '0')}T08:30:00Z`,
+    code: `MD-${String(n).padStart(4, '0')}`,
+    name: `Khuôn mẫu ${n}`,
+    customer: ['Denso', 'Panasonic', 'Stanley', 'Sumitomo'][i % 4],
+    model: `V${100 + n}`,
+    stage: STAGES[i % STAGES.length],
+    condition: 'Bình thường',
+    totalShots: (n * 1373) % 50000,
+    shotsAfterMaint: (n * 977) % 110000,
+    maintShotThreshold: 100000,
+    lastMaintDate: `2026-05-${String((i % 28) + 1).padStart(2, '0')}`,
+    maxMaintDays: 240,
   }
 })
+
+/** Mô phỏng phân trang + lọc trên fixture (không gọi mạng). */
+export function mockMoldList(params: MoldListParams): Promise<PaginatedResponse<MoldListItem>> {
+  const { pageNum, pageSize, keyword, stage } = params
+  let rows = MOLD_FIXTURE
+  if (stage) rows = rows.filter((m) => m.stage === stage)
+  if (keyword) {
+    const kw = keyword.toLowerCase()
+    rows = rows.filter(
+      (m) =>
+        m.code.toLowerCase().includes(kw) ||
+        m.name.toLowerCase().includes(kw) ||
+        (m.model ?? '').toLowerCase().includes(kw) ||
+        (m.customer ?? '').toLowerCase().includes(kw),
+    )
+  }
+  const start = (pageNum - 1) * pageSize
+  const result: PaginatedResponse<MoldListItem> = {
+    data: rows.slice(start, start + pageSize),
+    page: { total: rows.length, pageNum, pageSize, pages: Math.ceil(rows.length / pageSize) },
+  }
+  return new Promise((resolve) => setTimeout(() => resolve(result), MOCK_DELAY_MS))
+}

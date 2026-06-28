@@ -1,44 +1,79 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { Mold } from '@/entities/mold'
-import { MOLD_STATUS_META } from '@/entities/mold'
+import { RouterLink } from 'vue-router'
+import type { MoldListItem } from '@/entities/mold'
+import { STAGE_LABEL } from '@/entities/mold'
+import StatusBadge from '@/shared/components/StatusBadge.vue'
 
 defineProps<{
-  rows: Mold[]
+  rows: MoldListItem[]
   loading: boolean
 }>()
 
-const columns: TableColumn<Mold>[] = [
-  { accessorKey: 'moldCode', header: 'Mã khuôn' },
-  { accessorKey: 'moldName', header: 'Tên khuôn' },
-  { accessorKey: 'status', header: 'Trạng thái' },
-  { accessorKey: 'currentShot', header: 'Số shot' },
-  { accessorKey: 'updatedAt', header: 'Cập nhật' },
+const columns: TableColumn<MoldListItem>[] = [
+  { accessorKey: 'code', header: 'Mã khuôn' },
+  { accessorKey: 'name', header: 'Tên / Khách hàng' },
+  { accessorKey: 'stage', header: 'Giai đoạn' },
+  { accessorKey: 'condition', header: 'Tình trạng' },
+  { accessorKey: 'totalShots', header: 'Tổng shot' },
+  { id: 'maint', header: 'Bảo trì' },
 ]
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('vi-VN')
+function formatShot(n: number | null): string {
+  return (n ?? 0).toLocaleString('vi-VN')
 }
 
-function formatShot(n: number): string {
-  return n.toLocaleString('vi-VN')
+function maintPct(m: MoldListItem): number {
+  if (!m.maintShotThreshold) return 0
+  return Math.round(((m.shotsAfterMaint ?? 0) / m.maintShotThreshold) * 100)
+}
+
+/** Trạng thái bảo trì rút gọn theo % shot (CONTEXT §7); 'na' khi chưa SX / chưa có ngưỡng. */
+function maintCode(m: MoldListItem): string {
+  if (!m.maintShotThreshold || !m.totalShots) return 'na'
+  const p = maintPct(m)
+  return p >= 110 ? 'over' : p >= 100 ? 'due' : p >= 85 ? 'near' : 'ok'
 }
 </script>
 
 <template>
   <UTable :data="rows" :columns="columns" :loading="loading" class="rounded-lg border border-default">
-    <template #status-cell="{ row }">
-      <UBadge :color="MOLD_STATUS_META[(row.original as Mold).status].color" variant="subtle">
-        {{ MOLD_STATUS_META[(row.original as Mold).status].label }}
-      </UBadge>
+    <template #code-cell="{ row }">
+      <RouterLink
+        :to="{ name: 'mold-detail', params: { id: (row.original as MoldListItem).moldId } }"
+        class="font-mono font-semibold text-primary hover:underline"
+      >
+        {{ (row.original as MoldListItem).code }}
+      </RouterLink>
     </template>
 
-    <template #currentShot-cell="{ row }">
-      {{ formatShot((row.original as Mold).currentShot) }}
+    <template #name-cell="{ row }">
+      <div class="font-medium text-ink">{{ (row.original as MoldListItem).name }}</div>
+      <div class="text-xs text-muted">
+        {{ (row.original as MoldListItem).customer ?? '—' }} · {{ (row.original as MoldListItem).model ?? '—' }}
+      </div>
     </template>
 
-    <template #updatedAt-cell="{ row }">
-      {{ formatDate((row.original as Mold).updatedAt) }}
+    <template #stage-cell="{ row }">
+      <StatusBadge
+        kind="stage"
+        :code="(row.original as MoldListItem).stage"
+        :label="STAGE_LABEL[(row.original as MoldListItem).stage]"
+      />
+    </template>
+
+    <template #condition-cell="{ row }">
+      {{ (row.original as MoldListItem).condition ?? '—' }}
+    </template>
+
+    <template #totalShots-cell="{ row }">
+      <span class="block text-right font-mono tabular-nums">
+        {{ formatShot((row.original as MoldListItem).totalShots) }}
+      </span>
+    </template>
+
+    <template #maint-cell="{ row }">
+      <StatusBadge kind="maint" :code="maintCode(row.original as MoldListItem)" :label="`${maintPct(row.original as MoldListItem)}%`" />
     </template>
 
     <template #empty>

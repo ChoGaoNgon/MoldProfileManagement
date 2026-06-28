@@ -2,6 +2,26 @@
 
 Hướng dẫn cho AI/agent làm việc trong monorepo **Quản lý Hồ sơ Khuôn (HTMP)**. Đọc trước khi sửa code.
 
+## Onboarding / quy ước cộng tác
+
+> Mục này để **agent/người mới (hoặc khi mất context/memory) tự bootstrap từ repo**, không phụ thuộc bộ nhớ ngoài.
+
+**Ngôn ngữ:** trao đổi và viết artifact hướng tới người dùng (issue, mô tả PR, plan, commit body khi hợp lý) bằng **tiếng Việt**. Code, tên định danh, log kỹ thuật giữ theo convention dự án.
+
+**Issue & roadmap (GitHub `ChoGaoNgon/MoldProfileManagement`):**
+- Viết issue **tiếng Việt**, gắn label `ready-for-agent` (xem "Triage labels"); **nest dưới EPIC tương ứng** (vd P1 = #19) bằng sub-issue.
+- **Add issue vào project "HTMP Roadmap" (#5)** và set 2 field ngày **Start** + **Target** để hiển thị roadmap. Issue con nằm trong khung ngày của EPIC cha; không để lệch ra ngoài.
+- `gh` không có trong PATH — gọi qua `"C:\Program Files\GitHub CLI\gh.exe"` (xem mục "gh CLI"). Ưu tiên `--json ... | ConvertFrom-Json` thay vì `-q`.
+
+**Thứ tự đọc khi cần nắm lại toàn cảnh (recovery):**
+1. File này (routing + workflow + cycle branch→PR→merge).
+2. [`CONTEXT.md`](CONTEXT.md) — spec nghiệp vụ đầy đủ.
+3. [`docs/ROADMAP.md`](docs/ROADMAP.md) — đang ở phase nào, cái gì chặn cái gì.
+4. [`mold-profile-be/CLAUDE.md`](mold-profile-be/CLAUDE.md) + [`mold-profile-fe/CLAUDE.md`](mold-profile-fe/CLAUDE.md) — quy ước code.
+5. [`mold-profile-be/docs/DATABASE.md`](mold-profile-be/docs/DATABASE.md) — schema thật.
+6. `docs/superpowers/specs/` + `plans/` — spec & plan từng feature (plan có dòng trạng thái thực thi).
+7. **GitHub**: EPIC + sub-issue, project #5, các PR đang mở; `git log` — trạng thái mới nhất.
+
 ## Cấu trúc dự án
 
 Monorepo gồm 2 phần, mỗi phần có CLAUDE.md riêng:
@@ -46,10 +66,16 @@ Mỗi mắt xích có đầu ra cụ thể; commit thường xuyên, làm trên 
    git checkout -b <type>/<scope>-<issue>      # vd: feat/mold-foundation-26
    ```
 2. **Làm task** trên branch đó, commit thường xuyên (conventional commits). KHÔNG commit thẳng `main`.
-3. **Task done → mở Pull Request** về `main`, và **note PR vào issue/task tương ứng**:
+3. **Trước khi mở PR — rà & cập nhật tài liệu `.md` liên quan (BẮT BUỘC)**. Tự rà 1 lượt xem thay đổi của task ảnh hưởng tài liệu nào và cập nhật cho phản ánh đúng hiện trạng. Chỉ động tới **tài liệu liên quan task đang làm**, KHÔNG sửa tràn lan. Checklist gợi ý:
+   - Thêm/đổi bảng/cột DB → `mold-profile-be/docs/DATABASE.md`.
+   - Thêm domain/feature/quy ước/hạ tầng mới → `mold-profile-be/CLAUDE.md` hoặc `mold-profile-fe/CLAUDE.md` (gỡ cả note đã lỗi thời).
+   - Đóng/mở/đổi tiến độ phase → `docs/ROADMAP.md` (bảng phase + pipeline spec→plan).
+   - Đổi cách chạy/deploy/env/compose → `README.md` tương ứng.
+   - Plan đã thực thi → cập nhật trạng thái trong file plan nếu cần.
+4. **Task done → mở Pull Request** về `main`, và **note PR vào issue/task tương ứng**:
    - PR body gắn `Closes #<issue>` (1 issue ↔ 1 PR).
    - Comment link PR vào issue (hoặc dựa vào liên kết tự động của `Closes`).
-4. **Sau khi merge** → quay lại **bước 1** cho task kế tiếp (luôn tạo nhánh mới từ `main` đã cập nhật).
+5. **Sau khi merge** → quay lại **bước 1** cho task kế tiếp (luôn tạo nhánh mới từ `main` đã cập nhật).
 
 > Nguyên tắc cứng: **1 issue = 1 branch = 1 PR**, PR luôn tham chiếu issue; mỗi task mới luôn bắt đầu từ `main` mới nhất. Không gộp nhiều issue chưa liên quan vào 1 branch.
 

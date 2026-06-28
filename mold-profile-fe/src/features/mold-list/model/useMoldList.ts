@@ -1,19 +1,24 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useQuery, keepPreviousData } from '@tanstack/vue-query'
-import { DEFAULT_PAGE_SIZE } from '@/shared/constants/pagination'
 import { fetchMoldList } from '../api/moldListApi'
+
+/** Danh sách khuôn hiển thị 10/trang (CONTEXT §3.2). */
+export const MOLD_PAGE_SIZE = 10
 
 /**
  * Composable danh sách khuôn (server-state qua TanStack Query).
- * Adaptable: nhận pageNum/pageSize dạng plain value, ref, hoặc getter (MaybeRefOrGetter).
+ * Adaptable: pageNum/keyword/stage nhận plain value, ref, hoặc getter.
  */
 export function useMoldList(
   pageNum: MaybeRefOrGetter<number>,
-  pageSize: MaybeRefOrGetter<number> = DEFAULT_PAGE_SIZE,
+  keyword: MaybeRefOrGetter<string>,
+  stage: MaybeRefOrGetter<string>,
 ) {
   const params = computed(() => ({
     pageNum: toValue(pageNum),
-    pageSize: toValue(pageSize),
+    pageSize: MOLD_PAGE_SIZE,
+    keyword: toValue(keyword) || undefined,
+    stage: toValue(stage) || undefined,
   }))
 
   const query = useQuery({
@@ -28,7 +33,6 @@ export function useMoldList(
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
-    error: query.error,
     refetch: query.refetch,
   }
 }

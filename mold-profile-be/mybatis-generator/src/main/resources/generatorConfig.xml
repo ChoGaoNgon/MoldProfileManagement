@@ -66,7 +66,7 @@
         </commentGenerator>
 
         <jdbcConnection driverClass="org.postgresql.Driver"
-                        connectionURL="jdbc:postgresql://localhost:5432/helpo_step"
+                        connectionURL="jdbc:postgresql://localhost:5432/mold_profile"
                         userId="postgres" password="123456">
             <property name="nullCatalogMeansCurrent" value="true"/>
         </jdbcConnection>
@@ -114,6 +114,10 @@
                domainObjectName="Permission"
                mapperName="PermissionMapper">
             <generatedKey column="permission_id" sqlStatement="JDBC" identity="true"/>
+        </table>
+
+        <table tableName="molds" domainObjectName="Mold" mapperName="MoldMapper">
+            <generatedKey column="mold_id" sqlStatement="JDBC" identity="true"/>
         </table>
     </context>
 

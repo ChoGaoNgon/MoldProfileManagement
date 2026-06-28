@@ -1,26 +1,72 @@
-/** Màu badge hợp lệ của Nuxt UI v3 (semantic colors). */
-type BadgeColor = 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
+import type { MoldStage } from './moldStage'
 
-/** Trạng thái vòng đời khuôn (theo CONTEXT.md). */
-export type MoldStatus = 'NEW' | 'TESTING' | 'HANDOVER' | 'PRODUCTION' | 'MAINTENANCE' | 'STORAGE'
-
-/** Domain model khuôn. */
-export interface Mold {
+/** Hàng danh sách khuôn (khớp BE MoldListResponse.MoldListData). */
+export interface MoldListItem {
   moldId: number
-  moldCode: string
-  moldName: string
-  status: MoldStatus
-  currentShot: number
-  /** ISO datetime string */
-  updatedAt: string
+  code: string
+  name: string
+  customer: string | null
+  model: string | null
+  stage: MoldStage
+  condition: string | null
+  totalShots: number | null
+  shotsAfterMaint: number | null
+  maintShotThreshold: number | null
+  lastMaintDate: string | null
+  maxMaintDays: number | null
 }
 
-/** Nhãn tiếng Việt + màu badge cho từng trạng thái. */
-export const MOLD_STATUS_META: Record<MoldStatus, { label: string; color: BadgeColor }> = {
-  NEW: { label: 'Khuôn mới', color: 'info' },
-  TESTING: { label: 'Đang thử', color: 'warning' },
-  HANDOVER: { label: 'Bàn giao', color: 'primary' },
-  PRODUCTION: { label: 'Sản xuất', color: 'success' },
-  MAINTENANCE: { label: 'Bảo trì', color: 'error' },
-  STORAGE: { label: 'Lưu kho', color: 'neutral' },
+/** Chi tiết khuôn đầy đủ (khớp BE MoldResponse.MoldData). */
+export interface MoldDetail {
+  moldId: number
+  code: string
+  name: string
+  stage: MoldStage
+  customer?: string | null
+  model?: string | null
+  hiCode?: string | null
+  dieNo?: string | null
+  type?: string | null
+  cavity?: number | null
+  gateType?: string | null
+  hotRunner?: number | null
+  waterScrew?: string | null
+  oilValve?: number | null
+  weight?: number | null
+  sprueDia?: string | null
+  locatingRing?: number | null
+  size?: string | null
+  surface?: string | null
+  insertSets?: number | null
+  lifters?: number | null
+  sliders?: number | null
+  datePins?: number | null
+  connectors?: number | null
+  gasCoils?: number | null
+  dateYear?: number | null
+  dateMonth?: number | null
+  dateDay?: number | null
+  moldTemp?: string | null
+  plasticColor?: string | null
+  plasticProp?: string | null
+  coreMaterial?: string | null
+  specialNote?: string | null
+  receiveDate?: string | null
+  hskClass?: string | null
+  hskPos?: string | null
+  moldPos?: string | null
+  condition?: string | null
+  status?: string | null
+  warrantyShots?: number | null
+  totalShots?: number | null
+  lastProdDate?: string | null
+  lastMaintDate?: string | null
+  shotsAtLastMaint?: number | null
+  shotsAfterMaint?: number | null
+  maintShotThreshold?: number | null
+  maxMaintDays?: number | null
+  maintNote?: string | null
+  note?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
 }
