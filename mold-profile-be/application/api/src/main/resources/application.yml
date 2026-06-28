@@ -110,10 +110,10 @@ app:
   # External codien permission DB (MySQL, read-only). Disabled by default -> StubAccessGate stands in.
   # Real connection is deferred; supply env vars + set enabled=true to wire CodienAccessGateAdapter.
   codien:
-    enabled: ${CODIEN_ENABLED:false}
-    jdbc-url: ${CODIEN_URL:}
-    username: ${CODIEN_USER:}
-    password: ${CODIEN_PASSWORD:}
+    enabled: ${CODIEN_ENABLED:true}
+    jdbc-url: ${CODIEN_URL:jdbc:mysql://localhost:8081/codien}
+    username: ${CODIEN_USER:dunghq}
+    password: ${CODIEN_PASSWORD:Htmp**88}
     # Used by StubAccessGate when codien is disabled (comma-separated numeric uids).
     stub:
       existing-uids: ${CODIEN_STUB_EXISTING_UIDS:}
@@ -123,7 +123,7 @@ app:
   # it at startup + reloads on the interval. Set enabled=false to swap in StubHrDirectoryClient.
   hr:
     enabled: ${HR_ENABLED:true}
-    url: ${HR_URL:http://10.0.9.254:3000/api/hralldata}
+    url: ${HR_URL:http://localhost:9999/api/hralldata}
     # ISO-8601 duration (required by @Scheduled fixedDelayString); PT30M = 30 minutes.
     reload-interval: ${HR_RELOAD_INTERVAL:PT30M}
 
