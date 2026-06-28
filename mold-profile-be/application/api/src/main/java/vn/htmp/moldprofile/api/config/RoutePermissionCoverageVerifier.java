@@ -43,7 +43,7 @@ public class RoutePermissionCoverageVerifier implements ApplicationRunner {
     private static final List<String> SECURITY_DEFAULT_PUBLIC_PATHS = List.of(
             "/auth/session",
             "/swagger-ui/**", "/swagger-ui.html",
-            "/api-docs/**", "/v3/api-docs/**",
+            "/api-docs/**", "/api-docs.yaml", "/v3/api-docs/**",
             "/actuator/health"
     );
 
