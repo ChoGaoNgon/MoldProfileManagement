@@ -59,7 +59,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         moldMapper.insertSelective(entity);
         log.info("MoldCreated moldId={} code={}", entity.getMoldId(), entity.getCode());
         Mold saved = moldMapper.selectByPrimaryKey(entity.getMoldId());
-        events.publishEvent(new MoldActivityEvent(
+        events.publishEvent(MoldActivityEvent.forMold(
                 EActivityAction.CREATE.getCode(), saved.getMoldId(), saved.getCode(),
                 "Tạo khuôn " + saved.getCode(), JsonUtil.toJsonOrNull(objectMapper, MoldDiff.snapshot(saved))));
         return saved;
@@ -75,7 +75,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         moldMapper.updateByPrimaryKeySelective(dxo.toEntity());
         log.info("MoldUpdated moldId={} code={}", dxo.getMoldId(), dxo.getCode());
         Mold saved = moldMapper.selectByPrimaryKey(dxo.getMoldId());
-        events.publishEvent(new MoldActivityEvent(
+        events.publishEvent(MoldActivityEvent.forMold(
                 EActivityAction.UPDATE.getCode(), saved.getMoldId(), saved.getCode(),
                 "Sửa khuôn " + saved.getCode(), JsonUtil.toJsonOrNull(objectMapper, MoldDiff.changes(current, saved))));
         return saved;
@@ -90,7 +90,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         patch.setDelFlag(EDeleteFlag.DELETED.getCode());
         moldMapper.updateByPrimaryKeySelective(patch);
         log.info("MoldDeleted moldId={}", moldId);
-        events.publishEvent(new MoldActivityEvent(
+        events.publishEvent(MoldActivityEvent.forMold(
                 EActivityAction.DELETE.getCode(), moldId, m.getCode(),
                 "Xóa khuôn " + m.getCode(), null));
     }

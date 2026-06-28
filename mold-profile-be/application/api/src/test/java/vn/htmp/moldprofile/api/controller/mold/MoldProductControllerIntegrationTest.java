@@ -14,6 +14,7 @@ import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -40,6 +41,8 @@ class MoldProductControllerIntegrationTest {
     @AfterEach
     void cleanTestProducts() {
         jdbc.update("DELETE FROM mold_products WHERE code NOT IN ('SP-001', 'SP-002')");
+        // Thao tác SP nay cũng ghi activity_log → dọn để test chạy lại sạch.
+        jdbc.update("DELETE FROM activity_log WHERE entity_type = 'MOLD_PRODUCT'");
     }
 
     // HPM01 = MOLD_ADMIN (full mold.*); HPM02 = MOLD_VIEWER (chỉ mold.view).
@@ -158,6 +161,37 @@ class MoldProductControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.code").value("K_TEST-001"))
                 .andExpect(jsonPath("$.data.products").isArray())
                 .andExpect(jsonPath("$.data.products.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)));
+    }
+
+    // ---------- Activity log (nhật ký hoạt động) ----------
+
+    @Test
+    void add_and_remove_product_write_activity_log() throws Exception {
+        // Thêm SP → 1 dòng activity_log CREATE / MOLD_PRODUCT
+        mockMvc.perform(post("/molds/1/products").servletPath("/molds/1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(Map.of("code", "SP-LOG")))
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated());
+
+        Map<String, Object> addRow = jdbc.queryForMap(
+                "SELECT action, entity_type, mold_id, summary, created_by FROM activity_log "
+                        + "WHERE entity_type='MOLD_PRODUCT' AND code=? AND action='CREATE'", "SP-LOG");
+        assertThat(addRow.get("action")).isEqualTo("CREATE");
+        assertThat(addRow.get("entity_type")).isEqualTo("MOLD_PRODUCT");
+        assertThat(((Number) addRow.get("mold_id")).longValue()).isEqualTo(1L);
+        assertThat(addRow.get("created_by")).isEqualTo("HPM01");        // actor qua AuditInterceptor
+        assertThat((String) addRow.get("summary")).contains("SP-LOG");
+
+        // Xóa SP → 1 dòng activity_log DELETE / MOLD_PRODUCT
+        mockMvc.perform(delete("/molds/1/products/SP-LOG").servletPath("/molds/1/products/SP-LOG")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isNoContent());
+
+        Integer del = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM activity_log WHERE entity_type='MOLD_PRODUCT' AND code=? AND action='DELETE'",
+                Integer.class, "SP-LOG");
+        assertThat(del).isEqualTo(1);
     }
 
     // ---------- RBAC ----------

@@ -185,22 +185,22 @@ Một khuôn có thể tạo ra nhiều mã sản phẩm. Quản lý qua API: `G
 **Index:** `UNIQUE (mold_id, code) WHERE del_flag = 0` (mỗi khuôn không trùng mã SP active). *(Test H2 dùng unique thường — không partial.)* Thêm mã trùng active → 409; thao tác trên khuôn không tồn tại → 404.
 
 ### `activity_log` — nhật ký hoạt động
-Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`), `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
+Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`) và **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
 | `id` | BIGINT | **PK**, identity | |
 | `action` | VARCHAR(20) | NOT NULL | `CREATE`/`UPDATE`/`DELETE` — enum `EActivityAction` |
-| `entity_type` | VARCHAR(30) | NOT NULL | Loại thực thể, hiện `MOLD` — enum `EActivityEntityType` |
-| `entity_id` | BIGINT | NOT NULL | Khoá thực thể bị tác động (hiện = `mold_id`) |
-| `mold_id` | BIGINT | null | Khuôn liên quan (để lọc nhanh nhật ký theo khuôn) |
-| `code` | VARCHAR(100) | null | Mã nghiệp vụ (vd `code` của khuôn) tại thời điểm log |
-| `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC") |
-| `detail` | TEXT | null | JSON: CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{from,to}}`; DELETE → null |
+| `entity_type` | VARCHAR(30) | NOT NULL | Loại thực thể: `MOLD` / `MOLD_PRODUCT` — enum `EActivityEntityType` |
+| `entity_id` | BIGINT | NOT NULL | Khoá thực thể bị tác động trực tiếp (`mold_id` cho MOLD, `mold_products.id` cho MOLD_PRODUCT) |
+| `mold_id` | BIGINT | null | Khuôn liên quan — luôn có cho cả thao tác SP, để lọc nhật ký theo khuôn |
+| `code` | VARCHAR(100) | null | Mã nghiệp vụ tại thời điểm log (mã khuôn hoặc mã SP) |
+| `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC", "Thêm sản phẩm SP-003 vào khuôn ABC") |
+| `detail` | TEXT | null | JSON (chỉ cho MOLD): CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{from,to}}`; DELETE/thao tác SP → null |
 | audit + `del_flag` | | | `created_by` = empCode người thao tác (AuditInterceptor), `created_at` = thời điểm |
 
 **Index:** `INDEX (created_at)` (timeline); `INDEX (mold_id) WHERE del_flag=0`; `INDEX (entity_type)`.
-`detail` chỉ chứa trường nghiệp vụ (`MoldDiff.TRACKED`), KHÔNG gồm trường vòng đời/đếm shot (stage, total_shots, last*Date…) để tránh nhiễu.
+**Phạm vi ghi hiện tại:** CRUD khuôn (`MOLD`) + thêm/xóa mã sản phẩm (`MOLD_PRODUCT`). `detail` (diff) chỉ áp cho `MOLD` qua `MoldDiff.TRACKED` (loại trường vòng đời/đếm shot: stage, total_shots, last*Date…); thao tác SP nắm đủ thông tin qua `action` + `code` + `summary` nên `detail` = null.
 
 ---
 

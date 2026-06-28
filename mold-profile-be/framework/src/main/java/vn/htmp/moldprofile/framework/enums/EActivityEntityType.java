@@ -5,7 +5,8 @@ import lombok.Getter;
 /** Loại thực thể của một dòng activity_log (mở rộng cho P2–P5). */
 @Getter
 public enum EActivityEntityType {
-    MOLD("MOLD");
+    MOLD("MOLD"),
+    MOLD_PRODUCT("MOLD_PRODUCT");
 
     private final String code;
 
