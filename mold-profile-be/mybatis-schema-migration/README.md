@@ -37,14 +37,24 @@ $ mvn -Dmigration.env=production migration:status
 1. **Bọc tham số `-D...` trong nháy kép**, nếu không PowerShell chẻ nhầm token:
    - ❌ `mvn migration:status -Dmigration.env=local` → `Unknown lifecycle phase ".env=local"`
    - ✅ `mvn migration:status "-Dmigration.env=local"`
-2. **Đặt timezone JVM hợp lệ.** Máy để TZ `Asia/Saigon` sẽ làm Postgres 16 báo `FATAL: invalid value for parameter "TimeZone"`. Set `MAVEN_OPTS` (plugin chạy trong JVM của Maven):
+2. **Đặt timezone JVM hợp lệ.** Máy để TZ `Asia/Saigon` sẽ làm Postgres 16 báo `FATAL: invalid value for parameter "TimeZone"` (driver Postgres gửi timezone mặc định của JVM xuống server; `Asia/Saigon` không có trong tzdata của Postgres). Lưu ý: `?connectionTimeZone=...` trong URL **không có tác dụng** với Postgres (đó là tham số của MySQL). Cách xử lý:
 
-```powershell
-$env:JAVA_HOME='D:\dev-setup\jdk-21.0.10_windows-x64_bin\jdk-21.0.10'   # JDK 21 theo máy
-$env:MAVEN_OPTS='-Duser.timezone=Asia/Ho_Chi_Minh'
-cd mold-profile-be\mybatis-schema-migration
-mvn migration:status "-Dmigration.env=local"
-```
+   **Cách gọn nhất — kèm flag thẳng vào lệnh (cmd/PowerShell đều chạy, không cần set env):**
+
+   ```sh
+   mvn migration:status -Dmigration.env=local "-Duser.timezone=Asia/Ho_Chi_Minh"
+   ```
+
+   **Hoặc set `MAVEN_OPTS` 1 lần cho cả phiên** (plugin chạy trong JVM của Maven):
+
+   ```powershell
+   $env:JAVA_HOME='D:\dev-setup\jdk-21.0.10_windows-x64_bin\jdk-21.0.10'   # JDK 21 theo máy
+   $env:MAVEN_OPTS='-Duser.timezone=Asia/Ho_Chi_Minh'
+   cd mold-profile-be\mybatis-schema-migration
+   mvn migration:status "-Dmigration.env=local"
+   ```
+
+   > Muốn hết phải nhớ flag/env trên mọi terminal: tạo `mold-profile-be/.mvn/jvm.config` chứa 1 dòng `-Duser.timezone=Asia/Ho_Chi_Minh` — Maven tự áp cho mọi lệnh `mvn` của project (commit vào repo, cả nhóm/CI cùng hưởng).
 
 ## Chạy local (path B — dùng migration tool dựng schema)
 

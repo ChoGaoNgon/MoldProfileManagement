@@ -6,7 +6,7 @@ Hướng dẫn cho AI/agent (và dev mới) làm việc trong repo này. Đọc 
 
 Đây là **backend của Webapp Quản lý Hồ sơ Khuôn (HTMP)**, khởi tạo từ template `point-management-sys` — **Spring Boot 3 multi-module** (groupId `vn.htmp.moldprofile`). Kiến trúc multi-module, các module giao tiếp qua interface, quản lý version tập trung ở root `pom.xml`.
 
-> **Lưu ý:** ngoài nền RBAC (`User`/`Permission`/`RoutePermission`), **domain khuôn đã khởi động**: entity `Mold` + API xem khuôn (`GET /molds`, `GET /molds/{id}`) — xem [`docs/DATABASE.md`](docs/DATABASE.md). Phần còn lại (thử khuôn, bàn giao, bảo trì, sự cố, shot, tài liệu, CAD upload) thêm dần theo [`docs/ROADMAP.md`](../docs/ROADMAP.md). Khi thêm nghiệp vụ: generate entity (`mybatis-generator`) rồi scaffold qua skill `springboot-create-api`.
+> **Lưu ý:** ngoài nền RBAC (`User`/`Permission`/`RoutePermission`), **domain khuôn đã khởi động**: entity `Mold` + API CRUD khuôn (`GET/POST/PUT/DELETE /molds`) + **nhật ký hoạt động** (`activity_log`, ghi event khi CRUD khuôn) — xem [`docs/DATABASE.md`](docs/DATABASE.md). Phần còn lại (thử khuôn, bàn giao, bảo trì, sự cố, shot, tài liệu, CAD upload) thêm dần theo [`docs/ROADMAP.md`](../docs/ROADMAP.md). Khi thêm nghiệp vụ: generate entity (`mybatis-generator`) rồi scaffold qua skill `springboot-create-api`.
 
 ## AI Agent — Skills Integration (BẮT BUỘC)
 
@@ -132,6 +132,13 @@ security/{core,google}: module hạ tầng ĐỘC LẬP — CHỈ application/ap
 
 ### Auditing
 - `AuditInterceptor` (application/api) tự điền `createdBy/createdAt/updatedBy/updatedAt` khi INSERT/UPDATE, lấy uid từ `LoginInfo.fromContext()` (ThreadLocal, set bởi JWT filter). Field uid kiểu `Long` (fallback `0L` khi chưa auth).
+
+### Nhật ký hoạt động (activity_log) — event-driven
+- **Khác `AuditInterceptor`**: AuditInterceptor điền cột audit *trên chính bản ghi*; `activity_log` là **bảng nhật ký riêng** ghi 1 dòng / sự kiện nghiệp vụ (CREATE/UPDATE/DELETE), giữ cả **diff** thay đổi.
+- **Cơ chế:** service publish Spring `ApplicationEvent` (vd `MoldActivityEvent` ở `business-interface/event`), `ActivityLogEventListener` (`business-implementation/event`, `@EventListener` **đồng bộ — cùng transaction** nên atomic với thao tác gốc) ghi xuống bảng qua generated `ActivityLogMapper`. KHÔNG `@Async` (cần atomic + đúng MDC/principal).
+- **Build detail JSON** qua `MoldDiff` (`business-implementation/util`): `snapshot(entity)` cho CREATE, `changes(old, cur)` cho UPDATE; `TRACKED` chỉ gồm trường nghiệp vụ (loại trường vòng đời/đếm shot). UPDATE phải lấy bản `current` (vd `findActiveOrThrow`/`selectByPrimaryKey`) **TRƯỚC** khi update để so diff, KHÔNG dùng `dxo.toEntity()` làm bản cũ. Serialize JSON dùng util tĩnh tái sử dụng `JsonUtil.toJsonOrNull(objectMapper, value)` (`business-implementation/util`) — truyền `ObjectMapper` đã cấu hình của Spring; serialize lỗi → log warn + trả `null`, KHÔNG ném/chặn transaction.
+- **Mở rộng domain khác:** thêm event tương tự + bổ sung mã vào `EActivityEntityType`/`EActivityAction` (`framework/enums`). Màn hình đọc nhật ký (`activity.view`) làm ở P6.
+- Enum DB-code: `EActivityAction` (CREATE/UPDATE/DELETE), `EActivityEntityType` (MOLD…).
 
 ### Error handling
 - Envelope chuẩn: `ErrorResponse.of(HttpStatus, String message, List<String> errorCodes)` + enum `ErrorCode` (`EUNAUTHORIZED`="UNAUTHORIZED", `EACCES`="EACCES", `EINVAL_TOKEN`…).

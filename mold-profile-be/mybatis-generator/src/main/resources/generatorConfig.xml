@@ -119,6 +119,10 @@
         <table tableName="molds" domainObjectName="Mold" mapperName="MoldMapper">
             <generatedKey column="mold_id" sqlStatement="JDBC" identity="true"/>
         </table>
+
+        <table tableName="activity_log" domainObjectName="ActivityLog" mapperName="ActivityLogMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
     </context>
 
 </generatorConfiguration>
