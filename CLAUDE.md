@@ -2,6 +2,26 @@
 
 Hướng dẫn cho AI/agent làm việc trong monorepo **Quản lý Hồ sơ Khuôn (HTMP)**. Đọc trước khi sửa code.
 
+## Onboarding / quy ước cộng tác
+
+> Mục này để **agent/người mới (hoặc khi mất context/memory) tự bootstrap từ repo**, không phụ thuộc bộ nhớ ngoài.
+
+**Ngôn ngữ:** trao đổi và viết artifact hướng tới người dùng (issue, mô tả PR, plan, commit body khi hợp lý) bằng **tiếng Việt**. Code, tên định danh, log kỹ thuật giữ theo convention dự án.
+
+**Issue & roadmap (GitHub `ChoGaoNgon/MoldProfileManagement`):**
+- Viết issue **tiếng Việt**, gắn label `ready-for-agent` (xem "Triage labels"); **nest dưới EPIC tương ứng** (vd P1 = #19) bằng sub-issue.
+- **Add issue vào project "HTMP Roadmap" (#5)** và set 2 field ngày **Start** + **Target** để hiển thị roadmap. Issue con nằm trong khung ngày của EPIC cha; không để lệch ra ngoài.
+- `gh` không có trong PATH — gọi qua `"C:\Program Files\GitHub CLI\gh.exe"` (xem mục "gh CLI"). Ưu tiên `--json ... | ConvertFrom-Json` thay vì `-q`.
+
+**Thứ tự đọc khi cần nắm lại toàn cảnh (recovery):**
+1. File này (routing + workflow + cycle branch→PR→merge).
+2. [`CONTEXT.md`](CONTEXT.md) — spec nghiệp vụ đầy đủ.
+3. [`docs/ROADMAP.md`](docs/ROADMAP.md) — đang ở phase nào, cái gì chặn cái gì.
+4. [`mold-profile-be/CLAUDE.md`](mold-profile-be/CLAUDE.md) + [`mold-profile-fe/CLAUDE.md`](mold-profile-fe/CLAUDE.md) — quy ước code.
+5. [`mold-profile-be/docs/DATABASE.md`](mold-profile-be/docs/DATABASE.md) — schema thật.
+6. `docs/superpowers/specs/` + `plans/` — spec & plan từng feature (plan có dòng trạng thái thực thi).
+7. **GitHub**: EPIC + sub-issue, project #5, các PR đang mở; `git log` — trạng thái mới nhất.
+
 ## Cấu trúc dự án
 
 Monorepo gồm 2 phần, mỗi phần có CLAUDE.md riêng:
