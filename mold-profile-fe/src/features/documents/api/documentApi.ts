@@ -63,13 +63,14 @@ export async function createDocument(
   form.append('name', name)
   if (category) form.append('category', category)
   form.append('file', file)
-  const { data } = await httpClient.post<{ data: DocItem }>('/documents', form, {
+  // BE create trả thẳng DocumentView (KHÔNG bọc {data}) — khác list/detail.
+  const { data } = await httpClient.post<DocItem>('/documents', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: (e) => {
       if (e.total) onProgress(Math.round((e.loaded / e.total) * 100))
     },
   })
-  return data.data
+  return data
 }
 
 /**
@@ -85,7 +86,8 @@ export async function addVersion(
   const form = new FormData()
   form.append('file', file)
   if (note) form.append('note', note)
-  const { data } = await httpClient.post<{ data: DocVersion }>(
+  // BE addVersion trả thẳng VersionView (KHÔNG bọc {data}).
+  const { data } = await httpClient.post<DocVersion>(
     `/documents/${id}/versions`,
     form,
     {
@@ -95,7 +97,7 @@ export async function addVersion(
       },
     },
   )
-  return data.data
+  return data
 }
 
 /** Cập nhật metadata tài liệu (name + category). BE trả 204. */
