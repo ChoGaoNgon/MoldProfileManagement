@@ -52,8 +52,8 @@ export function useMoldProducts(moldId: MaybeRefOrGetter<number>) {
      * Throws nếu mutation thất bại; `addError` cũng được set.
      */
     add: (code: string): Promise<void> => addMutation.mutateAsync(code),
-    /** Xóa SP (fire-and-forget). */
-    remove: (code: string): void => removeMutation.mutate(code),
+    /** Xóa SP — trả Promise để caller await (vd đóng popup xác nhận sau khi xong). Throws nếu thất bại; `removeError` cũng được set. */
+    remove: (code: string): Promise<void> => removeMutation.mutateAsync(code),
     /** true khi bất kỳ mutation nào đang chạy — dùng để disable tương tác. */
     isMutating: computed<boolean>(
       () => addMutation.isPending.value || removeMutation.isPending.value,

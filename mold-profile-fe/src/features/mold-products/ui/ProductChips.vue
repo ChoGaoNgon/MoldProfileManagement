@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { createLogger } from '@/shared/utils/logger'
 import { useMoldProducts } from '../model/useMoldProducts'
 import { useAuthSession } from '@/features/auth/composables/useAuthSession'
+import ModalShell from '@/shared/components/ModalShell.vue'
 
 const log = createLogger('product-chips')
 
@@ -40,6 +41,34 @@ async function handleAdd(): Promise<void> {
     // addError hiển thị lỗi trong template; input được giữ nguyên.
   }
 }
+
+/** Mã SP đang chờ xác nhận xóa (null = popup đóng). */
+const pendingDeleteCode = ref<string | null>(null)
+const isRemoving = ref(false)
+
+function askRemove(code: string): void {
+  pendingDeleteCode.value = code
+}
+
+function cancelRemove(): void {
+  if (isRemoving.value) return
+  pendingDeleteCode.value = null
+}
+
+async function confirmRemove(): Promise<void> {
+  const code = pendingDeleteCode.value
+  if (!code) return
+  isRemoving.value = true
+  try {
+    await remove(code)
+    log.info('removeProduct:ok', { moldId: props.moldId, code })
+    pendingDeleteCode.value = null
+  } catch {
+    // removeError hiển thị lỗi trong template; giữ popup mở để user thấy/đóng tay.
+  } finally {
+    isRemoving.value = false
+  }
+}
 </script>
 
 <template>
@@ -73,9 +102,9 @@ async function handleAdd(): Promise<void> {
           :aria-label="`Xóa sản phẩm ${code}`"
           :disabled="isMutating"
           class="ml-1 inline-flex items-center rounded text-muted transition-colors hover:text-red-500 disabled:cursor-not-allowed focus:outline-none"
-          @click="remove(code)"
+          @click="askRemove(code)"
         >
-          <span class="i-lucide-x h-3 w-3" aria-hidden="true" />
+          <UIcon name="i-lucide-x" class="size-3.5" aria-hidden="true" />
         </button>
       </UBadge>
     </div>
@@ -120,5 +149,25 @@ async function handleAdd(): Promise<void> {
       </div>
       <p v-if="codeValidationError" class="text-xs text-error">{{ codeValidationError }}</p>
     </form>
+
+    <!-- Popup xác nhận xóa sản phẩm khỏi khuôn -->
+    <ModalShell
+      :open="pendingDeleteCode !== null"
+      title="Xác nhận xóa sản phẩm"
+      :width="420"
+      @close="cancelRemove"
+    >
+      <p class="text-sm text-ink">
+        Bạn có chắc chắn muốn xóa sản phẩm
+        <strong class="font-semibold">{{ pendingDeleteCode }}</strong>
+        khỏi khuôn này không?
+      </p>
+      <template #footer>
+        <UButton color="neutral" variant="ghost" :disabled="isRemoving" @click="cancelRemove">
+          Hủy
+        </UButton>
+        <UButton color="error" :loading="isRemoving" @click="confirmRemove">Xóa</UButton>
+      </template>
+    </ModalShell>
   </div>
 </template>

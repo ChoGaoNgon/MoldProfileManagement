@@ -273,7 +273,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
                 class="ml-1 inline-flex items-center rounded text-muted transition-colors hover:text-red-500 focus:outline-none"
                 @click="removeLocal(code)"
               >
-                <span class="i-lucide-x h-3 w-3" aria-hidden="true" />
+                <UIcon name="i-lucide-x" class="size-3.5" aria-hidden="true" />
               </button>
             </UBadge>
           </div>
