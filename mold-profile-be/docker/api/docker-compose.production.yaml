@@ -34,8 +34,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${CPU_LIMIT:-1}"
-          memory: "${MEM_LIMIT:-512m}"
+          # CPU thả tự do: dùng toàn bộ core host (Java 21 container-aware tự scale GC/JIT/thread pool).
+          # RAM trần mềm chống 1 app nuốt host; override qua MEM_LIMIT trong .env khi biết spec server.
+          # Heap ~= 75% * MEM_LIMIT (JAVA_TOOL_OPTIONS MaxRAMPercentage=75).
+          memory: "${MEM_LIMIT:-2g}"
     logging:
       driver: json-file
       options:
