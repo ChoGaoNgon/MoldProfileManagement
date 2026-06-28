@@ -13,6 +13,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: staging
       LOG_PATH: ${LOG_PATH:-/var/log/app}
+      FILES_PATH: ${FILES_PATH:-/app/files}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=75}
       POSTGRES_HOST: ${POSTGRES_HOST:?POSTGRES_HOST is required}
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
@@ -24,6 +25,10 @@ services:
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:?GOOGLE_OAUTH_CLIENT_ID is required}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:?GOOGLE_OAUTH_CLIENT_SECRET is required}
       GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:?GOOGLE_OAUTH_REDIRECT_URI is required}
+    volumes:
+      # Bind file lưu trữ + log ra host để bền dữ liệu qua các lần redeploy.
+      - ${FILES_HOST_PATH:-/opt/data/mold-profile/backend/files}:/app/files
+      - ${LOGS_HOST_PATH:-/opt/data/mold-profile/backend/logs}:/var/log/app
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:9000/api/v1/actuator/health || exit 1"]
       interval: 30s
