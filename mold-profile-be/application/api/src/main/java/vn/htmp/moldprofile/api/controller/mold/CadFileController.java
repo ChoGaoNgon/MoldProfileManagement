@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -64,9 +65,11 @@ public class CadFileController extends AbstractBaseController {
     public ResponseEntity<Resource> download(@PathVariable("fileId") Long fileId) {
         CadFileView meta = cadFileService.status(fileId);
         Resource resource = cadFileService.download(fileId);
+        // RFC 5987 — tên file tiếng Việt / ký tự đặc biệt cần encode UTF-8.
+        ContentDisposition cd = ContentDisposition.attachment()
+                .filename(meta.getOriginalName(), java.nio.charset.StandardCharsets.UTF_8).build();
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + meta.getOriginalName() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, cd.toString())
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(resource);
     }

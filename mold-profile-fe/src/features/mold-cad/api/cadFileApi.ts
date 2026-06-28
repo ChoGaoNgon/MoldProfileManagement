@@ -74,6 +74,7 @@ export async function downloadCad(fileId: number, filename: string): Promise<voi
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
-  // Giải phóng bộ nhớ ngay sau khi kích download.
-  URL.revokeObjectURL(url)
+  // Trì hoãn 1 tick để browser kịp xử lý blob trước khi revoke
+  // (revoke đồng bộ có thể huỷ blob trước khi download bắt đầu trên một số browser).
+  setTimeout(() => URL.revokeObjectURL(url), 0)
 }

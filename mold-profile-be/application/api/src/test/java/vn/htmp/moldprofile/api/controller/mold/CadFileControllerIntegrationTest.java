@@ -7,12 +7,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -173,6 +175,39 @@ class CadFileControllerIntegrationTest {
                                 .servletPath("/molds/1/cad-files")
                                 .header("Authorization", "Bearer " + viewer()))
                 .andExpect(status().isForbidden());
+    }
+
+    // ---------- Content-Disposition UTF-8 (tên file tiếng Việt) ----------
+
+    /**
+     * Upload file có tên tiếng Việt → download → kiểm tra header Content-Disposition
+     * sinh đúng RFC 5987 ({@code filename*=UTF-8''...}).
+     */
+    @Test
+    void download_vietnameseFilename_hasUtf8ContentDisposition() throws Exception {
+        MockMultipartFile part = new MockMultipartFile(
+                "file", "khuôn võ.stp", "application/octet-stream",
+                "dummy-cad-viet-name".getBytes());
+
+        String uploadBody = mockMvc.perform(
+                        multipart("/molds/1/cad-files")
+                                .file(part)
+                                .servletPath("/molds/1/cad-files")
+                                .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+
+        long fileId = om.readTree(uploadBody).at("/data/fileId").asLong();
+        waitReady(fileId, admin());
+
+        // Download → Content-Disposition phải chứa filename*=UTF-8'' (RFC 5987)
+        mockMvc.perform(
+                        get("/cad-files/" + fileId + "/download")
+                                .servletPath("/cad-files/" + fileId + "/download")
+                                .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        containsString("filename*=UTF-8''")));
     }
 
     // ---------- Delete → list rỗng → reprocess 404 ----------

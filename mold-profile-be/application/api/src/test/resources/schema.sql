@@ -181,3 +181,5 @@ CREATE TABLE mold_cad_files (
     del_flag   SMALLINT NOT NULL DEFAULT 0
 );
 CREATE INDEX mold_cad_files_mold_idx ON mold_cad_files (mold_id);
+-- H2 không hỗ trợ partial index (WHERE del_flag=0) nên dùng index thường.
+CREATE INDEX mold_cad_files_file_idx ON mold_cad_files (file_id);

@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS mold_cad_files (
     updated_by VARCHAR(50), updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     del_flag   SMALLINT NOT NULL DEFAULT 0
 );
-CREATE INDEX IF NOT EXISTS mold_cad_files_mold_idx ON mold_cad_files (mold_id) WHERE del_flag = 0;
+CREATE INDEX IF NOT EXISTS mold_cad_files_mold_idx  ON mold_cad_files (mold_id)  WHERE del_flag = 0;
+-- Hỗ trợ lookup xóa mềm theo file_id (soft-delete mold_cad_files khi xóa file).
+CREATE INDEX IF NOT EXISTS mold_cad_files_file_idx  ON mold_cad_files (file_id)  WHERE del_flag = 0;
 
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
 SELECT routes.m, routes.p, perm.permission_id, 'system', 'system'
