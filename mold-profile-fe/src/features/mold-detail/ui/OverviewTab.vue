@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import type { MoldDetail } from '@/entities/mold'
+
+const props = defineProps<{ mold: MoldDetail }>()
+
+type Field = [keyof MoldDetail, string]
+
+/** Nhóm field read-only theo CONTEXT §3.3. */
+const GROUPS: { title: string; fields: Field[] }[] = [
+  {
+    title: 'Định danh khuôn',
+    fields: [
+      ['customer', 'Khách hàng'],
+      ['model', 'Model'],
+      ['code', 'Mã khuôn'],
+      ['hiCode', 'Mã HI'],
+      ['name', 'Tên khuôn'],
+      ['dieNo', 'Die no'],
+    ],
+  },
+  {
+    title: 'Thông số khuôn',
+    fields: [
+      ['type', 'Loại khuôn'],
+      ['cavity', 'Số cavity'],
+      ['gateType', 'Loại gate'],
+      ['hotRunner', 'Hot runner'],
+      ['waterScrew', 'Ốc nước'],
+      ['oilValve', 'Van dầu'],
+      ['weight', 'Trọng lượng (kg)'],
+      ['sprueDia', 'Đường kính bạc phun'],
+      ['locatingRing', 'Vòng định vị'],
+      ['size', 'Kích thước (R×C×D)'],
+      ['surface', 'Loại bề mặt'],
+    ],
+  },
+  {
+    title: 'Cơ cấu & date code',
+    fields: [
+      ['insertSets', 'Insert sets'],
+      ['lifters', 'Lifter'],
+      ['sliders', 'Slider'],
+      ['datePins', 'Chốt date'],
+      ['connectors', 'Connector'],
+      ['gasCoils', 'Cuộn cắt khí'],
+      ['dateYear', 'Date year'],
+      ['dateMonth', 'Date month'],
+      ['dateDay', 'Date day'],
+    ],
+  },
+  {
+    title: 'Vật liệu & nhựa',
+    fields: [
+      ['moldTemp', 'Nhiệt độ khuôn'],
+      ['plasticColor', 'Màu nhựa'],
+      ['plasticProp', 'Tính chất nhựa'],
+      ['coreMaterial', 'Vật liệu lõi khuôn'],
+    ],
+  },
+  {
+    title: 'Tiếp nhận & vị trí',
+    fields: [
+      ['receiveDate', 'Ngày nhận'],
+      ['hskClass', 'Phân loại HSK'],
+      ['hskPos', 'Vị trí HSK'],
+      ['moldPos', 'Vị trí khuôn'],
+      ['condition', 'Tình trạng'],
+      ['status', 'Trạng thái'],
+    ],
+  },
+  {
+    title: 'Sản xuất & bảo dưỡng',
+    fields: [
+      ['warrantyShots', 'Shot bảo hành'],
+      ['totalShots', 'Tổng shot'],
+      ['lastProdDate', 'Ngày SX cuối'],
+      ['lastMaintDate', 'Ngày BD gần nhất'],
+      ['shotsAtLastMaint', 'Shot lúc BD'],
+      ['shotsAfterMaint', 'Shot sau BD'],
+      ['maintShotThreshold', 'Ngưỡng shot bảo trì'],
+      ['maxMaintDays', 'TG bảo trì tối đa (ngày)'],
+    ],
+  },
+  {
+    title: 'Lưu ý & ghi chú',
+    fields: [
+      ['specialNote', 'Điểm chú ý đặc biệt'],
+      ['maintNote', 'Điểm chú ý bảo trì'],
+      ['note', 'Ghi chú'],
+    ],
+  },
+]
+
+function fmt(value: MoldDetail[keyof MoldDetail]): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'number') return value.toLocaleString('vi-VN')
+  return String(value)
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-6 pt-4">
+    <section v-for="group in GROUPS" :key="group.title">
+      <h3 class="mb-2 text-sm font-bold text-ink">{{ group.title }}</h3>
+      <dl class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-for="f in group.fields" :key="f[0]" class="flex justify-between gap-3 border-b border-line py-1">
+          <dt class="text-sm text-muted">{{ f[1] }}</dt>
+          <dd class="text-sm font-medium text-ink">{{ fmt(props.mold[f[0]]) }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="rounded-lg border border-dashed border-line p-4 text-sm text-muted">
+      Mục <b>Sản phẩm</b> sẽ build ở phase sau (Issue #29); <b>File CAD</b> ở Issue #30.
+    </section>
+  </div>
+</template>

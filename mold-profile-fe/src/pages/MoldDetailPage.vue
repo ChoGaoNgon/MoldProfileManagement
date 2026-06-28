@@ -1,19 +1,68 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useMoldDetail, OverviewTab } from '@/features/mold-detail'
+import { STAGE_LABEL } from '@/entities/mold'
+import StatusBadge from '@/shared/components/StatusBadge.vue'
+import PageTabs from '@/shared/components/PageTabs.vue'
 
-// `id` comes from the route (`props: true`); shown so the placeholder proves the
-// param wiring works before the real 6-tab detail screen is built.
-defineProps<{ id: string }>()
+const props = defineProps<{ id: string }>()
+const router = useRouter()
+const moldId = computed(() => Number(props.id))
+const { mold, isLoading, isError } = useMoldDetail(moldId)
 
-const route = useRoute()
-const title = route.meta.title ?? ''
+const activeTab = ref('overview')
+const tabs = [
+  { key: 'overview', label: 'Tổng quan' },
+  { key: 'trial', label: 'Thử khuôn' },
+  { key: 'handover', label: 'Bàn giao' },
+  { key: 'incidents', label: 'Khuôn sự cố' },
+  { key: 'maintenance', label: 'Bảo trì' },
+  { key: 'docs', label: 'Tài liệu' },
+]
 </script>
 
 <template>
-  <section class="rounded-xl border border-line bg-white p-10 text-center">
-    <h2 class="text-lg font-bold text-ink">{{ title }}</h2>
-    <p class="mt-2 text-sm text-muted">
-      Màn hình "{{ title }}" (khuôn <span class="font-mono">{{ id }}</span>) — sẽ build ở phase sau.
-    </p>
-  </section>
+  <div class="mx-auto max-w-6xl p-6">
+    <UButton
+      variant="ghost"
+      color="neutral"
+      icon="i-lucide-chevron-left"
+      @click="router.push({ name: 'mold-list' })"
+    >
+      Danh sách khuôn
+    </UButton>
+
+    <div v-if="isLoading" class="py-10 text-center text-muted">Đang tải…</div>
+
+    <UAlert
+      v-else-if="isError || !mold"
+      class="mt-3"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      title="Không tải được chi tiết khuôn"
+      description="Khuôn không tồn tại hoặc không kết nối được API."
+    />
+
+    <template v-else>
+      <div class="mt-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold text-ink">{{ mold.name }}</h1>
+            <StatusBadge kind="stage" :code="mold.stage" :label="STAGE_LABEL[mold.stage]" />
+          </div>
+          <p class="mt-1 text-sm text-muted">
+            <span class="font-mono">{{ mold.code }}</span>
+            · {{ mold.customer ?? '—' }} · {{ mold.model ?? '—' }} · {{ mold.moldPos ?? '—' }}
+          </p>
+        </div>
+      </div>
+
+      <PageTabs v-model="activeTab" :tabs="tabs" class="mt-4" />
+
+      <OverviewTab v-if="activeTab === 'overview'" :mold="mold" />
+      <div v-else class="p-10 text-center text-muted">Tab này sẽ được build ở phase sau.</div>
+    </template>
+  </div>
 </template>
