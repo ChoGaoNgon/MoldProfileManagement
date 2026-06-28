@@ -1,0 +1,8 @@
+export { useDocuments } from './model/useDocuments'
+export { useDocumentUpload } from './model/useDocumentUpload'
+export type { DocUploadPhase } from './model/useDocumentUpload'
+export { default as DocumentList } from './ui/DocumentList.vue'
+export { default as DocumentRow } from './ui/DocumentRow.vue'
+export { default as DocumentFormModal } from './ui/DocumentFormModal.vue'
+export { default as VersionUploadModal } from './ui/VersionUploadModal.vue'
+export type { DocItem, DocDetail, DocVersion, DocStatus } from './api/documentApi'
