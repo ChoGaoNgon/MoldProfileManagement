@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ đầu tiên **`molds`** (P1b — xem khuôn). Còn lại (mold_products, files/mold_cad_files, thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn). Còn lại (mold_products, files/mold_cad_files, thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -76,6 +76,7 @@ erDiagram
 | `user_permissions` | Override quyền theo từng user (GRANT/DENY) | `user_permission_id` |
 | `route_permissions` | Map `method + path` → quyền yêu cầu (authz động) | `route_id` |
 | `molds` | **Khuôn** — thực thể nghiệp vụ xương sống (thông tin NMD + bảo trì) | `mold_id` |
+| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn (write-only ở giai đoạn này) | `id` |
 
 > Ngoài ra có bảng `changelog` do **mybatis-migrations** tự tạo để theo dõi migration đã chạy — là metadata công cụ, không thuộc schema ứng dụng.
 
@@ -170,6 +171,24 @@ Thực thể xương sống. PK nghiệp vụ `mold_id` (BIGINT identity); `code
 
 **Index:** `UNIQUE (code)`; `INDEX (stage) WHERE del_flag=0`; `INDEX (customer) WHERE del_flag=0`. (`stage` ∈ develop/handover/production/maintenance/storage — enum `EMoldStage`.)
 
+### `activity_log` — nhật ký hoạt động
+Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`), `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `action` | VARCHAR(20) | NOT NULL | `CREATE`/`UPDATE`/`DELETE` — enum `EActivityAction` |
+| `entity_type` | VARCHAR(30) | NOT NULL | Loại thực thể, hiện `MOLD` — enum `EActivityEntityType` |
+| `entity_id` | BIGINT | NOT NULL | Khoá thực thể bị tác động (hiện = `mold_id`) |
+| `mold_id` | BIGINT | null | Khuôn liên quan (để lọc nhanh nhật ký theo khuôn) |
+| `code` | VARCHAR(100) | null | Mã nghiệp vụ (vd `code` của khuôn) tại thời điểm log |
+| `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC") |
+| `detail` | TEXT | null | JSON: CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{old,new}}`; DELETE → null |
+| audit + `del_flag` | | | `created_by` = empCode người thao tác (AuditInterceptor), `created_at` = thời điểm |
+
+**Index:** `INDEX (created_at)` (timeline); `INDEX (mold_id) WHERE del_flag=0`; `INDEX (entity_type)`.
+`detail` chỉ chứa trường nghiệp vụ (`MoldDiff.TRACKED`), KHÔNG gồm trường vòng đời/đếm shot (stage, total_shots, last*Date…) để tránh nhiễu.
+
 ---
 
 ## Quan hệ & quy tắc nghiệp vụ
@@ -221,10 +240,11 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260626000000_sso_identity_refactor.sql` | **Refactor SSO**: `users` PK→`emp_code` (+`portal_uid`/`full_name`/`email`/`active`, bỏ password/google_sub), re-key `user_roles`/`user_permissions` theo emp_code, audit cột → VARCHAR, thêm `permissions.category` + seed 24 quyền |
 | `20260627100000_create_molds.sql` | Bảng **`molds`** (domain khuôn) + index `stage`/`customer` + seed `route_permissions` `/molds*` → `mold.*` (servletPath-relative) |
 | `20260628000000_fix_route_permissions_prefix.sql` | Strip prefix `/api/v1` khỏi `route_permissions.path_pattern` (seed cũ sai → không khớp servletPath filter) |
+| `20260628120000_create_activity_log.sql` | Bảng **`activity_log`** (nhật ký hoạt động) + index `created_at`/`mold_id`/`entity_type` |
 
 ## Ghi chú / việc còn lại
 
-- **Domain khuôn đã khởi động** với bảng `molds` (P1b). Các bảng còn lại — `mold_products`, `files`/`mold_cad_files` (P1b kế), rồi maintenance/handover/incident/shot/document — thêm sau theo `CONTEXT.md` + `ROADMAP`.
+- **Domain khuôn đã khởi động** với bảng `molds` (P1b) + `activity_log` (nhật ký hoạt động, hiện chỉ ghi sự kiện CRUD khuôn). Các bảng còn lại — `mold_products`, `files`/`mold_cad_files` (P1b kế), rồi maintenance/handover/incident/shot/document — thêm sau theo `CONTEXT.md` + `ROADMAP`. Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType`; màn hình đọc nhật ký (`activity.view`) làm ở P6.
 - **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1` → **đã sửa bằng migration `20260628000000`** (strip prefix); migration `molds` đúng từ đầu (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó. Khi bật (`app.codien.enabled=true`) sẽ có **2 DataSource** → DataSource Postgres nghiệp vụ khai **`@Primary`** + `sqlSessionFactory` chính `@Primary` (`MyBatisConfig`); codien dùng `codienSqlSessionFactory` scan riêng `persistence.dao.codien` (`CodienDataSourceConfig`). Thiếu `@Primary` → lỗi "expected single matching bean ... found 2 SqlSessionFactory".
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.
