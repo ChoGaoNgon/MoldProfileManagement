@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import ModalShell from '@/shared/components/ModalShell.vue'
 import { MOLD_OPTIONS } from '@/shared/constants/moldOptions'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
 import type { MoldDetail } from '@/entities/mold'
+import { createLogger } from '@/shared/utils/logger'
 import { useMoldForm } from '../model/useMoldForm'
+import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
+import { addProduct } from '@/features/mold-products/api/moldProductApi'
+
+const log = createLogger('mold-form')
 
 const props = defineProps<{
   open: boolean
@@ -15,12 +20,48 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: []; saved: [mold: MoldDetail] }>()
 
+// === Local product codes (chỉ dùng khi mode=create, chưa có moldId) ===
+const localProductCodes = ref<string[]>([])
+const localInput = ref('')
+
+function addLocal(): void {
+  const code = localInput.value.trim()
+  if (!code || localProductCodes.value.includes(code)) return
+  localProductCodes.value.push(code)
+  localInput.value = ''
+}
+
+function removeLocal(code: string): void {
+  localProductCodes.value = localProductCodes.value.filter((c) => c !== code)
+}
+
+// isPostSaving: true khi đang lặp addProduct sau create (để giữ loading state trên nút Lưu)
+const isPostSaving = ref(false)
+
 const { values, errors, submit, isSaving, saveError } = useMoldForm({
   mode: props.mode,
   moldId: props.moldId,
   initial: props.initial,
-  onSaved: (m) => emit('saved', m),
+  onSaved: async (m) => {
+    // Sau khi tạo khuôn mới, lặp thêm SP đã gom vào mảng local.
+    // Lỗi từng SP được log nhưng không chặn điều hướng (khuôn đã tạo thành công).
+    if (props.mode === 'create' && localProductCodes.value.length > 0) {
+      isPostSaving.value = true
+      for (const code of localProductCodes.value) {
+        try {
+          await addProduct(m.moldId, code)
+        } catch (err) {
+          log.warn('addProductFailed', { moldId: m.moldId, code, err })
+        }
+      }
+      isPostSaving.value = false
+    }
+    emit('saved', m)
+  },
 })
+
+/** Kết hợp trạng thái lưu khuôn + thêm SP hậu-create để hiển thị loading đúng. */
+const isSubmitting = computed(() => isSaving.value || isPostSaving.value)
 
 // Kích thước: nhập 3 ô R / C / D rồi tự ghép thành values.size = "R×C×D".
 const sizeParts = reactive({ r: '', c: '', d: '' })
@@ -190,6 +231,50 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
           </div>
         </div>
       </section>
+
+      <!-- Section Sản phẩm -->
+      <section>
+        <h3 class="mb-2 text-sm font-bold text-ink">Sản phẩm</h3>
+
+        <!-- mode=create: thu mã SP vào mảng local; thêm thật sau khi khuôn được tạo -->
+        <div v-if="mode === 'create'" class="flex flex-col gap-3">
+          <div class="flex min-h-8 flex-wrap gap-2">
+            <span v-if="!localProductCodes.length" class="text-sm text-muted">Chưa có sản phẩm</span>
+            <UBadge
+              v-for="code in localProductCodes"
+              :key="code"
+              color="neutral"
+              variant="subtle"
+              class="flex items-center gap-1"
+            >
+              <span>{{ code }}</span>
+              <button
+                type="button"
+                :aria-label="`Xóa sản phẩm ${code}`"
+                class="ml-1 inline-flex items-center rounded text-muted transition-colors hover:text-red-500 focus:outline-none"
+                @click="removeLocal(code)"
+              >
+                <span class="i-lucide-x h-3 w-3" aria-hidden="true" />
+              </button>
+            </UBadge>
+          </div>
+          <div class="flex gap-2">
+            <UInput
+              v-model="localInput"
+              placeholder="Mã sản phẩm"
+              aria-label="Nhập mã sản phẩm"
+              class="flex-1"
+              @keydown.enter.prevent="addLocal"
+            />
+            <UButton type="button" :disabled="!localInput.trim()" @click="addLocal">
+              ＋ Thêm SP
+            </UButton>
+          </div>
+        </div>
+
+        <!-- mode=edit: quản lý SP real-time qua API (moldId đã có) -->
+        <ProductChips v-else-if="mode === 'edit' && props.moldId" :mold-id="props.moldId" />
+      </section>
     </form>
 
     <!-- datalist gợi ý (tạm hardcode; P1a thay Master Data) -->
@@ -209,7 +294,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
 
     <template #footer>
       <UButton color="neutral" variant="ghost" @click="emit('close')">Hủy</UButton>
-      <UButton :loading="isSaving" @click="submit">Lưu</UButton>
+      <UButton :loading="isSubmitting" @click="submit">Lưu</UButton>
     </template>
   </ModalShell>
 </template>

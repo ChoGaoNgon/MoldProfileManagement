@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MoldDetail } from '@/entities/mold'
+import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
 
 const props = defineProps<{ mold: MoldDetail }>()
 
@@ -132,8 +133,14 @@ function display(key: keyof MoldDetail, value: MoldDetail[keyof MoldDetail]): st
       </dl>
     </section>
 
+    <!-- Section Sản phẩm (Issue #29) -->
+    <section>
+      <h3 class="mb-2 text-sm font-bold text-ink">Danh sách sản phẩm</h3>
+      <ProductChips :mold-id="props.mold.moldId" />
+    </section>
+
     <section class="rounded-lg border border-dashed border-line p-4 text-sm text-muted">
-      Mục <b>Sản phẩm</b> sẽ build ở phase sau (Issue #29); <b>File CAD</b> ở Issue #30.
+      Mục <b>File CAD</b> sẽ build ở Issue #30.
     </section>
   </div>
 </template>
