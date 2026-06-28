@@ -1,32 +1,23 @@
 import { httpClient } from '@/shared/api/httpClient'
-import type { PaginatedResponse, PaginationParams } from '@/shared/api/pagination'
-import type { Mold } from '@/entities/mold'
-import { MOLD_FIXTURE } from './moldList.mock'
+import type { PaginatedResponse } from '@/shared/api/pagination'
+import type { MoldListItem } from '@/entities/mold'
+import { mockMoldList } from './moldList.mock'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
-const MOCK_DELAY_MS = 300
 
-/** Mô phỏng phân trang trên fixture (không gọi mạng). */
-function mockMoldList({ pageNum, pageSize }: PaginationParams): Promise<PaginatedResponse<Mold>> {
-  const start = (pageNum - 1) * pageSize
-  const result: PaginatedResponse<Mold> = {
-    data: MOLD_FIXTURE.slice(start, start + pageSize),
-    page: {
-      total: MOLD_FIXTURE.length,
-      pageNum,
-      pageSize,
-      pages: Math.ceil(MOLD_FIXTURE.length / pageSize),
-    },
-  }
-  return new Promise((resolve) => setTimeout(() => resolve(result), MOCK_DELAY_MS))
+export interface MoldListParams {
+  pageNum: number
+  pageSize: number
+  keyword?: string
+  stage?: string
 }
 
 /**
- * Lấy danh sách khuôn (phân trang).
- * VITE_USE_MOCK=true → trả fixture; ngược lại gọi backend GET /admin/molds.
+ * Danh sách khuôn (phân trang + tìm/lọc).
+ * VITE_USE_MOCK=true → fixture; ngược lại gọi backend GET /molds.
  */
-export async function fetchMoldList(params: PaginationParams): Promise<PaginatedResponse<Mold>> {
+export async function fetchMoldList(params: MoldListParams): Promise<PaginatedResponse<MoldListItem>> {
   if (USE_MOCK) return mockMoldList(params)
-  const { data } = await httpClient.get<PaginatedResponse<Mold>>('/admin/molds', { params })
+  const { data } = await httpClient.get<PaginatedResponse<MoldListItem>>('/molds', { params })
   return data
 }
