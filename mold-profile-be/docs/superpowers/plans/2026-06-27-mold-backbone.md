@@ -8,7 +8,7 @@
 
 **Tech Stack:** Java 21 · Spring Boot 3.3.5 · MyBatis 3.0.3 (mybatis-generator + mybatis-migrations) · PostgreSQL 16 (test H2 `MODE=PostgreSQL`) · PageHelper 2.1.0 · Spring Security 6 + JWT · Vue 3 + TS + Vite · TanStack Query · VeeValidate 4 + Zod 4 · Nuxt UI.
 
-> **Trạng thái thực thi (cập nhật 2026-06-28):** #26 (nền tảng) ✅ merged · #27 (xem khuôn: list+detail) đang ở PR · #28 (CRUD ghi) · #29 (sản phẩm+overview) · #30 (CAD upload) ⬜.
+> **Trạng thái thực thi (cập nhật 2026-06-28):** #26 (nền tảng) ✅ · #27 (xem khuôn) ✅ · #28 (thêm/sửa/xóa) đang ở PR · #29 (sản phẩm+overview) · #30 (CAD upload) ⬜.
 
 ## Tổ chức theo EPIC & Issue (roadmap)
 

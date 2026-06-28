@@ -2,6 +2,9 @@ endpoint:
   mold:
     list:   /molds
     detail: /molds/{id}
+    create: /molds
+    update: /molds/{id}
+    delete: /molds/{id}
   admin:
     route_permission:
       list:     /admin/route-permissions

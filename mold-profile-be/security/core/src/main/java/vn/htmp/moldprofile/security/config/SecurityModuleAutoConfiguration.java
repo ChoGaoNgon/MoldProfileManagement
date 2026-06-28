@@ -49,7 +49,7 @@ public class SecurityModuleAutoConfiguration {
             // Portal SSO bootstrap: public so an unauthenticated request can exchange the portal
             // cookie for a local JWT. Replaces the removed password-login endpoint (/auth/login).
             "/auth/session", "/swagger-ui/**", "/swagger-ui.html",
-            "/api-docs/**", "/v3/api-docs/**", "/actuator/health"
+            "/api-docs/**", "/api-docs.yaml", "/v3/api-docs/**", "/actuator/health"
     };
 
     @Bean

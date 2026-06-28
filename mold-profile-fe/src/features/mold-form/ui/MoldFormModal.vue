@@ -1,0 +1,215 @@
+<script setup lang="ts">
+import { reactive, watch } from 'vue'
+import ModalShell from '@/shared/components/ModalShell.vue'
+import { MOLD_OPTIONS } from '@/shared/constants/moldOptions'
+import type { MoldFormState } from '@/shared/validation/moldSchema'
+import type { MoldDetail } from '@/entities/mold'
+import { useMoldForm } from '../model/useMoldForm'
+
+const props = defineProps<{
+  open: boolean
+  mode: 'create' | 'edit'
+  moldId?: number
+  initial?: Partial<MoldFormState>
+}>()
+
+const emit = defineEmits<{ close: []; saved: [mold: MoldDetail] }>()
+
+const { values, errors, submit, isSaving, saveError } = useMoldForm({
+  mode: props.mode,
+  moldId: props.moldId,
+  initial: props.initial,
+  onSaved: (m) => emit('saved', m),
+})
+
+// Kích thước: nhập 3 ô R / C / D rồi tự ghép thành values.size = "R×C×D".
+const sizeParts = reactive({ r: '', c: '', d: '' })
+{
+  const p = (values.size ?? '').split(/[x×*]/i).map((s) => s.trim())
+  sizeParts.r = p[0] ?? ''
+  sizeParts.c = p[1] ?? ''
+  sizeParts.d = p[2] ?? ''
+}
+watch(sizeParts, () => {
+  values.size = [sizeParts.r, sizeParts.c, sizeParts.d]
+    .map((s) => String(s).trim())
+    .filter((s) => s !== '')
+    .join('×')
+})
+
+type FieldDef = {
+  key: keyof MoldFormState
+  label: string
+  required?: boolean
+  list?: keyof typeof MOLD_OPTIONS
+  number?: boolean
+  date?: boolean
+  textarea?: boolean
+  dim?: boolean
+}
+
+const SECTIONS: { title: string; fields: FieldDef[] }[] = [
+  {
+    title: 'Định danh khuôn (NMD)',
+    fields: [
+      { key: 'code', label: 'Mã khuôn', required: true },
+      { key: 'name', label: 'Tên khuôn', required: true },
+      { key: 'customer', label: 'Khách hàng', required: true, list: 'customer' },
+      { key: 'model', label: 'Model' },
+      { key: 'hiCode', label: 'Mã HI' },
+      { key: 'dieNo', label: 'Die no' },
+    ],
+  },
+  {
+    title: 'Thông số khuôn',
+    fields: [
+      { key: 'type', label: 'Loại khuôn', list: 'type' },
+      { key: 'cavity', label: 'Số cavity', number: true },
+      { key: 'gateType', label: 'Loại gate', list: 'gateType' },
+      { key: 'hotRunner', label: 'Hot runner', number: true },
+      { key: 'waterScrew', label: 'Ốc nước' },
+      { key: 'oilValve', label: 'Van dầu', number: true },
+      { key: 'weight', label: 'Trọng lượng (kg)', number: true },
+      { key: 'sprueDia', label: 'Đường kính bạc phun' },
+      { key: 'locatingRing', label: 'Vòng định vị (mm)', number: true },
+      { key: 'size', label: 'Kích thước (R×C×D)', dim: true },
+      { key: 'surface', label: 'Loại bề mặt', list: 'surface' },
+    ],
+  },
+  {
+    title: 'Cơ cấu & date code',
+    fields: [
+      { key: 'insertSets', label: 'Insert sets', number: true },
+      { key: 'lifters', label: 'Lifter', number: true },
+      { key: 'sliders', label: 'Slider', number: true },
+      { key: 'datePins', label: 'Chốt date', number: true },
+      { key: 'connectors', label: 'Connector', number: true },
+      { key: 'gasCoils', label: 'Cuộn cắt khí', number: true },
+      { key: 'dateYear', label: 'Date year', number: true },
+      { key: 'dateMonth', label: 'Date month', number: true },
+      { key: 'dateDay', label: 'Date day', number: true },
+    ],
+  },
+  {
+    title: 'Vật liệu & nhựa',
+    fields: [
+      { key: 'moldTemp', label: 'Nhiệt độ khuôn' },
+      { key: 'plasticColor', label: 'Màu nhựa' },
+      { key: 'plasticProp', label: 'Tính chất nhựa', list: 'plasticProp' },
+      { key: 'coreMaterial', label: 'Vật liệu lõi khuôn', list: 'coreMaterial' },
+    ],
+  },
+  {
+    title: 'Tiếp nhận & vị trí',
+    fields: [
+      { key: 'receiveDate', label: 'Ngày nhận', date: true },
+      { key: 'hskClass', label: 'Phân loại HSK', list: 'hskClass' },
+      { key: 'hskPos', label: 'Vị trí HSK' },
+      { key: 'moldPos', label: 'Vị trí khuôn', list: 'moldPos' },
+      { key: 'condition', label: 'Tình trạng' },
+      { key: 'status', label: 'Trạng thái' },
+    ],
+  },
+  {
+    title: 'Bảo trì & bảo hành',
+    fields: [
+      { key: 'warrantyShots', label: 'Shot bảo hành', number: true },
+      { key: 'maintShotThreshold', label: 'Ngưỡng shot bảo trì', number: true, required: true },
+      { key: 'maxMaintDays', label: 'TG bảo trì tối đa (ngày)', number: true, required: true },
+    ],
+  },
+  {
+    title: 'Ghi chú',
+    fields: [
+      { key: 'specialNote', label: 'Điểm chú ý đặc biệt', textarea: true },
+      { key: 'maintNote', label: 'Điểm chú ý bảo trì', textarea: true },
+      { key: 'note', label: 'Ghi chú', textarea: true },
+    ],
+  },
+]
+</script>
+
+<template>
+  <ModalShell
+    :open="open"
+    :title="mode === 'create' ? 'Thêm khuôn' : 'Sửa khuôn'"
+    :width="820"
+    @close="emit('close')"
+  >
+    <form class="flex flex-col gap-5" @submit.prevent="submit">
+      <section v-for="sec in SECTIONS" :key="sec.title">
+        <h3 class="mb-2 text-sm font-bold text-ink">{{ sec.title }}</h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            v-for="f in sec.fields"
+            :key="f.key"
+            class="flex flex-col gap-1"
+            :class="{ 'sm:col-span-2 lg:col-span-3': f.textarea }"
+          >
+            <label class="text-xs font-semibold text-ink-soft">
+              {{ f.label }}<span v-if="f.required" class="text-error"> *</span>
+            </label>
+
+            <div v-if="f.dim" class="flex items-center gap-1">
+              <input
+                v-model="sizeParts.r"
+                type="number"
+                placeholder="R"
+                class="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <span class="flex-none text-muted">×</span>
+              <input
+                v-model="sizeParts.c"
+                type="number"
+                placeholder="C"
+                class="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <span class="flex-none text-muted">×</span>
+              <input
+                v-model="sizeParts.d"
+                type="number"
+                placeholder="D"
+                class="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+            <textarea
+              v-else-if="f.textarea"
+              v-model="values[f.key]"
+              rows="2"
+              class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <input
+              v-else
+              v-model="values[f.key]"
+              :type="f.number ? 'number' : f.date ? 'date' : 'text'"
+              :list="f.list ? `opt-${f.list}` : undefined"
+              class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+            />
+
+            <span v-if="errors[f.key]" class="text-xs text-error">{{ errors[f.key] }}</span>
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <!-- datalist gợi ý (tạm hardcode; P1a thay Master Data) -->
+    <datalist v-for="(opts, key) in MOLD_OPTIONS" :id="`opt-${key}`" :key="key">
+      <option v-for="o in opts" :key="o" :value="o" />
+    </datalist>
+
+    <UAlert
+      v-if="saveError"
+      class="mt-3"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      title="Lưu khuôn thất bại"
+      :description="String(saveError?.message ?? '')"
+    />
+
+    <template #footer>
+      <UButton color="neutral" variant="ghost" @click="emit('close')">Hủy</UButton>
+      <UButton :loading="isSaving" @click="submit">Lưu</UButton>
+    </template>
+  </ModalShell>
+</template>

@@ -5,16 +5,23 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.htmp.moldprofile.api.controller.AbstractBaseController;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
+import vn.htmp.moldprofile.dto.mold.request.MoldCreateRequest;
 import vn.htmp.moldprofile.dto.mold.request.MoldListRequest;
+import vn.htmp.moldprofile.dto.mold.request.MoldUpdateRequest;
 import vn.htmp.moldprofile.dto.mold.response.MoldListResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
@@ -43,5 +50,33 @@ public class MoldController extends AbstractBaseController {
     @GetMapping(value = "${endpoint.mold.detail}")
     public ResponseEntity<MoldResponse> detail(@PathVariable("id") Long id) {
         return ResponseEntity.ok(MoldResponse.of(moldService.getMold(id)));
+    }
+
+    @Operation(summary = "Tạo khuôn (stage=develop)")
+    @PreAuthorize("hasAuthority('mold.create')")
+    @PostMapping(value = "${endpoint.mold.create}")
+    public ResponseEntity<MoldResponse> create(@Valid @RequestBody MoldCreateRequest request, BindingResult bindingResult)
+            throws BindException, InvocationTargetException, IllegalAccessException, InstantiationException {
+        Mold created = (Mold) bindingResultWithValidate(bindingResult, request, moldService::createMold);
+        return ResponseEntity.status(HttpStatus.CREATED).body(MoldResponse.of(created));
+    }
+
+    @Operation(summary = "Sửa khuôn")
+    @PreAuthorize("hasAuthority('mold.edit')")
+    @PutMapping(value = "${endpoint.mold.update}")
+    public ResponseEntity<MoldResponse> update(@PathVariable("id") Long id,
+            @Valid @RequestBody MoldUpdateRequest request, BindingResult bindingResult)
+            throws BindException, InvocationTargetException, IllegalAccessException, InstantiationException {
+        request.setMoldId(id);
+        Mold updated = (Mold) bindingResultWithValidate(bindingResult, request, moldService::updateMold);
+        return ResponseEntity.ok(MoldResponse.of(updated));
+    }
+
+    @Operation(summary = "Xóa mềm khuôn")
+    @PreAuthorize("hasAuthority('mold.delete')")
+    @DeleteMapping(value = "${endpoint.mold.delete}")
+    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
+        moldService.deleteMold(id);
+        return ResponseEntity.noContent().build();
     }
 }

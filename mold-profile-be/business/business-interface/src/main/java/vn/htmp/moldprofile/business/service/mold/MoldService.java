@@ -1,7 +1,9 @@
 package vn.htmp.moldprofile.business.service.mold;
 
 import com.github.pagehelper.Page;
+import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
+import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 public interface MoldService {
@@ -10,4 +12,13 @@ public interface MoldService {
 
     /** Chi tiết khuôn active; ném 404 nếu không tồn tại / đã xóa mềm. */
     Mold getMold(Long moldId);
+
+    /** Tạo khuôn (stage=develop); ném 409 nếu trùng code. */
+    Mold createMold(MoldCreateDxo dxo);
+
+    /** Sửa khuôn; 404 nếu không có; 409 nếu đổi sang code đã tồn tại. */
+    Mold updateMold(MoldUpdateDxo dxo);
+
+    /** Xóa mềm; 404 nếu không có. */
+    void deleteMold(Long moldId);
 }

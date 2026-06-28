@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+const emit = defineEmits<{ toggle: [] }>()
+
 const route = useRoute()
 const title = computed<string>(() => route.meta.title ?? 'HTMP')
 
@@ -26,6 +28,13 @@ const dept = ref<string>('all')
   <header
     class="sticky top-0 z-10 flex h-16 flex-none items-center gap-4 border-b border-line bg-white px-7"
   >
+    <UButton
+      icon="i-lucide-panel-left"
+      color="neutral"
+      variant="ghost"
+      aria-label="Đóng/mở menu"
+      @click="emit('toggle')"
+    />
     <h1 class="text-[17px] font-bold leading-tight text-ink">{{ title }}</h1>
     <div class="flex-1" />
     <div class="flex items-center gap-2 text-xs text-ink-soft">
