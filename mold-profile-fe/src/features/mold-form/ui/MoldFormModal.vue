@@ -21,32 +21,94 @@ const { values, errors, submit, isSaving, saveError } = useMoldForm({
   onSaved: (m) => emit('saved', m),
 })
 
-type FieldDef = { key: keyof MoldFormState; label: string; required?: boolean; list?: keyof typeof MOLD_OPTIONS; number?: boolean }
+type FieldDef = {
+  key: keyof MoldFormState
+  label: string
+  required?: boolean
+  list?: keyof typeof MOLD_OPTIONS
+  number?: boolean
+  date?: boolean
+  textarea?: boolean
+}
 
-const FIELDS: FieldDef[] = [
-  { key: 'code', label: 'Mã khuôn', required: true },
-  { key: 'name', label: 'Tên khuôn', required: true },
-  { key: 'customer', label: 'Khách hàng', required: true, list: 'customer' },
-  { key: 'model', label: 'Model' },
-  { key: 'dieNo', label: 'Die no' },
-  { key: 'type', label: 'Loại khuôn', list: 'type' },
-  { key: 'cavity', label: 'Số cavity', number: true },
-  { key: 'gateType', label: 'Loại gate', list: 'gateType' },
-  { key: 'surface', label: 'Loại bề mặt', list: 'surface' },
-  { key: 'size', label: 'Kích thước (R×C×D)' },
-  { key: 'weight', label: 'Trọng lượng (kg)', number: true },
-  { key: 'moldTemp', label: 'Nhiệt độ khuôn' },
-  { key: 'plasticColor', label: 'Màu nhựa' },
-  { key: 'plasticProp', label: 'Tính chất nhựa', list: 'plasticProp' },
-  { key: 'coreMaterial', label: 'Vật liệu lõi', list: 'coreMaterial' },
-  { key: 'hskClass', label: 'Phân loại HSK', list: 'hskClass' },
-  { key: 'moldPos', label: 'Vị trí khuôn', list: 'moldPos' },
-  { key: 'hskPos', label: 'Vị trí HSK' },
-]
-
-const MAINT_FIELDS: FieldDef[] = [
-  { key: 'maintShotThreshold', label: 'Ngưỡng shot bảo trì', number: true, required: true },
-  { key: 'maxMaintDays', label: 'TG bảo trì tối đa (ngày)', number: true, required: true },
+const SECTIONS: { title: string; fields: FieldDef[] }[] = [
+  {
+    title: 'Định danh khuôn (NMD)',
+    fields: [
+      { key: 'code', label: 'Mã khuôn', required: true },
+      { key: 'name', label: 'Tên khuôn', required: true },
+      { key: 'customer', label: 'Khách hàng', required: true, list: 'customer' },
+      { key: 'model', label: 'Model' },
+      { key: 'hiCode', label: 'Mã HI' },
+      { key: 'dieNo', label: 'Die no' },
+    ],
+  },
+  {
+    title: 'Thông số khuôn',
+    fields: [
+      { key: 'type', label: 'Loại khuôn', list: 'type' },
+      { key: 'cavity', label: 'Số cavity', number: true },
+      { key: 'gateType', label: 'Loại gate', list: 'gateType' },
+      { key: 'hotRunner', label: 'Hot runner', number: true },
+      { key: 'waterScrew', label: 'Ốc nước' },
+      { key: 'oilValve', label: 'Van dầu', number: true },
+      { key: 'weight', label: 'Trọng lượng (kg)', number: true },
+      { key: 'sprueDia', label: 'Đường kính bạc phun' },
+      { key: 'locatingRing', label: 'Vòng định vị (mm)', number: true },
+      { key: 'size', label: 'Kích thước (R×C×D)' },
+      { key: 'surface', label: 'Loại bề mặt', list: 'surface' },
+    ],
+  },
+  {
+    title: 'Cơ cấu & date code',
+    fields: [
+      { key: 'insertSets', label: 'Insert sets', number: true },
+      { key: 'lifters', label: 'Lifter', number: true },
+      { key: 'sliders', label: 'Slider', number: true },
+      { key: 'datePins', label: 'Chốt date', number: true },
+      { key: 'connectors', label: 'Connector', number: true },
+      { key: 'gasCoils', label: 'Cuộn cắt khí', number: true },
+      { key: 'dateYear', label: 'Date year', number: true },
+      { key: 'dateMonth', label: 'Date month', number: true },
+      { key: 'dateDay', label: 'Date day', number: true },
+    ],
+  },
+  {
+    title: 'Vật liệu & nhựa',
+    fields: [
+      { key: 'moldTemp', label: 'Nhiệt độ khuôn' },
+      { key: 'plasticColor', label: 'Màu nhựa' },
+      { key: 'plasticProp', label: 'Tính chất nhựa', list: 'plasticProp' },
+      { key: 'coreMaterial', label: 'Vật liệu lõi khuôn', list: 'coreMaterial' },
+    ],
+  },
+  {
+    title: 'Tiếp nhận & vị trí',
+    fields: [
+      { key: 'receiveDate', label: 'Ngày nhận', date: true },
+      { key: 'hskClass', label: 'Phân loại HSK', list: 'hskClass' },
+      { key: 'hskPos', label: 'Vị trí HSK' },
+      { key: 'moldPos', label: 'Vị trí khuôn', list: 'moldPos' },
+      { key: 'condition', label: 'Tình trạng' },
+      { key: 'status', label: 'Trạng thái' },
+    ],
+  },
+  {
+    title: 'Bảo trì & bảo hành',
+    fields: [
+      { key: 'warrantyShots', label: 'Shot bảo hành', number: true },
+      { key: 'maintShotThreshold', label: 'Ngưỡng shot bảo trì', number: true, required: true },
+      { key: 'maxMaintDays', label: 'TG bảo trì tối đa (ngày)', number: true, required: true },
+    ],
+  },
+  {
+    title: 'Ghi chú',
+    fields: [
+      { key: 'specialNote', label: 'Điểm chú ý đặc biệt', textarea: true },
+      { key: 'maintNote', label: 'Điểm chú ý bảo trì', textarea: true },
+      { key: 'note', label: 'Ghi chú', textarea: true },
+    ],
+  },
 ]
 </script>
 
@@ -54,44 +116,44 @@ const MAINT_FIELDS: FieldDef[] = [
   <ModalShell
     :open="open"
     :title="mode === 'create' ? 'Thêm khuôn' : 'Sửa khuôn'"
-    :width="760"
+    :width="820"
     @close="emit('close')"
   >
-    <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" @submit.prevent="submit">
-      <div v-for="f in FIELDS" :key="f.key" class="flex flex-col gap-1">
-        <label class="text-xs font-semibold text-ink-soft">
-          {{ f.label }}<span v-if="f.required" class="text-error"> *</span>
-        </label>
-        <input
-          v-model="values[f.key]"
-          :type="f.number ? 'number' : 'text'"
-          :list="f.list ? `opt-${f.list}` : undefined"
-          class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
-        />
-        <span v-if="errors[f.key]" class="text-xs text-error">{{ errors[f.key] }}</span>
-      </div>
+    <form class="flex flex-col gap-5" @submit.prevent="submit">
+      <section v-for="sec in SECTIONS" :key="sec.title">
+        <h3 class="mb-2 text-sm font-bold text-ink">{{ sec.title }}</h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            v-for="f in sec.fields"
+            :key="f.key"
+            class="flex flex-col gap-1"
+            :class="{ 'sm:col-span-2 lg:col-span-3': f.textarea }"
+          >
+            <label class="text-xs font-semibold text-ink-soft">
+              {{ f.label }}<span v-if="f.required" class="text-error"> *</span>
+            </label>
 
-      <div class="flex flex-col gap-1 sm:col-span-2">
-        <label class="text-xs font-semibold text-ink-soft">Điểm chú ý đặc biệt</label>
-        <textarea
-          v-model="values.specialNote"
-          rows="2"
-          class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
-        />
-      </div>
+            <textarea
+              v-if="f.textarea"
+              v-model="values[f.key]"
+              rows="2"
+              class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <input
+              v-else
+              v-model="values[f.key]"
+              :type="f.number ? 'number' : f.date ? 'date' : 'text'"
+              :list="f.list ? `opt-${f.list}` : undefined"
+              class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+            />
 
-      <div v-for="f in MAINT_FIELDS" :key="f.key" class="flex flex-col gap-1">
-        <label class="text-xs font-semibold text-ink-soft">{{ f.label }} <span class="text-error">*</span></label>
-        <input
-          v-model="values[f.key]"
-          type="number"
-          class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
-        />
-        <span v-if="errors[f.key]" class="text-xs text-error">{{ errors[f.key] }}</span>
-      </div>
+            <span v-if="errors[f.key]" class="text-xs text-error">{{ errors[f.key] }}</span>
+          </div>
+        </div>
+      </section>
     </form>
 
-    <!-- datalist nguồn cho các field gợi ý (tạm hardcode; P1a thay Master Data) -->
+    <!-- datalist gợi ý (tạm hardcode; P1a thay Master Data) -->
     <datalist v-for="(opts, key) in MOLD_OPTIONS" :id="`opt-${key}`" :key="key">
       <option v-for="o in opts" :key="o" :value="o" />
     </datalist>
