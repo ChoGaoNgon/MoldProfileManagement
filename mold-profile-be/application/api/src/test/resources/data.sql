@@ -32,10 +32,21 @@ VALUES (4, 'mold.view',   'Xem khuôn',  'system', 'system'),
        (6, 'mold.edit',   'Sửa khuôn',  'system', 'system'),
        (7, 'mold.delete', 'Xóa khuôn',  'system', 'system');
 
--- ADMIN (role 1): full mold.*; USER (role 2): chỉ mold.view
+-- Role/user mold RIÊNG cho test mold — KHÔNG cấp mold.* cho ADMIN/USER để giữ nguyên
+-- assertion tập quyền của các test bảo mật foundation (Effective*PermissionsIntegrationTest).
+INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
+VALUES (3, 'MOLD_ADMIN', 'Mold admin', 'system', 'system'),
+       (4, 'MOLD_VIEWER', 'Mold viewer', 'system', 'system');
+
 INSERT INTO role_permissions (role_id, permission_id) VALUES
-    (1, 4), (1, 5), (1, 6), (1, 7),
-    (2, 4);
+    (3, 4), (3, 5), (3, 6), (3, 7),   -- MOLD_ADMIN: full mold.*
+    (4, 4);                            -- MOLD_VIEWER: chỉ mold.view
+
+INSERT INTO users (emp_code, portal_uid, full_name, email, active, created_by, updated_by)
+VALUES ('HPM01', 101, 'Mold Admin',  'moldadmin@htmp.vn',  1, 'system', 'system'),
+       ('HPM02', 102, 'Mold Viewer', 'moldviewer@htmp.vn', 1, 'system', 'system');
+
+INSERT INTO user_roles (emp_code, role_id) VALUES ('HPM01', 3), ('HPM02', 4);
 
 -- route_permissions cho /molds GET (servletPath-relative, không /api/v1). POST/PUT/DELETE seed ở #28.
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES

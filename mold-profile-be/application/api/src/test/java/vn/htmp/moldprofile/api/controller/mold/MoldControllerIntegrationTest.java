@@ -21,11 +21,11 @@ class MoldControllerIntegrationTest {
     @Autowired private JwtTokenService tokenService;
 
     private String admin() {
-        return tokenService.issue("HP0001", "Admin Test", false);
+        return tokenService.issue("HPM01", "Mold Admin", false);
     }
 
     private String viewer() {
-        return tokenService.issue("HP0002", "Normal Test", false);
+        return tokenService.issue("HPM02", "Mold Viewer", false);
     }
 
     @Test
