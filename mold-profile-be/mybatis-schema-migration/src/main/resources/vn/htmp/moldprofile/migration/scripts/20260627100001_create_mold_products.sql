@@ -11,9 +11,11 @@ CREATE TABLE IF NOT EXISTS mold_products (
 CREATE UNIQUE INDEX IF NOT EXISTS mold_products_uk ON mold_products (mold_id, code) WHERE del_flag = 0;
 
 -- path_pattern theo servletPath (không có prefix /api/v1), khớp DynamicAuthorizationFilter.
+-- Gồm cả endpoint Tổng quan (overview = mold + products) được giới thiệu cùng slice này.
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
 SELECT m, p, perm.permission_id, 'system', 'system'
 FROM (VALUES
+    ('GET',    '/molds/{id}/overview',        'mold.view'),
     ('GET',    '/molds/{id}/products',        'mold.view'),
     ('POST',   '/molds/{id}/products',        'mold.edit'),
     ('DELETE', '/molds/{id}/products/{code}', 'mold.edit')
@@ -26,5 +28,6 @@ WHERE NOT EXISTS (
 
 -- //@UNDO
 
-DELETE FROM route_permissions WHERE path_pattern LIKE '/molds/{id}/products%';
+DELETE FROM route_permissions WHERE path_pattern LIKE '/molds/{id}/products%'
+   OR path_pattern = '/molds/{id}/overview';
 DROP TABLE mold_products;
