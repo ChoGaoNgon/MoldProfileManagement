@@ -48,12 +48,17 @@ VALUES ('HPM01', 101, 'Mold Admin',  'moldadmin@htmp.vn',  1, 'system', 'system'
 
 INSERT INTO user_roles (emp_code, role_id) VALUES ('HPM01', 3), ('HPM02', 4);
 
--- route_permissions cho /molds GET (servletPath-relative, không /api/v1). POST/PUT/DELETE seed ở #28.
+-- route_permissions cho /molds (servletPath-relative, không /api/v1).
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
-    ('GET', '/molds',      4, 'system', 'system'),
-    ('GET', '/molds/{id}', 4, 'system', 'system');
+    ('GET',    '/molds',      4, 'system', 'system'),
+    ('GET',    '/molds/{id}', 4, 'system', 'system'),
+    ('POST',   '/molds',      5, 'system', 'system'),
+    ('PUT',    '/molds/{id}', 6, 'system', 'system'),
+    ('DELETE', '/molds/{id}', 7, 'system', 'system');
 
 INSERT INTO molds (mold_id, code, name, customer, model, stage, total_shots,
                    shots_after_maint, maint_shot_threshold, max_maint_days, created_by, updated_by)
 VALUES (1, 'K_TEST-001', 'Khuôn test 1', 'Denso',   'V353', 'production',  50000, 50000, 100000, 240, 'system', 'system'),
        (2, 'K_TEST-002', 'Khuôn test 2', 'Stanley', 'A12',  'develop',         0,     0, 100000, 240, 'system', 'system');
+-- Seed dùng mold_id tường minh (1,2) nên identity chưa nhảy qua -> RESTART để insert mới không đụng PK.
+ALTER TABLE molds ALTER COLUMN mold_id RESTART WITH 100;
