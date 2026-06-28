@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: pms-postgres
+    restart: unless-stopped
+    # Tránh lỗi shared memory khi query/parallel lớn (mặc định 64MB hơi nhỏ).
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Data bind ra host để bền qua redeploy; override qua PG_DATA_HOST_PATH.
+      # KHÔNG mount ./init (staging dùng mybatis-schema-migration/migrate.sh để quản schema).
+      - ${PG_DATA_HOST_PATH:-/opt/data/mold-profile/database/data/postgres}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - pms-net
+
+# Tạo network để app compose (docker/api/docker-compose.staging.yaml) join như external.
+# Start postgres compose TRƯỚC api compose.
+networks:
+  pms-net:
+    name: pms-net

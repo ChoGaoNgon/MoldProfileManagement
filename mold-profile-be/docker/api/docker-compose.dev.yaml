@@ -18,8 +18,14 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 123456
       JWT_SECRET: ${JWT_SECRET:-dev-secret-please-change-0123456789-abcdefghij}
+      FILES_PATH: /app/files
+    volumes:
+      - app-files:/app/files
     networks:
       - pms-net
+
+volumes:
+  app-files:
 
 networks:
   pms-net:

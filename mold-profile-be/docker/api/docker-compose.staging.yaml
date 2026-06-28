@@ -13,6 +13,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: staging
       LOG_PATH: ${LOG_PATH:-/var/log/app}
+      FILES_PATH: ${FILES_PATH:-/app/files}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=75}
       POSTGRES_HOST: ${POSTGRES_HOST:?POSTGRES_HOST is required}
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
@@ -20,10 +21,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      GOOGLE_OAUTH_ENABLED: ${GOOGLE_OAUTH_ENABLED:-true}
-      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:?GOOGLE_OAUTH_CLIENT_ID is required}
-      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:?GOOGLE_OAUTH_CLIENT_SECRET is required}
-      GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:?GOOGLE_OAUTH_REDIRECT_URI is required}
+    volumes:
+      # Bind file lưu trữ + log ra host để bền dữ liệu qua các lần redeploy.
+      - ${FILES_HOST_PATH:-/opt/data/mold-profile/backend/files}:/app/files
+      - ${LOGS_HOST_PATH:-/opt/data/mold-profile/backend/logs}:/var/log/app
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:9000/api/v1/actuator/health || exit 1"]
       interval: 30s
@@ -33,8 +34,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${CPU_LIMIT:-1}"
-          memory: "${MEM_LIMIT:-512m}"
+          # CPU thả tự do: dùng toàn bộ core host (Java 21 container-aware tự scale GC/JIT/thread pool).
+          # RAM trần mềm chống 1 app nuốt host; override qua MEM_LIMIT trong .env khi biết spec server.
+          # Heap ~= 75% * MEM_LIMIT (JAVA_TOOL_OPTIONS MaxRAMPercentage=75).
+          memory: "${MEM_LIMIT:-2g}"
     logging:
       driver: json-file
       options:
