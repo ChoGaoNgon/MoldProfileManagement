@@ -1,6 +1,7 @@
 import { ref, onUnmounted } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { uploadCad, cadStatus, reprocessCad } from '../api/cadFileApi'
+import { getApiErrorMessage } from '@/shared/api/apiError'
 import { createLogger } from '@/shared/utils/logger'
 
 const log = createLogger('mold-cad')
@@ -74,7 +75,8 @@ export function useCadUpload(moldId: number) {
       poll(f.fileId)
     } catch (err) {
       phase.value = 'failed'
-      uploadError.value = (err as Error)?.message ?? 'Upload thất bại'
+      // Ưu tiên message rõ ràng từ BE (vd "Định dạng CAD không hỗ trợ: .url. Cho phép: [...]").
+      uploadError.value = getApiErrorMessage(err, 'Tải file thất bại')
       log.warn('uploadFailed', { moldId, err })
     }
   }
@@ -91,6 +93,7 @@ export function useCadUpload(moldId: number) {
       poll(fileId)
     } catch (err) {
       phase.value = 'failed'
+      uploadError.value = getApiErrorMessage(err, 'Xử lý lại thất bại')
       log.warn('retryFailed', { fileId, moldId, err })
     }
   }

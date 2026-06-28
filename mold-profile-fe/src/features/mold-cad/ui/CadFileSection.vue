@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { createLogger } from '@/shared/utils/logger'
+import { getApiErrorMessage } from '@/shared/api/apiError'
 import { useAuthSession } from '@/features/auth/composables/useAuthSession'
 import ModalShell from '@/shared/components/ModalShell.vue'
 import {
@@ -89,7 +90,7 @@ async function confirmDelete(): Promise<void> {
     pendingDeleteId.value = null
     pendingDeleteName.value = ''
   } catch (err) {
-    deleteError.value = (err as Error)?.message ?? 'Xóa file thất bại'
+    deleteError.value = getApiErrorMessage(err, 'Xóa file thất bại')
     log.warn('deleteCad:failed', { fileId: pendingDeleteId.value, err })
   } finally {
     isDeleting.value = false
@@ -155,7 +156,7 @@ function formatSize(bytes: number): string {
     <input
       ref="fileInput"
       type="file"
-      accept=".elt,.dwg,.gltf,.glb,.ifc,.stp"
+      accept=".elt,.dwg,.gltf,.glb,.ifc,.stp,.pdf"
       class="hidden"
       aria-hidden="true"
       @change="onFileChange"
