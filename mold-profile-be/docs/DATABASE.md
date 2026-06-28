@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn). Còn lại (mold_products, files/mold_cad_files, thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn). Còn lại (files/mold_cad_files, thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -76,6 +76,7 @@ erDiagram
 | `user_permissions` | Override quyền theo từng user (GRANT/DENY) | `user_permission_id` |
 | `route_permissions` | Map `method + path` → quyền yêu cầu (authz động) | `route_id` |
 | `molds` | **Khuôn** — thực thể nghiệp vụ xương sống (thông tin NMD + bảo trì) | `mold_id` |
+| `mold_products` | **Mã sản phẩm** gắn với khuôn (1 khuôn ↔ N mã SP) | `id` |
 | `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn (write-only ở giai đoạn này) | `id` |
 
 > Ngoài ra có bảng `changelog` do **mybatis-migrations** tự tạo để theo dõi migration đã chạy — là metadata công cụ, không thuộc schema ứng dụng.
@@ -171,6 +172,18 @@ Thực thể xương sống. PK nghiệp vụ `mold_id` (BIGINT identity); `code
 
 **Index:** `UNIQUE (code)`; `INDEX (stage) WHERE del_flag=0`; `INDEX (customer) WHERE del_flag=0`. (`stage` ∈ develop/handover/production/maintenance/storage — enum `EMoldStage`.)
 
+### `mold_products` — mã sản phẩm của khuôn
+Một khuôn có thể tạo ra nhiều mã sản phẩm. Quản lý qua API: `GET/POST /molds/{id}/products`, `DELETE /molds/{id}/products/{code}` (quyền `mold.view`/`mold.edit`); endpoint gộp `GET /molds/{id}/overview` trả khuôn + danh sách mã SP.
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `mold_id` | BIGINT | NOT NULL, FK → `molds(mold_id)` | Khuôn sở hữu mã SP |
+| `code` | VARCHAR(100) | NOT NULL | Mã sản phẩm |
+| audit + `del_flag` | | | như quy ước chung |
+
+**Index:** `UNIQUE (mold_id, code) WHERE del_flag = 0` (mỗi khuôn không trùng mã SP active). *(Test H2 dùng unique thường — không partial.)* Thêm mã trùng active → 409; thao tác trên khuôn không tồn tại → 404.
+
 ### `activity_log` — nhật ký hoạt động
 Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`), `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
 
@@ -239,12 +252,13 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260618000001_add_route_permissions.sql` | `route_permissions` + quyền `RBAC_MANAGE` |
 | `20260626000000_sso_identity_refactor.sql` | **Refactor SSO**: `users` PK→`emp_code` (+`portal_uid`/`full_name`/`email`/`active`, bỏ password/google_sub), re-key `user_roles`/`user_permissions` theo emp_code, audit cột → VARCHAR, thêm `permissions.category` + seed 24 quyền |
 | `20260627100000_create_molds.sql` | Bảng **`molds`** (domain khuôn) + index `stage`/`customer` + seed `route_permissions` `/molds*` → `mold.*` (servletPath-relative) |
+| `20260627100001_create_mold_products.sql` | Bảng **`mold_products`** + unique `(mold_id, code)` active + seed routes `/molds/{id}/products*` & `/molds/{id}/overview` → `mold.view/edit` |
 | `20260628000000_fix_route_permissions_prefix.sql` | Strip prefix `/api/v1` khỏi `route_permissions.path_pattern` (seed cũ sai → không khớp servletPath filter) |
 | `20260628120000_create_activity_log.sql` | Bảng **`activity_log`** (nhật ký hoạt động) + index `created_at`/`mold_id`/`entity_type` |
 
 ## Ghi chú / việc còn lại
 
-- **Domain khuôn đã khởi động** với bảng `molds` (P1b) + `activity_log` (nhật ký hoạt động, hiện chỉ ghi sự kiện CRUD khuôn). Các bảng còn lại — `mold_products`, `files`/`mold_cad_files` (P1b kế), rồi maintenance/handover/incident/shot/document — thêm sau theo `CONTEXT.md` + `ROADMAP`. Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType`; màn hình đọc nhật ký (`activity.view`) làm ở P6.
+- **Domain khuôn đã khởi động** với bảng `molds` + `mold_products` (mã SP) + `activity_log` (nhật ký hoạt động, hiện chỉ ghi sự kiện CRUD khuôn). Các bảng còn lại — `files`/`mold_cad_files` (P1b kế, #30 CAD upload), rồi maintenance/handover/incident/shot/document — thêm sau theo `CONTEXT.md` + `ROADMAP`. Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType`; màn hình đọc nhật ký (`activity.view`) làm ở P6.
 - **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1` → **đã sửa bằng migration `20260628000000`** (strip prefix); migration `molds` đúng từ đầu (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó. Khi bật (`app.codien.enabled=true`) sẽ có **2 DataSource** → DataSource Postgres nghiệp vụ khai **`@Primary`** + `sqlSessionFactory` chính `@Primary` (`MyBatisConfig`); codien dùng `codienSqlSessionFactory` scan riêng `persistence.dao.codien` (`CodienDataSourceConfig`). Thiếu `@Primary` → lỗi "expected single matching bean ... found 2 SqlSessionFactory".
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.
