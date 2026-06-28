@@ -14,6 +14,14 @@ const queryClient = new QueryClient({
       log.error(`query failed ${JSON.stringify(query.queryKey)}`, error)
     },
   }),
+  defaultOptions: {
+    queries: {
+      // Data "tươi" trong 30s → bỏ qua refetch tự động (focus/remount) trong khoảng này,
+      // giảm gọi API thừa. Mutation vẫn invalidateQueries nên thay đổi của user hiện tức thì.
+      // Giữ refetchOnWindowFocus mặc định (true): sau 30s, quay lại tab sẽ tự làm tươi.
+      staleTime: 30_000,
+    },
+  },
 })
 
 /**
