@@ -183,7 +183,7 @@ Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: ser
 | `mold_id` | BIGINT | null | Khuôn liên quan (để lọc nhanh nhật ký theo khuôn) |
 | `code` | VARCHAR(100) | null | Mã nghiệp vụ (vd `code` của khuôn) tại thời điểm log |
 | `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC") |
-| `detail` | TEXT | null | JSON: CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{old,new}}`; DELETE → null |
+| `detail` | TEXT | null | JSON: CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{from,to}}`; DELETE → null |
 | audit + `del_flag` | | | `created_by` = empCode người thao tác (AuditInterceptor), `created_at` = thời điểm |
 
 **Index:** `INDEX (created_at)` (timeline); `INDEX (mold_id) WHERE del_flag=0`; `INDEX (entity_type)`.
