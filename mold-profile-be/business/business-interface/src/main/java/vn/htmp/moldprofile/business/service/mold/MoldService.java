@@ -4,6 +4,7 @@ import com.github.pagehelper.Page;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
+import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 public interface MoldService {
@@ -21,4 +22,10 @@ public interface MoldService {
 
     /** Xóa mềm; 404 nếu không có. */
     void deleteMold(Long moldId);
+
+    /**
+     * Tổng quan khuôn: toàn bộ field mold + danh sách mã sản phẩm active.
+     * Ném 404 nếu khuôn không tồn tại / đã xóa mềm.
+     */
+    MoldOverviewResponse getOverview(Long moldId);
 }

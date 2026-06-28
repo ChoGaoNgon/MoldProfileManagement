@@ -11,12 +11,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.htmp.moldprofile.business.event.MoldActivityEvent;
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
+import vn.htmp.moldprofile.business.service.mold.MoldProductService;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
 import vn.htmp.moldprofile.business.util.JsonUtil;
 import vn.htmp.moldprofile.business.util.MoldDiff;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
+import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.framework.enums.EActivityAction;
@@ -24,6 +26,8 @@ import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
+
+import java.util.List;
 
 @Slf4j
 @Service
@@ -34,6 +38,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
     private final CustomMoldMapper customMoldMapper;
     private final ApplicationEventPublisher events;
     private final ObjectMapper objectMapper;
+    private final MoldProductService moldProductService;
 
     @Override
     public Page<Mold> listMolds(MoldListDxo dxo) {
@@ -102,6 +107,13 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         if (moldMapper.countByExample(c) > 0) {
             throw new ServiceException(HttpStatus.CONFLICT, "Mold code already exists: " + code, "ECONFLICT");
         }
+    }
+
+    @Override
+    public MoldOverviewResponse getOverview(Long moldId) {
+        Mold mold = findActiveOrThrow(moldId);
+        List<String> products = moldProductService.listCodes(moldId);
+        return MoldOverviewResponse.of(mold, products);
     }
 
     /** Lấy khuôn active theo id; 404 nếu không tồn tại / đã xóa mềm. */

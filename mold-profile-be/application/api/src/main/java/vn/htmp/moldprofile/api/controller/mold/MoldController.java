@@ -23,6 +23,7 @@ import vn.htmp.moldprofile.dto.mold.request.MoldCreateRequest;
 import vn.htmp.moldprofile.dto.mold.request.MoldListRequest;
 import vn.htmp.moldprofile.dto.mold.request.MoldUpdateRequest;
 import vn.htmp.moldprofile.dto.mold.response.MoldListResponse;
+import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
@@ -78,5 +79,12 @@ public class MoldController extends AbstractBaseController {
     public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
         moldService.deleteMold(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Tổng quan khuôn: toàn bộ field + danh sách sản phẩm")
+    @PreAuthorize("hasAuthority('mold.view')")
+    @GetMapping(value = "${endpoint.mold.overview}")
+    public ResponseEntity<MoldOverviewResponse> overview(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(moldService.getOverview(id));
     }
 }
