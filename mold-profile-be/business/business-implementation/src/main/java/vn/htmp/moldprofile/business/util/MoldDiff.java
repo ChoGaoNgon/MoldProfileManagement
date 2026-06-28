@@ -2,6 +2,10 @@ package vn.htmp.moldprofile.business.util;
 
 import vn.htmp.moldprofile.entity.generator.Mold;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -63,7 +67,7 @@ public final class MoldDiff {
         Map<String, Object> out = new LinkedHashMap<>();
         for (var e : TRACKED.entrySet()) {
             Object v = e.getValue().apply(m);
-            if (v != null) out.put(e.getKey(), v);
+            if (v != null) out.put(e.getKey(), normalize(v));
         }
         return out;
     }
@@ -71,8 +75,10 @@ public final class MoldDiff {
     public static Map<String, Map<String, Object>> changes(Mold before, Mold after) {
         Map<String, Map<String, Object>> out = new LinkedHashMap<>();
         for (var e : TRACKED.entrySet()) {
-            Object a = e.getValue().apply(before);
-            Object b = e.getValue().apply(after);
+            Object a = normalize(e.getValue().apply(before));
+            Object b = normalize(e.getValue().apply(after));
+            // So sánh trên giá trị đã chuẩn hóa: field DATE (vd receiveDate) so theo ngày-thuần,
+            // tránh chênh giờ/timezone báo "thay đổi" giả.
             if (!Objects.equals(a, b)) {
                 Map<String, Object> fromTo = new LinkedHashMap<>();
                 fromTo.put("from", a);
@@ -81,5 +87,18 @@ public final class MoldDiff {
             }
         }
         return out;
+    }
+
+    /**
+     * Chuẩn hóa giá trị trước khi lưu/so sánh trong nhật ký.
+     * Cột DATE (vd receiveDate) lưu kiểu {@link Date} → đổi sang chuỗi ngày-thuần {@code yyyy-MM-dd}
+     * theo timezone JVM, để JSON nhật ký chỉ chứa ngày (không kèm giờ/phút/giây) và hiển thị đúng vậy.
+     */
+    private static Object normalize(Object v) {
+        if (v instanceof Date d) {
+            LocalDate ld = Instant.ofEpochMilli(d.getTime()).atZone(ZoneId.systemDefault()).toLocalDate();
+            return ld.toString(); // ISO-8601: yyyy-MM-dd
+        }
+        return v;
     }
 }
