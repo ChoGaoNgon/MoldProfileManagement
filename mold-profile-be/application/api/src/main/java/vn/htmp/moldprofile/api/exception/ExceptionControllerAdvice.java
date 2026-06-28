@@ -1,6 +1,7 @@
 package vn.htmp.moldprofile.api.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import vn.htmp.moldprofile.framework.exception.DefaultRestExceptionControllerAdvice;
 import vn.htmp.moldprofile.framework.exception.handler.IExceptionHandler;
 import vn.htmp.moldprofile.framework.exception.model.ErrorCode;
@@ -15,9 +16,11 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.List;
 
+@Slf4j
 @ControllerAdvice
 public class ExceptionControllerAdvice extends DefaultRestExceptionControllerAdvice {
 
@@ -31,6 +34,20 @@ public class ExceptionControllerAdvice extends DefaultRestExceptionControllerAdv
                 methodArgumentNotValidExceptionIExceptionHandler,
                 unknownExceptionHandler,
                 noDataFoundExceptionIExceptionHandler);
+    }
+
+    /**
+     * Multipart upload vượt giới hạn {@code spring.servlet.multipart.max-file-size} /
+     * {@code max-request-size} → Spring ném {@link MaxUploadSizeExceededException} trước khi
+     * vào controller. Map sang 413 để FE nhận được lỗi có cấu trúc thay vì 500.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException ex,
+                                                              HttpServletRequest req) {
+        log.warn("MaxUploadSizeExceeded uri={} msg={}", req.getRequestURI(), ex.getMessage());
+        ErrorResponse body = ErrorResponse.of(HttpStatus.PAYLOAD_TOO_LARGE, "File vượt giới hạn kích thước cho phép",
+                List.of(ErrorCode.EFBIG.getErrorCode()));
+        return new ResponseEntity<>(body, HttpStatus.PAYLOAD_TOO_LARGE);
     }
 
     /**

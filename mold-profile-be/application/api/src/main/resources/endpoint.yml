@@ -11,6 +11,14 @@ endpoint:
       list:   /molds/{id}/products
       add:    /molds/{id}/products
       delete: /molds/{id}/products/{code}
+    cad:
+      upload: /molds/{id}/cad-files
+      list:   /molds/{id}/cad-files
+  cad_file:
+    status:    /cad-files/{fileId}
+    download:  /cad-files/{fileId}/download
+    reprocess: /cad-files/{fileId}/reprocess
+    delete:    /cad-files/{fileId}
   admin:
     route_permission:
       list:     /admin/route-permissions

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomCadFileMapper">
+
+    <!-- Tái dùng resultMap của generated FileEntityMapper; tránh khai báo trùng. -->
+    <select id="findByMold"
+            resultMap="vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper.BaseResultMap">
+        SELECT f.*
+        FROM files f
+                 JOIN mold_cad_files mcf ON mcf.file_id = f.id
+        WHERE mcf.mold_id = #{moldId}
+          AND mcf.del_flag = 0
+          AND f.del_flag = 0
+        ORDER BY f.created_at DESC
+    </select>
+
+</mapper>
