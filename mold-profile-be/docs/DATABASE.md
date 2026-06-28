@@ -220,11 +220,12 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260618000001_add_route_permissions.sql` | `route_permissions` + quyền `RBAC_MANAGE` |
 | `20260626000000_sso_identity_refactor.sql` | **Refactor SSO**: `users` PK→`emp_code` (+`portal_uid`/`full_name`/`email`/`active`, bỏ password/google_sub), re-key `user_roles`/`user_permissions` theo emp_code, audit cột → VARCHAR, thêm `permissions.category` + seed 24 quyền |
 | `20260627100000_create_molds.sql` | Bảng **`molds`** (domain khuôn) + index `stage`/`customer` + seed `route_permissions` `/molds*` → `mold.*` (servletPath-relative) |
+| `20260628000000_fix_route_permissions_prefix.sql` | Strip prefix `/api/v1` khỏi `route_permissions.path_pattern` (seed cũ sai → không khớp servletPath filter) |
 
 ## Ghi chú / việc còn lại
 
 - **Domain khuôn đã khởi động** với bảng `molds` (P1b). Các bảng còn lại — `mold_products`, `files`/`mold_cad_files` (P1b kế), rồi maintenance/handover/incident/shot/document — thêm sau theo `CONTEXT.md` + `ROADMAP`.
-- **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1/...` (không khớp filter) → cần rà/sửa; migration `molds` đã đúng (`/molds*`).
+- **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1` → **đã sửa bằng migration `20260628000000`** (strip prefix); migration `molds` đúng từ đầu (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó.
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.
 - **Lệch code↔DB đã biết:** cột `permissions.category` có trong DB nhưng **chưa được map** vào entity `Permission` + `PermissionMapper` (generated). Hệ quả: API hiện tại không đọc/ghi/sắp xếp theo `category`. Khi làm UI phân quyền §3.7, cần thêm field `category` (String) vào `Permission.java` (+ `Column` enum) và `PermissionMapper.xml` BaseResultMap — hoặc regenerate entity qua `mybatis-generator`.

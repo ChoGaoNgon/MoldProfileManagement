@@ -125,18 +125,17 @@ docker compose up --build -d
 docker compose down -v
 ```
 
-Seed mặc định: `admin` / `admin123` (role ADMIN: `USER_READ`+`USER_WRITE`), `normal` / `user123` (role USER: `USER_READ`).
+> **Auth:** password login (`/auth/login`) đã được **gỡ** — đăng nhập qua **SSO bootstrap** `GET /auth/session` (đọc cookie portal). Seed dev tạo users + roles (ADMIN/USER) + quyền, **không có mật khẩu**.
 
 ## Authentication & RBAC
 
-- **Login** lấy access token (JWT HS256, TTL 30m):
+- **SSO bootstrap** (thay password login đã gỡ): `GET /auth/session` đọc cookie portal (whitelist, không cần Bearer) → qua codien gate + provision user → trả JWT HS256 (TTL 30m) + user + quyền hiệu lực:
   ```bash
-  curl -X POST http://localhost:9000/api/v1/auth/login \
-    -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin123"}'
-  # → {"accessToken":"...","tokenType":"Bearer","expiresIn":1800}
+  curl http://localhost:9000/api/v1/auth/session -b 'access_token=<portal-cookie>'
+  # → { "token":"<jwt>", "user":{...}, "permissions":[...] }   # ["*"] nếu SUPERADMIN
   ```
 - Gọi API bảo vệ: thêm header `Authorization: Bearer <token>`. Không có token → 401; thiếu quyền → 403 (theo error envelope).
-- Phân quyền method-level: `@PreAuthorize("hasAuthority('USER_WRITE')")` trên controller.
+- Phân quyền: method-level `@PreAuthorize("hasAuthority('mold.view')")` + authz động qua `route_permissions` (`DynamicAuthorizationFilter` match theo **servletPath**, KHÔNG `/api/v1`).
 - **Tự gia hạn**: khi token còn ≤ 3 phút, response trả token mới qua header `X-New-Access-Token` — client thay token đang lưu, phiên "trượt" liên tục mà không cần refresh-token riêng.
 - Dùng cho app khác: khai dependency `vn.htmp.moldprofile:security-core`, set `app.security.jwt.secret`, cung cấp 1 bean `SecurityUserService`.
 - **Sign in with Google** (module `security-google`) — ⚠️ **HIỆN ĐÃ GỠ khỏi `application/api`**: endpoint `/auth/google/callback` không còn. Module `security-google` vẫn còn để bật lại (xem [CLAUDE.md](CLAUDE.md) mục Security). Khi bật, luồng là: FE lấy `code` từ Google → `POST /auth/google/callback {code, redirectUri}` → BE verify `id_token`, auto-link/auto-signup, cấp JWT; env `GOOGLE_OAUTH_*` + cung cấp bean `GoogleUserSyncService`.
