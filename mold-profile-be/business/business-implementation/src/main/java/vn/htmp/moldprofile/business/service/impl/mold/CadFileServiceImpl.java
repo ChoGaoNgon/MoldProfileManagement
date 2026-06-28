@@ -9,6 +9,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.mold.CadFileService;
@@ -107,10 +109,28 @@ public class CadFileServiceImpl extends AbstractBaseService implements CadFileSe
 
         log.info("CadUploaded moldId={} fileId={} ext={} size={}", moldId, f.getId(), extLower, written);
 
-        // Kích hoạt pha 2 qua proxy bean — @Async chạy trên cadUploadExecutor thread pool.
-        processor.process(f.getId());
+        // Kích hoạt pha 2 SAU KHI transaction pha 1 commit. Nếu gọi ngay trong transaction,
+        // thread @Async (transaction khác) đọc row chưa commit → null → file kẹt STORED.
+        triggerProcessingAfterCommit(f.getId());
 
         return CadFileView.of(f);
+    }
+
+    /**
+     * Gọi processor pha 2 sau khi transaction hiện tại commit (đảm bảo row files đã hiện hữu cho
+     * thread async). Ngoài transaction (vd reprocess) thì gọi trực tiếp.
+     */
+    private void triggerProcessingAfterCommit(Long fileId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    processor.process(fileId);
+                }
+            });
+        } else {
+            processor.process(fileId);
+        }
     }
 
     @Override
