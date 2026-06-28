@@ -62,8 +62,13 @@ public class DocumentController extends AbstractBaseController {
             @RequestParam(value = "category", required = false) String category,
             @RequestParam("file") MultipartFile file) {
         if (name == null || name.isBlank()) {
-            throw new ServiceException(org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "Tên tài liệu bắt buộc");
+            throw new ServiceException(HttpStatus.BAD_REQUEST, "Tên tài liệu bắt buộc");
+        }
+        if (name.trim().length() > 255) {
+            throw new ServiceException(HttpStatus.BAD_REQUEST, "Tên tài liệu tối đa 255 ký tự");
+        }
+        if (category != null && category.length() > 100) {
+            throw new ServiceException(HttpStatus.BAD_REQUEST, "Category tối đa 100 ký tự");
         }
         CreateDocumentDxo dxo = new CreateDocumentDxo();
         dxo.setName(name.trim());

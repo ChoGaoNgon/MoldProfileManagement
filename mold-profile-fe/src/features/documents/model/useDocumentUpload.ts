@@ -52,6 +52,9 @@ export function useDocumentUpload() {
         if (current.status === 'READY' || current.status === 'FAILED') {
           clearTimer()
           phase.value = current.status === 'READY' ? 'ready' : 'failed'
+          if (current.status === 'FAILED') {
+            uploadError.value = 'Xử lý file thất bại. Dùng nút Thử lại.'
+          }
           qc.invalidateQueries({ queryKey: ['documents'] })
           qc.invalidateQueries({ queryKey: ['document', docId] })
           log.info('pollDone', { docId, status: current.status })

@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS document_versions (
     del_flag    SMALLINT NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS document_versions_doc_idx ON document_versions (document_id) WHERE del_flag = 0;
+CREATE UNIQUE INDEX IF NOT EXISTS document_versions_uk ON document_versions (document_id, version_no) WHERE del_flag = 0;
 
 -- Quyền mới: document.delete (tách khỏi document.create)
 INSERT INTO permissions (permission_code, permission_name, category, created_by, updated_by)
@@ -53,7 +54,7 @@ WHERE NOT EXISTS (SELECT 1 FROM route_permissions rp WHERE rp.http_method = rout
 -- //@UNDO
 
 DELETE FROM route_permissions WHERE path_pattern LIKE '/documents%';
-DELETE FROM role_permissions WHERE permission_id = (SELECT permission_id FROM permissions WHERE permission_code = 'document.delete');
+DELETE FROM role_permissions WHERE role_id = (SELECT role_id FROM roles WHERE role_code='ADMIN') AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN ('document.view','document.upload','document.create','document.delete'));
 DELETE FROM permissions WHERE permission_code = 'document.delete';
 DROP TABLE document_versions;
 DROP TABLE documents;

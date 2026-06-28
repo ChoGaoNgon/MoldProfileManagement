@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.io.PathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,7 @@ import vn.htmp.moldprofile.framework.constants.DocFile;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.enums.EFileStatus;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
+import vn.htmp.moldprofile.entity.projection.DocumentListRow;
 import vn.htmp.moldprofile.framework.storage.FileStorageService;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomDocumentMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.DocumentMapper;
@@ -63,8 +65,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
 
     @Override
     public List<DocumentView> list() {
+        // versionCount đã gộp vào query — không cần gọi thêm per-item (bỏ N+1).
         return customDocumentMapper.findListWithCurrentVersion().stream()
-                .map(r -> DocumentView.of(r, customDocumentMapper.countVersions(r.getDocumentId())))
+                .map(r -> DocumentView.of(r, r.getVersionCount()))
                 .collect(Collectors.toList());
     }
 
@@ -93,12 +96,13 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         // Pha 2 kích hoạt sau khi pha 1 commit để thread async đọc được row đã persist.
         triggerProcessingAfterCommit(fileId);
 
-        // Trả DocumentView từ list để versionCount/currentVersion đúng ngay.
-        return list().stream()
-                .filter(d -> d.getDocumentId().equals(doc.getId()))
-                .findFirst()
-                .orElseThrow(() -> new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Tạo tài liệu thành công nhưng không truy xuất được view: id=" + doc.getId()));
+        // Truy xuất view đơn lẻ — tránh chạy lại toàn bộ list() rồi filter.
+        DocumentListRow row = customDocumentMapper.findOneWithCurrentVersion(doc.getId());
+        if (row == null) {
+            throw new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Tạo tài liệu thành công nhưng không truy xuất được view: id=" + doc.getId());
+        }
+        return DocumentView.of(row, row.getVersionCount());
     }
 
     @Override
@@ -107,7 +111,14 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         findActiveOrThrow(dxo.getDocumentId());
         int next = nextVersionNo(dxo.getDocumentId());
         Long fileId = storeFile(dxo.getDocumentId(), dxo.getFile());
-        DocumentVersion v = createVersion(dxo.getDocumentId(), fileId, next, dxo.getNote());
+        DocumentVersion v;
+        try {
+            v = createVersion(dxo.getDocumentId(), fileId, next, dxo.getNote());
+        } catch (DuplicateKeyException e) {
+            // Hai request đồng thời cùng tính được nextVersionNo → unique index ngăn trùng.
+            throw new ServiceException(HttpStatus.CONFLICT,
+                    "Phiên bản đang được tạo đồng thời, vui lòng thử lại", "ECONFLICT");
+        }
 
         log.info("DocumentVersionAdded docId={} versionNo={}", dxo.getDocumentId(), next);
         triggerProcessingAfterCommit(fileId);

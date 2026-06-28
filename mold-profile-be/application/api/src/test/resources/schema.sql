@@ -205,3 +205,4 @@ CREATE TABLE document_versions (
     del_flag SMALLINT NOT NULL DEFAULT 0
 );
 CREATE INDEX document_versions_doc_idx ON document_versions (document_id);
+CREATE UNIQUE INDEX document_versions_uk ON document_versions (document_id, version_no);

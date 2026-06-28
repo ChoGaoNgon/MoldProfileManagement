@@ -14,11 +14,13 @@ public interface CustomDocumentMapper {
     /**
      * Mỗi tài liệu active + version hiện hành (version_no lớn nhất active) + file của version đó.
      * Tài liệu chưa có version active thì currentVersionId = null (LEFT JOIN).
+     * versionCount được gộp vào query — không cần gọi thêm countVersions per-item.
      */
     List<DocumentListRow> findListWithCurrentVersion();
 
     /**
-     * Số version active của 1 tài liệu — dùng cho field versionCount trong DocumentView.
+     * 1 tài liệu active theo id + version hiện hành + versionCount — dùng sau create()
+     * để tránh chạy lại toàn bộ list() rồi filter.
      */
-    int countVersions(@Param("documentId") Long documentId);
+    DocumentListRow findOneWithCurrentVersion(@Param("documentId") Long documentId);
 }

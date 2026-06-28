@@ -26,4 +26,6 @@ public class DocumentListRow {
     private String status;
     private Date currentCreatedAt;
     private String currentCreatedBy;
+    /** Tổng số version active — đã đếm sẵn trong query, tránh N+1. */
+    private Integer versionCount;
 }
