@@ -200,6 +200,7 @@ Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: ser
 | audit + `del_flag` | | | `created_by` = empCode người thao tác (AuditInterceptor), `created_at` = thời điểm |
 
 **Index:** `INDEX (created_at)` (timeline); `INDEX (mold_id) WHERE del_flag=0`; `INDEX (entity_type)`.
+**Đọc:** `GET /molds/{id}/activities` (quyền `mold.view`) trả timeline hoạt động của 1 khuôn (tăng dần created_at) — FE hiển thị trên màn chi tiết khuôn. Màn nhật ký toàn hệ thống (`activity.view`) để P6.
 **Phạm vi ghi hiện tại:** CRUD khuôn (`MOLD`) + thêm/xóa mã sản phẩm (`MOLD_PRODUCT`). `detail` (diff) chỉ áp cho `MOLD` qua `MoldDiff.TRACKED` (loại trường vòng đời/đếm shot: stage, total_shots, last*Date…); thao tác SP nắm đủ thông tin qua `action` + `code` + `summary` nên `detail` = null.
 
 ---
