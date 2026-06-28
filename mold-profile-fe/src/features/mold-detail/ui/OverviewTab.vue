@@ -91,8 +91,21 @@ const GROUPS: { title: string; fields: Field[] }[] = [
   },
 ]
 
-function fmt(value: MoldDetail[keyof MoldDetail]): string {
+/** Field kiểu ngày/giờ — hiển thị gọn yyyy-MM-dd HH:mm theo giờ địa phương. */
+const DATE_KEYS = new Set<keyof MoldDetail>([
+  'receiveDate', 'lastProdDate', 'lastMaintDate', 'createdAt', 'updatedAt',
+])
+
+function fmtDateTime(value: unknown): string {
+  const d = new Date(String(value))
+  if (Number.isNaN(d.getTime())) return String(value)
+  const p = (n: number): string => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+function display(key: keyof MoldDetail, value: MoldDetail[keyof MoldDetail]): string {
   if (value === null || value === undefined || value === '') return '—'
+  if (DATE_KEYS.has(key)) return fmtDateTime(value)
   if (typeof value === 'number') return value.toLocaleString('vi-VN')
   return String(value)
 }
@@ -105,7 +118,7 @@ function fmt(value: MoldDetail[keyof MoldDetail]): string {
       <dl class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
         <div v-for="f in group.fields" :key="f[0]" class="flex justify-between gap-3 border-b border-line py-1">
           <dt class="text-sm text-muted">{{ f[1] }}</dt>
-          <dd class="text-sm font-medium text-ink">{{ fmt(props.mold[f[0]]) }}</dd>
+          <dd class="text-sm font-medium text-ink">{{ display(f[0], props.mold[f[0]]) }}</dd>
         </div>
       </dl>
     </section>
