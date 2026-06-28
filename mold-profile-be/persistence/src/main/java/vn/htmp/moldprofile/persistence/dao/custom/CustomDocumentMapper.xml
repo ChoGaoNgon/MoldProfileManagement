@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomDocumentMapper">
+
+    <resultMap id="DocumentListRowMap"
+               type="vn.htmp.moldprofile.entity.projection.DocumentListRow">
+        <result column="documentId"       property="documentId"/>
+        <result column="name"             property="name"/>
+        <result column="category"         property="category"/>
+        <result column="currentVersionId" property="currentVersionId"/>
+        <result column="currentVersionNo" property="currentVersionNo"/>
+        <result column="originalName"     property="originalName"/>
+        <result column="ext"              property="ext"/>
+        <result column="sizeBytes"        property="sizeBytes"/>
+        <result column="status"           property="status"/>
+        <result column="currentCreatedAt" property="currentCreatedAt"/>
+        <result column="currentCreatedBy" property="currentCreatedBy"/>
+    </resultMap>
+
+    <!--
+        Mỗi tài liệu active + version hiện hành (version_no max trong active versions).
+        Dùng sub-select chọn id của version mới nhất để tránh GROUP BY phức tạp.
+        ORDER BY: category nulls last, rồi name để nhóm đẹp ở FE.
+    -->
+    <select id="findListWithCurrentVersion" resultMap="DocumentListRowMap">
+        SELECT d.id              AS documentId,
+               d.name            AS name,
+               d.category        AS category,
+               v.id              AS currentVersionId,
+               v.version_no      AS currentVersionNo,
+               f.original_name   AS originalName,
+               f.ext             AS ext,
+               f.size_bytes      AS sizeBytes,
+               f.status          AS status,
+               v.created_at      AS currentCreatedAt,
+               v.created_by      AS currentCreatedBy
+        FROM documents d
+                 LEFT JOIN document_versions v ON v.id = (
+            SELECT v2.id
+            FROM document_versions v2
+            WHERE v2.document_id = d.id
+              AND v2.del_flag = 0
+            ORDER BY v2.version_no DESC
+            LIMIT 1
+        )
+                 LEFT JOIN files f ON f.id = v.file_id
+        WHERE d.del_flag = 0
+        ORDER BY d.category NULLS LAST, d.name
+    </select>
+
+    <select id="countVersions" resultType="int">
+        SELECT COUNT(*)
+        FROM document_versions
+        WHERE document_id = #{documentId}
+          AND del_flag = 0
+    </select>
+
+</mapper>

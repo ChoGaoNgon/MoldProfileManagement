@@ -19,6 +19,16 @@ endpoint:
     download:  /cad-files/{fileId}/download
     reprocess: /cad-files/{fileId}/reprocess
     delete:    /cad-files/{fileId}
+  document:
+    list:              /documents
+    create:            /documents
+    detail:            /documents/{id}
+    update:            /documents/{id}
+    delete:            /documents/{id}
+    version_add:       /documents/{id}/versions
+    version_download:  /documents/{id}/versions/{vId}/download
+    version_reprocess: /documents/{id}/versions/{vId}/reprocess
+    version_delete:    /documents/{id}/versions/{vId}
   admin:
     route_permission:
       list:     /admin/route-permissions

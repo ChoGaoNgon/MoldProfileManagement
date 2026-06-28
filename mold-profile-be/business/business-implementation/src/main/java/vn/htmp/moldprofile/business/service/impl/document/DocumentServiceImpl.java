@@ -1,0 +1,316 @@
+package vn.htmp.moldprofile.business.service.impl.document;
+
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.io.PathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vn.htmp.moldprofile.business.service.AbstractBaseService;
+import vn.htmp.moldprofile.business.service.document.DocumentService;
+import vn.htmp.moldprofile.business.service.impl.file.FileChecksumProcessor;
+import vn.htmp.moldprofile.dto.document.dxo.AddVersionDxo;
+import vn.htmp.moldprofile.dto.document.dxo.CreateDocumentDxo;
+import vn.htmp.moldprofile.dto.document.dxo.UpdateDocumentDxo;
+import vn.htmp.moldprofile.dto.document.response.DocumentDetailResponse;
+import vn.htmp.moldprofile.dto.document.response.DocumentView;
+import vn.htmp.moldprofile.dto.document.response.VersionView;
+import vn.htmp.moldprofile.entity.generator.Document;
+import vn.htmp.moldprofile.entity.generator.DocumentCriteria;
+import vn.htmp.moldprofile.entity.generator.DocumentVersion;
+import vn.htmp.moldprofile.entity.generator.DocumentVersionCriteria;
+import vn.htmp.moldprofile.entity.generator.FileEntity;
+import vn.htmp.moldprofile.framework.constants.DocFile;
+import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
+import vn.htmp.moldprofile.framework.enums.EFileStatus;
+import vn.htmp.moldprofile.framework.exception.type.ServiceException;
+import vn.htmp.moldprofile.framework.storage.FileStorageService;
+import vn.htmp.moldprofile.persistence.dao.custom.CustomDocumentMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.DocumentMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.DocumentVersionMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Triển khai Thư viện tài liệu chung — upload 2 pha + versioning.
+ * Pha 1 (@Transactional): validate + lưu file + tạo row files(STORED) + tạo document_versions.
+ * Pha 2 (FileChecksumProcessor @Async, sau commit): PROCESSING → SHA-256 → READY | FAILED.
+ */
+@Slf4j
+@Service
+@AllArgsConstructor
+public class DocumentServiceImpl extends AbstractBaseService implements DocumentService {
+
+    private final DocumentMapper documentMapper;
+    private final DocumentVersionMapper versionMapper;
+    private final CustomDocumentMapper customDocumentMapper;
+    private final FileEntityMapper fileMapper;
+    private final FileStorageService storage;
+    /**
+     * Bean tách biệt để @Async qua AOP proxy có hiệu lực.
+     * KHÔNG gọi this.process() — self-invocation bỏ qua proxy, phá 2-phase upload.
+     */
+    private final FileChecksumProcessor processor;
+
+    @Override
+    public List<DocumentView> list() {
+        return customDocumentMapper.findListWithCurrentVersion().stream()
+                .map(r -> DocumentView.of(r, customDocumentMapper.countVersions(r.getDocumentId())))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public DocumentDetailResponse get(Long id) {
+        Document doc = findActiveOrThrow(id);
+        List<VersionView> versions = activeVersionsDesc(id).stream()
+                .map(v -> VersionView.of(v, fileMapper.selectByPrimaryKey(v.getFileId())))
+                .collect(Collectors.toList());
+        return DocumentDetailResponse.of(doc, versions);
+    }
+
+    @Override
+    @Transactional
+    public DocumentView create(CreateDocumentDxo dxo) {
+        Document doc = new Document();
+        doc.setName(dxo.getName());
+        doc.setCategory(dxo.getCategory());
+        doc.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
+        documentMapper.insertSelective(doc);
+
+        Long fileId = storeFile(doc.getId(), dxo.getFile());
+        createVersion(doc.getId(), fileId, 1, null);
+
+        log.info("DocumentCreated id={} name={}", doc.getId(), doc.getName());
+        // Pha 2 kích hoạt sau khi pha 1 commit để thread async đọc được row đã persist.
+        triggerProcessingAfterCommit(fileId);
+
+        // Trả DocumentView từ list để versionCount/currentVersion đúng ngay.
+        return list().stream()
+                .filter(d -> d.getDocumentId().equals(doc.getId()))
+                .findFirst()
+                .orElseThrow(() -> new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Tạo tài liệu thành công nhưng không truy xuất được view: id=" + doc.getId()));
+    }
+
+    @Override
+    @Transactional
+    public VersionView addVersion(AddVersionDxo dxo) {
+        findActiveOrThrow(dxo.getDocumentId());
+        int next = nextVersionNo(dxo.getDocumentId());
+        Long fileId = storeFile(dxo.getDocumentId(), dxo.getFile());
+        DocumentVersion v = createVersion(dxo.getDocumentId(), fileId, next, dxo.getNote());
+
+        log.info("DocumentVersionAdded docId={} versionNo={}", dxo.getDocumentId(), next);
+        triggerProcessingAfterCommit(fileId);
+
+        return VersionView.of(v, fileMapper.selectByPrimaryKey(fileId));
+    }
+
+    @Override
+    @Transactional
+    public void updateMeta(UpdateDocumentDxo dxo) {
+        findActiveOrThrow(dxo.getDocumentId());
+        Document patch = new Document();
+        patch.setId(dxo.getDocumentId());
+        patch.setName(dxo.getName());
+        patch.setCategory(dxo.getCategory());
+        documentMapper.updateByPrimaryKeySelective(patch);
+        log.info("DocumentUpdated id={}", dxo.getDocumentId());
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        findActiveOrThrow(id);
+
+        // Soft-delete tài liệu.
+        Document dp = new Document();
+        dp.setId(id);
+        dp.setDelFlag(EDeleteFlag.DELETED.getCode());
+        documentMapper.updateByPrimaryKeySelective(dp);
+
+        // Soft-delete toàn bộ version active của tài liệu cùng lúc.
+        DocumentVersionCriteria vc = new DocumentVersionCriteria();
+        vc.createCriteria()
+                .andDocumentIdEqualTo(id)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        DocumentVersion vPatch = new DocumentVersion();
+        vPatch.setDelFlag(EDeleteFlag.DELETED.getCode());
+        versionMapper.updateByExampleSelective(vPatch, vc);
+
+        log.info("DocumentDeleted id={}", id);
+    }
+
+    @Override
+    public Resource download(Long documentId, Long versionId) {
+        DocumentVersion v = findVersionOrThrow(documentId, versionId);
+        FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
+        if (f == null) {
+            throw new ServiceException(HttpStatus.NOT_FOUND,
+                    "File của version không tồn tại: versionId=" + versionId);
+        }
+        return new PathResource(storage.resolve(f.getStoragePath()));
+    }
+
+    @Override
+    public String downloadName(Long documentId, Long versionId) {
+        // Trả originalName để Content-Disposition đúng (không phải tên UUID trên đĩa).
+        DocumentVersion v = findVersionOrThrow(documentId, versionId);
+        FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
+        if (f == null || f.getOriginalName() == null) {
+            return "document";
+        }
+        return f.getOriginalName();
+    }
+
+    @Override
+    public void reprocess(Long documentId, Long versionId) {
+        DocumentVersion v = findVersionOrThrow(documentId, versionId);
+        log.info("DocumentReprocess docId={} versionId={}", documentId, versionId);
+        // Không trong transaction → gọi trực tiếp (không cần afterCommit).
+        processor.process(v.getFileId());
+    }
+
+    @Override
+    @Transactional
+    public void deleteVersion(Long documentId, Long versionId) {
+        DocumentVersion v = findVersionOrThrow(documentId, versionId);
+        DocumentVersion vPatch = new DocumentVersion();
+        vPatch.setId(v.getId());
+        vPatch.setDelFlag(EDeleteFlag.DELETED.getCode());
+        versionMapper.updateByPrimaryKeySelective(vPatch);
+        log.info("DocumentVersionDeleted docId={} versionId={}", documentId, versionId);
+    }
+
+    // ---- helpers ----
+
+    /**
+     * Pha 1: validate ext/size → lưu file streaming → tạo row files(STORED).
+     * Đường dẫn lưu trữ: documents/{docId}/{uuid}.ext
+     *
+     * @return fileId của row files vừa tạo
+     */
+    private Long storeFile(Long docId, org.springframework.web.multipart.MultipartFile file) {
+        String original = StringUtils.defaultIfBlank(file.getOriginalFilename(), "unnamed");
+        int dot = original.lastIndexOf('.');
+        String extLower = (dot >= 0 && dot < original.length() - 1)
+                ? original.substring(dot + 1).toLowerCase()
+                : "";
+
+        if (!DocFile.ALLOWED_EXT.contains(extLower)) {
+            throw new ServiceException(HttpStatus.BAD_REQUEST,
+                    "Định dạng tài liệu không hỗ trợ: ." + extLower
+                    + ". Cho phép: " + DocFile.ALLOWED_EXT);
+        }
+        if (file.getSize() > DocFile.MAX_SIZE_BYTES) {
+            throw new ServiceException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "File vượt giới hạn 200MB (size=" + file.getSize() + ")");
+        }
+
+        String relativePath = "documents/" + docId + "/" + UUID.randomUUID() + "." + extLower;
+        long written;
+        try (InputStream in = file.getInputStream()) {
+            written = storage.store(relativePath, in);
+        } catch (IOException e) {
+            throw new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Lưu file thất bại: " + e.getMessage());
+        }
+
+        FileEntity f = new FileEntity();
+        f.setOriginalName(original);
+        f.setStoragePath(relativePath);
+        // ext lưu HOA theo spec — renderer key ở FE bám vào giá trị HOA.
+        f.setExt(extLower.toUpperCase());
+        f.setContentType(file.getContentType());
+        f.setSizeBytes(written);
+        f.setStatus(EFileStatus.STORED.getCode());
+        f.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
+        fileMapper.insertSelective(f);
+
+        return f.getId();
+    }
+
+    /** Tạo row document_versions. */
+    private DocumentVersion createVersion(Long docId, Long fileId, int versionNo, String note) {
+        DocumentVersion v = new DocumentVersion();
+        v.setDocumentId(docId);
+        v.setFileId(fileId);
+        v.setVersionNo(versionNo);
+        v.setNote(note);
+        v.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
+        versionMapper.insertSelective(v);
+        return v;
+    }
+
+    /** version_no tiếp theo = max version_no active + 1; mặc định 1 nếu chưa có version. */
+    private int nextVersionNo(Long docId) {
+        return activeVersionsDesc(docId).stream()
+                .findFirst()
+                .map(v -> v.getVersionNo() + 1)
+                .orElse(1);
+    }
+
+    /** Danh sách version active của tài liệu, sắp xếp version_no DESC. */
+    private List<DocumentVersion> activeVersionsDesc(Long docId) {
+        DocumentVersionCriteria c = new DocumentVersionCriteria();
+        c.createCriteria()
+                .andDocumentIdEqualTo(docId)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        c.setOrderByClause(DocumentVersion.Column.versionNo.desc());
+        return versionMapper.selectByExample(c);
+    }
+
+    /** Tìm tài liệu active; 404 nếu không tồn tại hoặc đã xóa mềm. */
+    private Document findActiveOrThrow(Long id) {
+        DocumentCriteria c = new DocumentCriteria();
+        c.createCriteria()
+                .andIdEqualTo(id)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        Document d = documentMapper.selectOneByExample(c);
+        if (d == null) {
+            throw new ServiceException(HttpStatus.NOT_FOUND, "Document not found: " + id);
+        }
+        return d;
+    }
+
+    /** Tìm version active thuộc tài liệu; 404 nếu không tồn tại hoặc đã xóa mềm. */
+    private DocumentVersion findVersionOrThrow(Long docId, Long versionId) {
+        DocumentVersionCriteria c = new DocumentVersionCriteria();
+        c.createCriteria()
+                .andIdEqualTo(versionId)
+                .andDocumentIdEqualTo(docId)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        DocumentVersion v = versionMapper.selectOneByExample(c);
+        if (v == null) {
+            throw new ServiceException(HttpStatus.NOT_FOUND,
+                    "Version not found: versionId=" + versionId + " docId=" + docId);
+        }
+        return v;
+    }
+
+    /**
+     * Kích hoạt pha 2 SAU KHI transaction pha 1 commit.
+     * Ngoài transaction (vd reprocess) thì gọi trực tiếp.
+     */
+    private void triggerProcessingAfterCommit(Long fileId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    processor.process(fileId);
+                }
+            });
+        } else {
+            processor.process(fileId);
+        }
+    }
+}
