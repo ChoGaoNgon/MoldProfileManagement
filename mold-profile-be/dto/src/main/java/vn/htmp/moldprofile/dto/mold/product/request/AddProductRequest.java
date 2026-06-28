@@ -18,6 +18,7 @@ public class AddProductRequest extends REQUEST {
     private String code;
 
     /** Set bởi controller từ path param {id} — không lấy từ request body. */
+    @Schema(hidden = true)
     private Long moldId;
 
     @Override

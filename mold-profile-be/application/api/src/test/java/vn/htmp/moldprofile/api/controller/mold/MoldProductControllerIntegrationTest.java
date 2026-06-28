@@ -98,6 +98,16 @@ class MoldProductControllerIntegrationTest {
     }
 
     @Test
+    void add_empty_code_returns_400() throws Exception {
+        String body = om.writeValueAsString(Map.of("code", ""));
+
+        mockMvc.perform(post("/molds/1/products").servletPath("/molds/1/products")
+                        .contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void add_to_nonexistent_mold_returns_404() throws Exception {
         String body = om.writeValueAsString(Map.of("code", "SP-003"));
 
@@ -129,6 +139,13 @@ class MoldProductControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", containsInAnyOrder("SP-001", "SP-002")))
                 .andExpect(jsonPath("$.data", hasSize(2)));
+    }
+
+    @Test
+    void delete_nonexistent_code_returns_404() throws Exception {
+        mockMvc.perform(delete("/molds/1/products/KHONG-TON-TAI").servletPath("/molds/1/products/KHONG-TON-TAI")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isNotFound());
     }
 
     // ---------- GET /molds/{id}/overview ----------

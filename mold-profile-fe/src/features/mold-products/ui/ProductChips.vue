@@ -11,17 +11,26 @@ const props = defineProps<{
   moldId: number
 }>()
 
-const { products, isLoading, isError, add, remove, isMutating, isAdding, addError } =
+const { products, isLoading, isError, add, remove, isMutating, isAdding, addError, removeError } =
   useMoldProducts(() => props.moldId)
 
 const { hasPermission } = useAuthSession()
 const canEdit = computed(() => hasPermission('mold.edit'))
 
 const inputCode = ref('')
+const codeValidationError = ref('')
+
+/** Giới hạn khớp @Size(max=100) ở BE — chặn trước để tránh gửi xuống rồi rớt. */
+const MAX_CODE_LENGTH = 100
 
 async function handleAdd(): Promise<void> {
   const code = inputCode.value.trim()
   if (!code) return
+  if (code.length > MAX_CODE_LENGTH) {
+    codeValidationError.value = `Mã sản phẩm không được vượt quá ${MAX_CODE_LENGTH} ký tự`
+    return
+  }
+  codeValidationError.value = ''
   try {
     await add(code)
     // Clear input chỉ sau khi thêm thành công — giữ lại nếu lỗi để user không mất nội dung đã nhập.
@@ -71,7 +80,7 @@ async function handleAdd(): Promise<void> {
       </UBadge>
     </div>
 
-    <!-- Mutation error (thêm thất bại) -->
+    <!-- Mutation error: thêm thất bại -->
     <UAlert
       v-if="addError"
       color="error"
@@ -81,22 +90,35 @@ async function handleAdd(): Promise<void> {
       :description="String((addError as Error)?.message ?? '')"
     />
 
+    <!-- Mutation error: xóa thất bại -->
+    <UAlert
+      v-if="removeError"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      title="Xóa sản phẩm thất bại"
+      :description="String((removeError as Error)?.message ?? '')"
+    />
+
     <!-- Input thêm SP (chỉ hiển thị khi có quyền mold.edit) -->
-    <form v-if="canEdit" class="flex gap-2" @submit.prevent="handleAdd">
-      <UInput
-        v-model="inputCode"
-        placeholder="Mã sản phẩm"
-        :disabled="isMutating"
-        aria-label="Nhập mã sản phẩm"
-        class="flex-1"
-      />
-      <UButton
-        type="submit"
-        :disabled="!inputCode.trim() || isMutating"
-        :loading="isAdding"
-      >
-        ＋ Thêm SP
-      </UButton>
+    <form v-if="canEdit" class="flex flex-col gap-1" @submit.prevent="handleAdd">
+      <div class="flex gap-2">
+        <UInput
+          v-model="inputCode"
+          placeholder="Mã sản phẩm"
+          :disabled="isMutating"
+          aria-label="Nhập mã sản phẩm"
+          class="flex-1"
+        />
+        <UButton
+          type="submit"
+          :disabled="!inputCode.trim() || isMutating"
+          :loading="isAdding"
+        >
+          ＋ Thêm SP
+        </UButton>
+      </div>
+      <p v-if="codeValidationError" class="text-xs text-error">{{ codeValidationError }}</p>
     </form>
   </div>
 </template>

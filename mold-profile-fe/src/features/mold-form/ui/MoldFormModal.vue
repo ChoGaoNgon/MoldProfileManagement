@@ -10,6 +10,7 @@ import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
 import { addProduct } from '@/features/mold-products/api/moldProductApi'
 
 const log = createLogger('mold-form')
+const toast = useToast()
 
 const props = defineProps<{
   open: boolean
@@ -23,10 +24,19 @@ const emit = defineEmits<{ close: []; saved: [mold: MoldDetail] }>()
 // === Local product codes (chỉ dùng khi mode=create, chưa có moldId) ===
 const localProductCodes = ref<string[]>([])
 const localInput = ref('')
+const localCodeError = ref('')
+
+/** Giới hạn khớp @Size(max=100) ở BE — chặn trước khi submit. */
+const MAX_CODE_LENGTH = 100
 
 function addLocal(): void {
   const code = localInput.value.trim()
   if (!code || localProductCodes.value.includes(code)) return
+  if (code.length > MAX_CODE_LENGTH) {
+    localCodeError.value = `Mã sản phẩm không được vượt quá ${MAX_CODE_LENGTH} ký tự`
+    return
+  }
+  localCodeError.value = ''
   localProductCodes.value.push(code)
   localInput.value = ''
 }
@@ -44,17 +54,26 @@ const { values, errors, submit, isSaving, saveError } = useMoldForm({
   initial: props.initial,
   onSaved: async (m) => {
     // Sau khi tạo khuôn mới, lặp thêm SP đã gom vào mảng local.
-    // Lỗi từng SP được log nhưng không chặn điều hướng (khuôn đã tạo thành công).
+    // Gom mã rớt và cảnh báo user — không chặn điều hướng (khuôn đã tạo thành công).
     if (props.mode === 'create' && localProductCodes.value.length > 0) {
       isPostSaving.value = true
+      const failed: string[] = []
       for (const code of localProductCodes.value) {
         try {
           await addProduct(m.moldId, code)
         } catch (err) {
           log.warn('addProductFailed', { moldId: m.moldId, code, err })
+          failed.push(code)
         }
       }
       isPostSaving.value = false
+      if (failed.length > 0) {
+        toast.add({
+          title: 'Một số mã sản phẩm chưa được thêm',
+          description: `Các mã rớt: ${failed.join(', ')}`,
+          color: 'warning',
+        })
+      }
     }
     emit('saved', m)
   },
@@ -258,17 +277,20 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
               </button>
             </UBadge>
           </div>
-          <div class="flex gap-2">
-            <UInput
-              v-model="localInput"
-              placeholder="Mã sản phẩm"
-              aria-label="Nhập mã sản phẩm"
-              class="flex-1"
-              @keydown.enter.prevent="addLocal"
-            />
-            <UButton type="button" :disabled="!localInput.trim()" @click="addLocal">
-              ＋ Thêm SP
-            </UButton>
+          <div class="flex flex-col gap-1">
+            <div class="flex gap-2">
+              <UInput
+                v-model="localInput"
+                placeholder="Mã sản phẩm"
+                aria-label="Nhập mã sản phẩm"
+                class="flex-1"
+                @keydown.enter.prevent="addLocal"
+              />
+              <UButton type="button" :disabled="!localInput.trim()" @click="addLocal">
+                ＋ Thêm SP
+              </UButton>
+            </div>
+            <p v-if="localCodeError" class="text-xs text-error">{{ localCodeError }}</p>
           </div>
         </div>
 

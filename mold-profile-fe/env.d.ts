@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference path="./auto-imports.d.ts" />
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE: string

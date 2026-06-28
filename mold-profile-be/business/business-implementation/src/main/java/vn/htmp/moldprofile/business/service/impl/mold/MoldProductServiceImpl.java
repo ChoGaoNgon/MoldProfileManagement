@@ -2,6 +2,7 @@ package vn.htmp.moldprofile.business.service.impl.mold;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,7 +61,13 @@ public class MoldProductServiceImpl extends AbstractBaseService implements MoldP
         mp.setMoldId(dxo.getMoldId());
         mp.setCode(dxo.getCode());
         mp.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
-        moldProductMapper.insertSelective(mp);
+        // Bắt race condition: 2 request đồng thời vượt qua check trên, cùng insert → DB ném UNIQUE violation.
+        try {
+            moldProductMapper.insertSelective(mp);
+        } catch (DuplicateKeyException ex) {
+            throw new ServiceException(HttpStatus.CONFLICT,
+                    "Product code already exists on this mold: " + dxo.getCode(), "ECONFLICT");
+        }
         log.info("MoldProductAdded moldId={} code={}", dxo.getMoldId(), dxo.getCode());
         return null;
     }

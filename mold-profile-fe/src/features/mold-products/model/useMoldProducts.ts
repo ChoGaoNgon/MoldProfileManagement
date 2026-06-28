@@ -38,6 +38,9 @@ export function useMoldProducts(moldId: MaybeRefOrGetter<number>) {
       log.info('removeProduct', { moldId: idRef.value, code })
       invalidate()
     },
+    onError: (err, code) => {
+      log.warn('removeProductFailed', { moldId: idRef.value, code, err })
+    },
   })
 
   return {
@@ -59,5 +62,7 @@ export function useMoldProducts(moldId: MaybeRefOrGetter<number>) {
     isAdding: addMutation.isPending,
     /** Lỗi từ mutation thêm SP (reset khi mutation thành công hoặc chạy lại). */
     addError: addMutation.error,
+    /** Lỗi từ mutation xóa SP (reset khi mutation thành công hoặc chạy lại). */
+    removeError: removeMutation.error,
   }
 }
