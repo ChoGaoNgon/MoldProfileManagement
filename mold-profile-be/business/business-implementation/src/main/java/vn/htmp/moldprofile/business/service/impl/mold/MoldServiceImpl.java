@@ -1,19 +1,24 @@
 package vn.htmp.moldprofile.business.service.impl.mold;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.htmp.moldprofile.business.event.MoldActivityEvent;
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
+import vn.htmp.moldprofile.business.util.MoldDiff;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.entity.generator.Mold;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
+import vn.htmp.moldprofile.framework.enums.EActivityAction;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMapper;
@@ -26,6 +31,8 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
 
     private final MoldMapper moldMapper;
     private final CustomMoldMapper customMoldMapper;
+    private final ApplicationEventPublisher events;
+    private final ObjectMapper objectMapper;
 
     @Override
     public Page<Mold> listMolds(MoldListDxo dxo) {
@@ -45,7 +52,11 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         Mold entity = dxo.toEntity();
         moldMapper.insertSelective(entity);
         log.info("MoldCreated moldId={} code={}", entity.getMoldId(), entity.getCode());
-        return moldMapper.selectByPrimaryKey(entity.getMoldId());
+        Mold saved = moldMapper.selectByPrimaryKey(entity.getMoldId());
+        events.publishEvent(new MoldActivityEvent(
+                EActivityAction.CREATE.getCode(), saved.getMoldId(), saved.getCode(),
+                "Tạo khuôn " + saved.getCode(), toJson(MoldDiff.snapshot(saved))));
+        return saved;
     }
 
     @Override
@@ -57,18 +68,25 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         }
         moldMapper.updateByPrimaryKeySelective(dxo.toEntity());
         log.info("MoldUpdated moldId={} code={}", dxo.getMoldId(), dxo.getCode());
-        return moldMapper.selectByPrimaryKey(dxo.getMoldId());
+        Mold saved = moldMapper.selectByPrimaryKey(dxo.getMoldId());
+        events.publishEvent(new MoldActivityEvent(
+                EActivityAction.UPDATE.getCode(), saved.getMoldId(), saved.getCode(),
+                "Sửa khuôn " + saved.getCode(), toJson(MoldDiff.changes(current, saved))));
+        return saved;
     }
 
     @Override
     @Transactional
     public void deleteMold(Long moldId) {
-        findActiveOrThrow(moldId);
+        Mold m = findActiveOrThrow(moldId);
         Mold patch = new Mold();
         patch.setMoldId(moldId);
         patch.setDelFlag(EDeleteFlag.DELETED.getCode());
         moldMapper.updateByPrimaryKeySelective(patch);
         log.info("MoldDeleted moldId={}", moldId);
+        events.publishEvent(new MoldActivityEvent(
+                EActivityAction.DELETE.getCode(), moldId, m.getCode(),
+                "Xóa khuôn " + m.getCode(), null));
     }
 
     /** 409 nếu code đã tồn tại ở khuôn active khác. */
@@ -96,5 +114,15 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
             throw new ServiceException(HttpStatus.NOT_FOUND, "Mold not found: " + moldId);
         }
         return m;
+    }
+
+    /** Serialize object sang JSON; log warn và trả null nếu serialize thất bại (không chặn transaction). */
+    private String toJson(Object v) {
+        try {
+            return objectMapper.writeValueAsString(v);
+        } catch (Exception ex) {
+            log.warn("ActivityDetailSerializeFailed: {}", ex.getMessage());
+            return null;
+        }
     }
 }
