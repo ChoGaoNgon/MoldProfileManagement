@@ -2,6 +2,8 @@
 import { useRoute, RouterLink } from 'vue-router'
 import { NAV_ITEMS } from '@/shared/config/tokens'
 
+defineProps<{ collapsed?: boolean }>()
+
 const route = useRoute()
 
 // Active highlight is keyed by route name (not URL prefix) so the index route
@@ -21,7 +23,10 @@ const today = new Date().toLocaleDateString('vi-VN', {
 </script>
 
 <template>
-  <aside class="flex w-[248px] flex-none flex-col bg-sidebar text-slate-300">
+  <aside
+    class="flex flex-none flex-col overflow-hidden whitespace-nowrap bg-sidebar text-slate-300 transition-[width] duration-200"
+    :class="collapsed ? 'w-0' : 'w-[248px]'"
+  >
     <div class="flex items-center gap-3 border-b border-slate-800 px-5 pb-4 pt-5">
       <div
         class="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-white"

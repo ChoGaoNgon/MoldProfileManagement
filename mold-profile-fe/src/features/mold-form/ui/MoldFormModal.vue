@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reactive, watch } from 'vue'
 import ModalShell from '@/shared/components/ModalShell.vue'
 import { MOLD_OPTIONS } from '@/shared/constants/moldOptions'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
@@ -21,6 +22,21 @@ const { values, errors, submit, isSaving, saveError } = useMoldForm({
   onSaved: (m) => emit('saved', m),
 })
 
+// Kích thước: nhập 3 ô R / C / D rồi tự ghép thành values.size = "R×C×D".
+const sizeParts = reactive({ r: '', c: '', d: '' })
+{
+  const p = (values.size ?? '').split(/[x×*]/i).map((s) => s.trim())
+  sizeParts.r = p[0] ?? ''
+  sizeParts.c = p[1] ?? ''
+  sizeParts.d = p[2] ?? ''
+}
+watch(sizeParts, () => {
+  values.size = [sizeParts.r, sizeParts.c, sizeParts.d]
+    .map((s) => String(s).trim())
+    .filter((s) => s !== '')
+    .join('×')
+})
+
 type FieldDef = {
   key: keyof MoldFormState
   label: string
@@ -29,6 +45,7 @@ type FieldDef = {
   number?: boolean
   date?: boolean
   textarea?: boolean
+  dim?: boolean
 }
 
 const SECTIONS: { title: string; fields: FieldDef[] }[] = [
@@ -55,7 +72,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'weight', label: 'Trọng lượng (kg)', number: true },
       { key: 'sprueDia', label: 'Đường kính bạc phun' },
       { key: 'locatingRing', label: 'Vòng định vị (mm)', number: true },
-      { key: 'size', label: 'Kích thước (R×C×D)' },
+      { key: 'size', label: 'Kích thước (R×C×D)', dim: true },
       { key: 'surface', label: 'Loại bề mặt', list: 'surface' },
     ],
   },
@@ -133,8 +150,30 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
               {{ f.label }}<span v-if="f.required" class="text-error"> *</span>
             </label>
 
+            <div v-if="f.dim" class="flex items-center gap-1">
+              <input
+                v-model="sizeParts.r"
+                type="number"
+                placeholder="R"
+                class="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <span class="flex-none text-muted">×</span>
+              <input
+                v-model="sizeParts.c"
+                type="number"
+                placeholder="C"
+                class="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <span class="flex-none text-muted">×</span>
+              <input
+                v-model="sizeParts.d"
+                type="number"
+                placeholder="D"
+                class="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
             <textarea
-              v-if="f.textarea"
+              v-else-if="f.textarea"
               v-model="values[f.key]"
               rows="2"
               class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
