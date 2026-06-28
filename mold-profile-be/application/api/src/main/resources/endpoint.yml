@@ -1,10 +1,16 @@
 endpoint:
   mold:
-    list:   /molds
-    detail: /molds/{id}
-    create: /molds
-    update: /molds/{id}
-    delete: /molds/{id}
+    list:       /molds
+    detail:     /molds/{id}
+    create:     /molds
+    update:     /molds/{id}
+    delete:     /molds/{id}
+    overview:   /molds/{id}/overview
+    activities: /molds/{id}/activities
+    products:
+      list:   /molds/{id}/products
+      add:    /molds/{id}/products
+      delete: /molds/{id}/products/{code}
   admin:
     route_permission:
       list:     /admin/route-permissions

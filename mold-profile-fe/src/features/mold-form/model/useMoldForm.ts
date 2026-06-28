@@ -16,7 +16,11 @@ export interface UseMoldFormOptions {
   mode: 'create' | 'edit'
   moldId?: number
   initial?: Partial<MoldFormState>
-  onSaved?: (saved: MoldDetail) => void
+  /**
+   * Callback sau khi save thành công. Có thể async — được await trước khi mutation kết thúc.
+   * Dùng để thực hiện thao tác hậu-create (vd thêm SP) trước khi điều hướng.
+   */
+  onSaved?: (saved: MoldDetail) => void | Promise<void>
 }
 
 /**
@@ -36,11 +40,12 @@ export function useMoldForm(opts: UseMoldFormOptions) {
         ? updateMold(opts.moldId, parsed)
         : createMold(parsed)
     },
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
       log.info('saved', { mode: opts.mode, moldId: saved.moldId, code: saved.code })
       qc.invalidateQueries({ queryKey: ['molds'] })
       if (opts.moldId) qc.invalidateQueries({ queryKey: ['mold', opts.moldId] })
-      opts.onSaved?.(saved)
+      // await để đảm bảo thao tác hậu-save (vd thêm SP trong create flow) hoàn tất trước khi mutation kết thúc.
+      await opts.onSaved?.(saved)
     },
   })
 

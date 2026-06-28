@@ -1,9 +1,11 @@
 package vn.htmp.moldprofile.business.service.mold;
 
 import com.github.pagehelper.Page;
+import vn.htmp.moldprofile.dto.mold.activity.response.MoldActivityListResponse;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
+import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 public interface MoldService {
@@ -21,4 +23,17 @@ public interface MoldService {
 
     /** Xóa mềm; 404 nếu không có. */
     void deleteMold(Long moldId);
+
+    /**
+     * Tổng quan khuôn: toàn bộ field mold + danh sách mã sản phẩm active.
+     * Ném 404 nếu khuôn không tồn tại / đã xóa mềm.
+     */
+    MoldOverviewResponse getOverview(Long moldId);
+
+    /**
+     * Nhật ký hoạt động của khuôn: toàn bộ bản ghi activity_log active theo mold_id,
+     * sắp xếp tăng dần theo created_at rồi id (timeline cũ → mới).
+     * Ném 404 nếu khuôn không tồn tại / đã xóa mềm.
+     */
+    MoldActivityListResponse listActivities(Long moldId);
 }

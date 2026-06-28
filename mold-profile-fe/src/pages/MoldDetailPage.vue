@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMoldDetail, OverviewTab } from '@/features/mold-detail'
 import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
+import { ActivityTimelineModal } from '@/features/mold-activity'
 import { STAGE_LABEL } from '@/entities/mold'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
 import PageTabs from '@/shared/components/PageTabs.vue'
@@ -16,6 +17,7 @@ const { mold, isLoading, isError } = useMoldDetail(moldId)
 
 const activeTab = ref('overview')
 const showEdit = ref(false)
+const showActivity = ref(false)
 const tabs = [
   { key: 'overview', label: 'Tổng quan' },
   { key: 'trial', label: 'Thử khuôn' },
@@ -61,7 +63,17 @@ const tabs = [
             · {{ mold.customer ?? '—' }} · {{ mold.model ?? '—' }} · {{ mold.moldPos ?? '—' }}
           </p>
         </div>
-        <UButton v-if="hasPermission('mold.edit')" icon="i-lucide-pencil" @click="showEdit = true">Sửa</UButton>
+        <div class="flex items-center gap-2">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-history"
+            @click="showActivity = true"
+          >
+            Lịch sử hoạt động
+          </UButton>
+          <UButton v-if="hasPermission('mold.edit')" icon="i-lucide-pencil" @click="showEdit = true">Sửa</UButton>
+        </div>
       </div>
 
       <PageTabs v-model="activeTab" :tabs="tabs" class="mt-4" />
@@ -77,6 +89,12 @@ const tabs = [
         :initial="mapMoldToForm(mold)"
         @close="showEdit = false"
         @saved="showEdit = false"
+      />
+
+      <ActivityTimelineModal
+        :mold-id="moldId"
+        :open="showActivity"
+        @close="showActivity = false"
       />
     </template>
   </div>
