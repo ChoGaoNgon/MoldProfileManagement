@@ -103,7 +103,7 @@ Mỗi phase là **vertical slice tự demo được** (schema → API → UI →
 ### P6+ — Hoãn (sau horizon 1.5 tháng)
 Theo thứ tự ưu tiên gợi ý khi mở giai đoạn 2:
 1. **Dashboard + Nhật ký hoạt động (đọc)** — tổng hợp event từ P2–P5. ⚠️ **Đã kéo sớm nhiều phần:** write-side (#37, bảng `activity_log` + ghi log CRUD khuôn & sản phẩm) + **read-side theo từng khuôn** (`GET /molds/{id}/activities` + timeline FE trên màn chi tiết khuôn). P6 chỉ còn: màn **Nhật ký toàn hệ thống** (`activity.view`, lọc đa điều kiện) + mở rộng publish event cho các domain P2–P5.
-2. **Tài liệu + version** — ⚠️ **Thư viện chung đã kéo sớm** (#42: `documents`/`document_versions` + versioning + upload async + quyền `document.delete`, route FE `documents`). Còn lại ở P6: **tab Tài liệu theo khuôn** (CONTEXT Tab 6) + (tùy) Master Data category.
+2. **Tài liệu + version** — ⚠️ **Đã kéo sớm gần hết:** thư viện chung (#42) + **tab Tài liệu theo khuôn** (#44: `documents.mold_id` + quyền `mold.document.*`, tab `docs` trong chi tiết khuôn). Còn lại ở P6: (tùy) Master Data category.
 3. **UI phân quyền** — màn cấu hình quyền (cây tổ chức + nhóm quyền nhanh).
 4. **Spring Batch + monitoring UI** — 5 cronjob ([CONTEXT §9](../CONTEXT.md)); MES sync & S3 backup cần hệ thống ngoài.
 5. **Email/notification** — SMTP cho cảnh báo bảo trì + escalation.
