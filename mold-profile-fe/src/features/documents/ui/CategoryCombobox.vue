@@ -62,6 +62,7 @@ function onCreate(item: string): void {
     :placeholder="isLoading ? 'Đang tải danh mục...' : 'Nhập hoặc chọn danh mục'"
     :create-item="true"
     aria-label="Danh mục tài liệu"
+    :ui="{ content: 'z-[60]' }"
     @update:model-value="onSelect"
     @create="onCreate"
   />
