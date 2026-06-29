@@ -19,11 +19,17 @@ public class DocumentDetailResponse extends RESPONSE {
     @JsonProperty("data")
     private Detail data;
 
-    public static DocumentDetailResponse of(Document doc, List<VersionView> versions) {
+    /**
+     * Xây response chi tiết tài liệu.
+     *
+     * @param category giá trị text của category (đã resolve từ master_data qua category_id FK);
+     *                 null nếu tài liệu chưa gắn category.
+     */
+    public static DocumentDetailResponse of(Document doc, String category, List<VersionView> versions) {
         Detail d = new Detail();
         d.setDocumentId(doc.getId());
         d.setName(doc.getName());
-        // TODO(Task3): category resolved via MasterData join (category text → category_id FK)
+        d.setCategory(category);
         d.setVersions(versions);
         DocumentDetailResponse r = new DocumentDetailResponse();
         r.setData(d);

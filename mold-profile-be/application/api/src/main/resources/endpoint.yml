@@ -29,6 +29,7 @@ endpoint:
     version_download:  /documents/{id}/versions/{vId}/download
     version_reprocess: /documents/{id}/versions/{vId}/reprocess
     version_delete:    /documents/{id}/versions/{vId}
+    categories:        /document-categories
   mold_document:
     list:              /molds/{moldId}/documents
     create:            /molds/{moldId}/documents

@@ -22,12 +22,13 @@
     <!--
         Mỗi tài liệu active + version hiện hành (version_no max trong active versions).
         Dùng sub-select chọn id của version mới nhất để tránh GROUP BY phức tạp.
-        ORDER BY: category nulls last, rồi name để nhóm đẹp ở FE.
+        category_id FK → LEFT JOIN master_data để lấy value text cho FE.
+        ORDER BY: mc.value nulls last, rồi name để nhóm đẹp ở FE.
     -->
     <select id="findListWithCurrentVersion" resultMap="DocumentListRowMap">
         SELECT d.id              AS documentId,
                d.name            AS name,
-               d.category        AS category,
+               mc.value          AS category,
                v.id              AS currentVersionId,
                v.version_no      AS currentVersionNo,
                f.original_name   AS originalName,
@@ -48,20 +49,22 @@
             LIMIT 1
         )
                  LEFT JOIN files f ON f.id = v.file_id
+                 LEFT JOIN master_data mc ON mc.id = d.category_id AND mc.del_flag = 0
         WHERE d.del_flag = 0
           AND d.mold_id IS NULL
-        ORDER BY d.category NULLS LAST, d.name
+        ORDER BY mc.value NULLS LAST, d.name
     </select>
 
     <!--
         Tài liệu active thuộc khuôn moldId + version hiện hành.
         WHERE d.mold_id = #{moldId} AND d.del_flag = 0 (thay IS NULL của thư viện chung).
-        ORDER BY: category nulls last, rồi name để nhóm đẹp ở FE.
+        category_id FK → LEFT JOIN master_data để lấy value text cho FE.
+        ORDER BY: mc.value nulls last, rồi name để nhóm đẹp ở FE.
     -->
     <select id="findListWithCurrentVersionByMold" resultMap="DocumentListRowMap">
         SELECT d.id              AS documentId,
                d.name            AS name,
-               d.category        AS category,
+               mc.value          AS category,
                v.id              AS currentVersionId,
                v.version_no      AS currentVersionNo,
                f.original_name   AS originalName,
@@ -82,19 +85,21 @@
             LIMIT 1
         )
                  LEFT JOIN files f ON f.id = v.file_id
+                 LEFT JOIN master_data mc ON mc.id = d.category_id AND mc.del_flag = 0
         WHERE d.mold_id = #{moldId}
           AND d.del_flag = 0
-        ORDER BY d.category NULLS LAST, d.name
+        ORDER BY mc.value NULLS LAST, d.name
     </select>
 
     <!--
         Trả 1 row DocumentListRow của 1 tài liệu theo id — dùng sau create() để tránh
         chạy lại toàn bộ list() rồi filter.
+        category_id FK → LEFT JOIN master_data để lấy value text.
     -->
     <select id="findOneWithCurrentVersion" resultMap="DocumentListRowMap">
         SELECT d.id              AS documentId,
                d.name            AS name,
-               d.category        AS category,
+               mc.value          AS category,
                v.id              AS currentVersionId,
                v.version_no      AS currentVersionNo,
                f.original_name   AS originalName,
@@ -115,6 +120,7 @@
             LIMIT 1
         )
                  LEFT JOIN files f ON f.id = v.file_id
+                 LEFT JOIN master_data mc ON mc.id = d.category_id AND mc.del_flag = 0
         WHERE d.del_flag = 0
           AND d.id = #{documentId}
     </select>

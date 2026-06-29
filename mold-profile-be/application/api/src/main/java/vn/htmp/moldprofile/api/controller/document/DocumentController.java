@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.htmp.moldprofile.api.controller.AbstractBaseController;
 import vn.htmp.moldprofile.business.service.document.DocumentService;
+import vn.htmp.moldprofile.business.service.masterdata.MasterDataService;
 import vn.htmp.moldprofile.dto.document.dxo.AddVersionDxo;
 import vn.htmp.moldprofile.dto.document.dxo.CreateDocumentDxo;
 import vn.htmp.moldprofile.dto.document.request.AddVersionRequest;
@@ -32,6 +33,7 @@ import vn.htmp.moldprofile.dto.document.response.DocumentDetailResponse;
 import vn.htmp.moldprofile.dto.document.response.DocumentListResponse;
 import vn.htmp.moldprofile.dto.document.response.DocumentView;
 import vn.htmp.moldprofile.dto.document.response.VersionView;
+import vn.htmp.moldprofile.dto.masterdata.response.MasterDataListResponse;
 
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
@@ -42,6 +44,11 @@ import java.nio.charset.StandardCharsets;
 public class DocumentController extends AbstractBaseController {
 
     private final DocumentService service;
+    /**
+     * Dùng cho endpoint GET /document-categories (combobox FE).
+     * Không gated master.manage — bất kỳ user có document.view đều đọc được danh sách.
+     */
+    private final MasterDataService masterDataService;
 
     @Operation(summary = "Danh sách tài liệu kèm version hiện hành")
     @PreAuthorize("hasAuthority('document.view')")
@@ -149,5 +156,17 @@ public class DocumentController extends AbstractBaseController {
             @PathVariable("vId") Long vId) {
         service.deleteVersion(id, vId);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Danh sách danh mục tài liệu active (documentCategory) — phục vụ combobox FE.
+     * Gated {@code document.view}: người soạn tài liệu (không có master.manage) vẫn đọc được.
+     * CRUD quản lý danh mục → {@code /master-data/documentCategory} (gated master.manage).
+     */
+    @Operation(summary = "Danh sách danh mục tài liệu (combobox — quyền document.view)")
+    @PreAuthorize("hasAuthority('document.view')")
+    @GetMapping("${endpoint.document.categories}")
+    public ResponseEntity<MasterDataListResponse> categories() {
+        return ResponseEntity.ok(MasterDataListResponse.of(masterDataService.list("documentCategory")));
     }
 }

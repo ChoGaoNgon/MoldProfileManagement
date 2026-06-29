@@ -14,6 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.document.DocumentService;
 import vn.htmp.moldprofile.business.service.impl.file.FileChecksumProcessor;
+import vn.htmp.moldprofile.business.service.masterdata.MasterDataService;
 import vn.htmp.moldprofile.dto.document.dxo.AddVersionDxo;
 import vn.htmp.moldprofile.dto.document.dxo.CreateDocumentDxo;
 import vn.htmp.moldprofile.dto.document.dxo.UpdateDocumentDxo;
@@ -25,6 +26,7 @@ import vn.htmp.moldprofile.entity.generator.DocumentCriteria;
 import vn.htmp.moldprofile.entity.generator.DocumentVersion;
 import vn.htmp.moldprofile.entity.generator.DocumentVersionCriteria;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
+import vn.htmp.moldprofile.entity.generator.MasterData;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.framework.constants.DocFile;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
@@ -36,6 +38,7 @@ import vn.htmp.moldprofile.persistence.dao.custom.CustomDocumentMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.DocumentMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.DocumentVersionMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.MasterDataMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 
 import java.io.IOException;
@@ -68,6 +71,16 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
      * Dùng để kiểm tra khuôn tồn tại trong ensureMoldExists (giống CadFileServiceImpl).
      */
     private final MoldMapper moldMapper;
+    /**
+     * Resolve category value → id khi tạo/sửa tài liệu (resolveOrCreate không cần master.manage).
+     * Người soạn tài liệu có thể gõ category mới — BE tự tạo entry master_data.
+     */
+    private final MasterDataService masterDataService;
+    /**
+     * Lookup category_id → value text khi trả DocumentDetailResponse (không qua service list).
+     * 1 selectByPrimaryKey / get call thay vì load toàn bộ danh mục để filter.
+     */
+    private final MasterDataMapper masterDataMapper;
 
     @Override
     public List<DocumentView> list() {
@@ -80,10 +93,11 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     @Override
     public DocumentDetailResponse get(Long id) {
         Document doc = findActiveOrThrow(id);
+        String categoryValue = resolveCategoryValue(doc.getCategoryId());
         List<VersionView> versions = activeVersionsDesc(id).stream()
                 .map(v -> VersionView.of(v, fileMapper.selectByPrimaryKey(v.getFileId())))
                 .collect(Collectors.toList());
-        return DocumentDetailResponse.of(doc, versions);
+        return DocumentDetailResponse.of(doc, categoryValue, versions);
     }
 
     @Override
@@ -91,7 +105,11 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     public DocumentView create(CreateDocumentDxo dxo) {
         Document doc = new Document();
         doc.setName(dxo.getName());
-        // TODO(Task3): doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
+        // Resolve category value → master_data id. Người soạn tài liệu KHÔNG cần master.manage —
+        // resolveOrCreate tự tạo entry mới nếu chưa có (gated ở service nội bộ, không qua RBAC).
+        if (StringUtils.isNotBlank(dxo.getCategory())) {
+            doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
+        }
         // Tài liệu thư viện chung (global): mold_id = null, không gắn theo khuôn nào.
         // Tường minh để tách biệt khỏi tài liệu khuôn (mold_id != null).
         doc.setMoldId(null);
@@ -142,7 +160,11 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document patch = new Document();
         patch.setId(dxo.getDocumentId());
         patch.setName(dxo.getName());
-        // TODO(Task3): patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
+        // Cập nhật category_id khi có giá trị mới — blank/null giữ nguyên category hiện tại
+        // (updateByPrimaryKeySelective bỏ qua null; không force-clear qua selective update).
+        if (StringUtils.isNotBlank(dxo.getCategory())) {
+            patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
+        }
         documentMapper.updateByPrimaryKeySelective(patch);
         log.info("DocumentUpdated id={}", dxo.getDocumentId());
     }
@@ -235,7 +257,10 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         ensureMoldExists(moldId);
         Document doc = new Document();
         doc.setName(dxo.getName());
-        // TODO(Task3): doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
+        // Resolve category value → master_data id (giống create global; không cần master.manage).
+        if (StringUtils.isNotBlank(dxo.getCategory())) {
+            doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
+        }
         // Gắn tài liệu vào khuôn — khác global library (mold_id IS NULL).
         doc.setMoldId(moldId);
         doc.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
@@ -258,10 +283,11 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     @Override
     public DocumentDetailResponse getScoped(Long moldId, Long docId) {
         Document doc = findActiveOrThrowScoped(moldId, docId);
+        String categoryValue = resolveCategoryValue(doc.getCategoryId());
         List<VersionView> versions = activeVersionsDesc(docId).stream()
                 .map(v -> VersionView.of(v, fileMapper.selectByPrimaryKey(v.getFileId())))
                 .collect(Collectors.toList());
-        return DocumentDetailResponse.of(doc, versions);
+        return DocumentDetailResponse.of(doc, categoryValue, versions);
     }
 
     @Override
@@ -271,7 +297,10 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document patch = new Document();
         patch.setId(dxo.getDocumentId());
         patch.setName(dxo.getName());
-        // TODO(Task3): patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
+        // Cập nhật category_id khi có giá trị mới — blank/null giữ nguyên category hiện tại.
+        if (StringUtils.isNotBlank(dxo.getCategory())) {
+            patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
+        }
         documentMapper.updateByPrimaryKeySelective(patch);
         log.info("MoldDocumentUpdated moldId={} docId={}", moldId, dxo.getDocumentId());
     }
@@ -502,6 +531,17 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         if (moldMapper.countByExample(c) == 0) {
             throw new ServiceException(HttpStatus.NOT_FOUND, "Mold not found: " + moldId);
         }
+    }
+
+    /**
+     * Lookup category_id → value text từ master_data.
+     * Dùng cho DocumentDetailResponse khi entity chỉ có FK (category_id), không có text.
+     * Trả null nếu categoryId là null hoặc không tìm thấy entry (đã xóa mềm).
+     */
+    private String resolveCategoryValue(Long categoryId) {
+        if (categoryId == null) return null;
+        MasterData md = masterDataMapper.selectByPrimaryKey(categoryId);
+        return md != null ? md.getValue() : null;
     }
 
     /**

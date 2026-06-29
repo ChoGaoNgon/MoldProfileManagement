@@ -50,12 +50,14 @@ class MoldDocumentControllerIntegrationTest {
     /**
      * Hard-delete test rows sau mỗi ca — giữ nguyên data seed.
      * FK order: document_versions → documents → files.
+     * master_data id >= 100 là test-created (seed 1-3 không bị xóa).
      */
     @AfterEach
     void clean() {
         jdbc.update("DELETE FROM document_versions WHERE created_by = 'HPMD01'");
         jdbc.update("DELETE FROM documents WHERE created_by = 'HPMD01'");
         jdbc.update("DELETE FROM files WHERE created_by = 'HPMD01'");
+        jdbc.update("DELETE FROM master_data WHERE id >= 100");
     }
 
     /** HPMD01 = MDOC_EDITOR — mold.document.view + mold.document.edit. */
@@ -620,5 +622,76 @@ class MoldDocumentControllerIntegrationTest {
         assertThat(foundInGlobal)
                 .describedAs("Doc gắn khuôn (mold_id != null) KHÔNG được xuất hiện trong GET /documents")
                 .isFalse();
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Ca 13: tài liệu khuôn với category MỚI → auto-create master_data + list trả đúng value
+    // ──────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void createForMold_newCategory_autoCreatesMasterData_listReturnsValue() throws Exception {
+        byte[] bytes = "mold-doc-new-cat-test".getBytes();
+        MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
+
+        String createBody = mockMvc.perform(
+                        multipart("/molds/1/documents")
+                                .file(pdf)
+                                .param("name", "Tài liệu Khuôn NewCat")
+                                .param("category", "MOLD_SPEC")
+                                .servletPath("/molds/1/documents")
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+
+        long docId = om.readTree(createBody).get("documentId").asLong();
+        assertThat(docId).isPositive();
+
+        // list → category = "MOLD_SPEC"
+        String listBody = mockMvc.perform(
+                        get("/molds/1/documents")
+                                .servletPath("/molds/1/documents")
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        JsonNode listData = om.readTree(listBody).get("data");
+        String foundCategory = null;
+        for (JsonNode item : listData) {
+            if (item.get("documentId").asLong() == docId) {
+                foundCategory = item.get("category").asText();
+                break;
+            }
+        }
+        assertThat(foundCategory).describedAs("list tài liệu khuôn phải trả category = MOLD_SPEC").isEqualTo("MOLD_SPEC");
+
+        // detail → category = "MOLD_SPEC"
+        mockMvc.perform(
+                        get("/molds/1/documents/" + docId)
+                                .servletPath("/molds/1/documents/" + docId)
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.category").value("MOLD_SPEC"));
+
+        // Xác nhận master_data auto-created
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM master_data WHERE category_code = 'documentCategory' AND value = 'MOLD_SPEC'",
+                Integer.class);
+        assertThat(count).describedAs("master_data phải có entry auto-created MOLD_SPEC").isEqualTo(1);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Ca 14: GET /document-categories → 200 + list (qua globalDocViewer có document.view)
+    // ──────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void getDocumentCategories_returns200_viaDocumentViewPermission() throws Exception {
+        // HPD01 = DOC_ADMIN có document.view → truy cập /document-categories
+        mockMvc.perform(
+                        get("/document-categories")
+                                .servletPath("/document-categories")
+                                .header("Authorization", "Bearer " + globalDocViewer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.data.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(3)));
     }
 }
