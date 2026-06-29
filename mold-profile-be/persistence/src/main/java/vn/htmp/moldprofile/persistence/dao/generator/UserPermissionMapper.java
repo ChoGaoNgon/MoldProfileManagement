@@ -1,11 +1,11 @@
 package vn.htmp.moldprofile.persistence.dao.generator;
 
 import java.util.List;
+import vn.htmp.moldprofile.entity.generator.UserPermission;
+import vn.htmp.moldprofile.entity.generator.UserPermissionCriteria;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.session.RowBounds;
-import vn.htmp.moldprofile.entity.generator.UserPermission;
-import vn.htmp.moldprofile.entity.generator.UserPermissionCriteria;
 
 @Mapper
 public interface UserPermissionMapper {

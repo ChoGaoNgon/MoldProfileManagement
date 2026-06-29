@@ -26,8 +26,6 @@ public class Permission implements Serializable {
 
     private Short delFlag;
 
-    private String category;
-
     private static final long serialVersionUID = 1L;
 
     public enum Column {
@@ -38,8 +36,7 @@ public class Permission implements Serializable {
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
         updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
-        delFlag("del_flag", "delFlag", "SMALLINT", false),
-        category("category", "category", "VARCHAR", false);
+        delFlag("del_flag", "delFlag", "SMALLINT", false);
 
         private static final String BEGINNING_DELIMITER = "\"";
 

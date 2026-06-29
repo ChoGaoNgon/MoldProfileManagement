@@ -593,16 +593,6 @@ public class RoutePermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByLike(String value) {
-            addCriterion("created_by like", value, "createdBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andCreatedByNotLike(String value) {
-            addCriterion("created_by not like", value, "createdBy");
-            return (Criteria) this;
-        }
-
         public Criteria andCreatedByIn(List<String> values) {
             addCriterion("created_by in", values, "createdBy");
             return (Criteria) this;
@@ -780,16 +770,6 @@ public class RoutePermissionCriteria {
 
         public Criteria andUpdatedByLessThanOrEqualToColumn(RoutePermission.Column column) {
             addCriterion(new StringBuilder("updated_by <= ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByLike(String value) {
-            addCriterion("updated_by like", value, "updatedBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByNotLike(String value) {
-            addCriterion("updated_by not like", value, "updatedBy");
             return (Criteria) this;
         }
 
@@ -1000,16 +980,6 @@ public class RoutePermissionCriteria {
 
         public Criteria andPathPatternLikeInsensitive(String value) {
             addCriterion("upper(path_pattern) like", value.toUpperCase(), "pathPattern");
-            return (Criteria) this;
-        }
-
-        public Criteria andCreatedByLikeInsensitive(String value) {
-            addCriterion("upper(created_by) like", value.toUpperCase(), "createdBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByLikeInsensitive(String value) {
-            addCriterion("upper(updated_by) like", value.toUpperCase(), "updatedBy");
             return (Criteria) this;
         }
 

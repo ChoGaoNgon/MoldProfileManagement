@@ -213,16 +213,6 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andEmpCodeLike(String value) {
-            addCriterion("emp_code like", value, "empCode");
-            return (Criteria) this;
-        }
-
-        public Criteria andEmpCodeNotLike(String value) {
-            addCriterion("emp_code not like", value, "empCode");
-            return (Criteria) this;
-        }
-
         public Criteria andEmpCodeIn(List<String> values) {
             addCriterion("emp_code in", values, "empCode");
             return (Criteria) this;
@@ -243,193 +233,103 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidIsNull() {
-            addCriterion("portal_uid is null");
+        public Criteria andUsernameIsNull() {
+            addCriterion("username is null");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidIsNotNull() {
-            addCriterion("portal_uid is not null");
+        public Criteria andUsernameIsNotNull() {
+            addCriterion("username is not null");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidEqualTo(Long value) {
-            addCriterion("portal_uid =", value, "portalUid");
+        public Criteria andUsernameEqualTo(String value) {
+            addCriterion("username =", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("portal_uid = ").append(column.getEscapedColumnName()).toString());
+        public Criteria andUsernameEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("username = ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidNotEqualTo(Long value) {
-            addCriterion("portal_uid <>", value, "portalUid");
+        public Criteria andUsernameNotEqualTo(String value) {
+            addCriterion("username <>", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidNotEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("portal_uid <> ").append(column.getEscapedColumnName()).toString());
+        public Criteria andUsernameNotEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("username <> ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidGreaterThan(Long value) {
-            addCriterion("portal_uid >", value, "portalUid");
+        public Criteria andUsernameGreaterThan(String value) {
+            addCriterion("username >", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidGreaterThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("portal_uid > ").append(column.getEscapedColumnName()).toString());
+        public Criteria andUsernameGreaterThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("username > ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidGreaterThanOrEqualTo(Long value) {
-            addCriterion("portal_uid >=", value, "portalUid");
+        public Criteria andUsernameGreaterThanOrEqualTo(String value) {
+            addCriterion("username >=", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidGreaterThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("portal_uid >= ").append(column.getEscapedColumnName()).toString());
+        public Criteria andUsernameGreaterThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("username >= ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidLessThan(Long value) {
-            addCriterion("portal_uid <", value, "portalUid");
+        public Criteria andUsernameLessThan(String value) {
+            addCriterion("username <", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidLessThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("portal_uid < ").append(column.getEscapedColumnName()).toString());
+        public Criteria andUsernameLessThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("username < ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidLessThanOrEqualTo(Long value) {
-            addCriterion("portal_uid <=", value, "portalUid");
+        public Criteria andUsernameLessThanOrEqualTo(String value) {
+            addCriterion("username <=", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidLessThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("portal_uid <= ").append(column.getEscapedColumnName()).toString());
+        public Criteria andUsernameLessThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("username <= ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidIn(List<Long> values) {
-            addCriterion("portal_uid in", values, "portalUid");
+        public Criteria andUsernameLike(String value) {
+            addCriterion("username like", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidNotIn(List<Long> values) {
-            addCriterion("portal_uid not in", values, "portalUid");
+        public Criteria andUsernameNotLike(String value) {
+            addCriterion("username not like", value, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidBetween(Long value1, Long value2) {
-            addCriterion("portal_uid between", value1, value2, "portalUid");
+        public Criteria andUsernameIn(List<String> values) {
+            addCriterion("username in", values, "username");
             return (Criteria) this;
         }
 
-        public Criteria andPortalUidNotBetween(Long value1, Long value2) {
-            addCriterion("portal_uid not between", value1, value2, "portalUid");
+        public Criteria andUsernameNotIn(List<String> values) {
+            addCriterion("username not in", values, "username");
             return (Criteria) this;
         }
 
-        public Criteria andFullNameIsNull() {
-            addCriterion("full_name is null");
+        public Criteria andUsernameBetween(String value1, String value2) {
+            addCriterion("username between", value1, value2, "username");
             return (Criteria) this;
         }
 
-        public Criteria andFullNameIsNotNull() {
-            addCriterion("full_name is not null");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameEqualTo(String value) {
-            addCriterion("full_name =", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("full_name = ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameNotEqualTo(String value) {
-            addCriterion("full_name <>", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameNotEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("full_name <> ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameGreaterThan(String value) {
-            addCriterion("full_name >", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameGreaterThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("full_name > ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameGreaterThanOrEqualTo(String value) {
-            addCriterion("full_name >=", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameGreaterThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("full_name >= ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameLessThan(String value) {
-            addCriterion("full_name <", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameLessThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("full_name < ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameLessThanOrEqualTo(String value) {
-            addCriterion("full_name <=", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameLessThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("full_name <= ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameLike(String value) {
-            addCriterion("full_name like", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameNotLike(String value) {
-            addCriterion("full_name not like", value, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameIn(List<String> values) {
-            addCriterion("full_name in", values, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameNotIn(List<String> values) {
-            addCriterion("full_name not in", values, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameBetween(String value1, String value2) {
-            addCriterion("full_name between", value1, value2, "fullName");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameNotBetween(String value1, String value2) {
-            addCriterion("full_name not between", value1, value2, "fullName");
+        public Criteria andUsernameNotBetween(String value1, String value2) {
+            addCriterion("username not between", value1, value2, "username");
             return (Criteria) this;
         }
 
@@ -533,93 +433,203 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andActiveIsNull() {
-            addCriterion("active is null");
+        public Criteria andPasswordIsNull() {
+            addCriterion("password is null");
             return (Criteria) this;
         }
 
-        public Criteria andActiveIsNotNull() {
-            addCriterion("active is not null");
+        public Criteria andPasswordIsNotNull() {
+            addCriterion("password is not null");
             return (Criteria) this;
         }
 
-        public Criteria andActiveEqualTo(Short value) {
-            addCriterion("active =", value, "active");
+        public Criteria andPasswordEqualTo(String value) {
+            addCriterion("password =", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("active = ").append(column.getEscapedColumnName()).toString());
+        public Criteria andPasswordEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("password = ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andActiveNotEqualTo(Short value) {
-            addCriterion("active <>", value, "active");
+        public Criteria andPasswordNotEqualTo(String value) {
+            addCriterion("password <>", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveNotEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("active <> ").append(column.getEscapedColumnName()).toString());
+        public Criteria andPasswordNotEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("password <> ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andActiveGreaterThan(Short value) {
-            addCriterion("active >", value, "active");
+        public Criteria andPasswordGreaterThan(String value) {
+            addCriterion("password >", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveGreaterThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("active > ").append(column.getEscapedColumnName()).toString());
+        public Criteria andPasswordGreaterThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("password > ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andActiveGreaterThanOrEqualTo(Short value) {
-            addCriterion("active >=", value, "active");
+        public Criteria andPasswordGreaterThanOrEqualTo(String value) {
+            addCriterion("password >=", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveGreaterThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("active >= ").append(column.getEscapedColumnName()).toString());
+        public Criteria andPasswordGreaterThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("password >= ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andActiveLessThan(Short value) {
-            addCriterion("active <", value, "active");
+        public Criteria andPasswordLessThan(String value) {
+            addCriterion("password <", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveLessThanColumn(User.Column column) {
-            addCriterion(new StringBuilder("active < ").append(column.getEscapedColumnName()).toString());
+        public Criteria andPasswordLessThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("password < ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andActiveLessThanOrEqualTo(Short value) {
-            addCriterion("active <=", value, "active");
+        public Criteria andPasswordLessThanOrEqualTo(String value) {
+            addCriterion("password <=", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveLessThanOrEqualToColumn(User.Column column) {
-            addCriterion(new StringBuilder("active <= ").append(column.getEscapedColumnName()).toString());
+        public Criteria andPasswordLessThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("password <= ").append(column.getEscapedColumnName()).toString());
             return (Criteria) this;
         }
 
-        public Criteria andActiveIn(List<Short> values) {
-            addCriterion("active in", values, "active");
+        public Criteria andPasswordLike(String value) {
+            addCriterion("password like", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveNotIn(List<Short> values) {
-            addCriterion("active not in", values, "active");
+        public Criteria andPasswordNotLike(String value) {
+            addCriterion("password not like", value, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveBetween(Short value1, Short value2) {
-            addCriterion("active between", value1, value2, "active");
+        public Criteria andPasswordIn(List<String> values) {
+            addCriterion("password in", values, "password");
             return (Criteria) this;
         }
 
-        public Criteria andActiveNotBetween(Short value1, Short value2) {
-            addCriterion("active not between", value1, value2, "active");
+        public Criteria andPasswordNotIn(List<String> values) {
+            addCriterion("password not in", values, "password");
+            return (Criteria) this;
+        }
+
+        public Criteria andPasswordBetween(String value1, String value2) {
+            addCriterion("password between", value1, value2, "password");
+            return (Criteria) this;
+        }
+
+        public Criteria andPasswordNotBetween(String value1, String value2) {
+            addCriterion("password not between", value1, value2, "password");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubIsNull() {
+            addCriterion("google_sub is null");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubIsNotNull() {
+            addCriterion("google_sub is not null");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubEqualTo(String value) {
+            addCriterion("google_sub =", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("google_sub = ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubNotEqualTo(String value) {
+            addCriterion("google_sub <>", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubNotEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("google_sub <> ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubGreaterThan(String value) {
+            addCriterion("google_sub >", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubGreaterThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("google_sub > ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubGreaterThanOrEqualTo(String value) {
+            addCriterion("google_sub >=", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubGreaterThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("google_sub >= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubLessThan(String value) {
+            addCriterion("google_sub <", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubLessThanColumn(User.Column column) {
+            addCriterion(new StringBuilder("google_sub < ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubLessThanOrEqualTo(String value) {
+            addCriterion("google_sub <=", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubLessThanOrEqualToColumn(User.Column column) {
+            addCriterion(new StringBuilder("google_sub <= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubLike(String value) {
+            addCriterion("google_sub like", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubNotLike(String value) {
+            addCriterion("google_sub not like", value, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubIn(List<String> values) {
+            addCriterion("google_sub in", values, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubNotIn(List<String> values) {
+            addCriterion("google_sub not in", values, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubBetween(String value1, String value2) {
+            addCriterion("google_sub between", value1, value2, "googleSub");
+            return (Criteria) this;
+        }
+
+        public Criteria andGoogleSubNotBetween(String value1, String value2) {
+            addCriterion("google_sub not between", value1, value2, "googleSub");
             return (Criteria) this;
         }
 
@@ -690,16 +700,6 @@ public class UserCriteria {
 
         public Criteria andCreatedByLessThanOrEqualToColumn(User.Column column) {
             addCriterion(new StringBuilder("created_by <= ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andCreatedByLike(String value) {
-            addCriterion("created_by like", value, "createdBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andCreatedByNotLike(String value) {
-            addCriterion("created_by not like", value, "createdBy");
             return (Criteria) this;
         }
 
@@ -880,16 +880,6 @@ public class UserCriteria {
 
         public Criteria andUpdatedByLessThanOrEqualToColumn(User.Column column) {
             addCriterion(new StringBuilder("updated_by <= ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByLike(String value) {
-            addCriterion("updated_by like", value, "updatedBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByNotLike(String value) {
-            addCriterion("updated_by not like", value, "updatedBy");
             return (Criteria) this;
         }
 
@@ -1093,13 +1083,8 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andEmpCodeLikeInsensitive(String value) {
-            addCriterion("upper(emp_code) like", value.toUpperCase(), "empCode");
-            return (Criteria) this;
-        }
-
-        public Criteria andFullNameLikeInsensitive(String value) {
-            addCriterion("upper(full_name) like", value.toUpperCase(), "fullName");
+        public Criteria andUsernameLikeInsensitive(String value) {
+            addCriterion("upper(username) like", value.toUpperCase(), "username");
             return (Criteria) this;
         }
 
@@ -1108,13 +1093,13 @@ public class UserCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByLikeInsensitive(String value) {
-            addCriterion("upper(created_by) like", value.toUpperCase(), "createdBy");
+        public Criteria andPasswordLikeInsensitive(String value) {
+            addCriterion("upper(password) like", value.toUpperCase(), "password");
             return (Criteria) this;
         }
 
-        public Criteria andUpdatedByLikeInsensitive(String value) {
-            addCriterion("upper(updated_by) like", value.toUpperCase(), "updatedBy");
+        public Criteria andGoogleSubLikeInsensitive(String value) {
+            addCriterion("upper(google_sub) like", value.toUpperCase(), "googleSub");
             return (Criteria) this;
         }
 

@@ -303,16 +303,6 @@ public class UserPermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andEmpCodeLike(String value) {
-            addCriterion("emp_code like", value, "empCode");
-            return (Criteria) this;
-        }
-
-        public Criteria andEmpCodeNotLike(String value) {
-            addCriterion("emp_code not like", value, "empCode");
-            return (Criteria) this;
-        }
-
         public Criteria andEmpCodeIn(List<String> values) {
             addCriterion("emp_code in", values, "empCode");
             return (Criteria) this;
@@ -593,16 +583,6 @@ public class UserPermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andCreatedByLike(String value) {
-            addCriterion("created_by like", value, "createdBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andCreatedByNotLike(String value) {
-            addCriterion("created_by not like", value, "createdBy");
-            return (Criteria) this;
-        }
-
         public Criteria andCreatedByIn(List<String> values) {
             addCriterion("created_by in", values, "createdBy");
             return (Criteria) this;
@@ -780,16 +760,6 @@ public class UserPermissionCriteria {
 
         public Criteria andUpdatedByLessThanOrEqualToColumn(UserPermission.Column column) {
             addCriterion(new StringBuilder("updated_by <= ").append(column.getEscapedColumnName()).toString());
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByLike(String value) {
-            addCriterion("updated_by like", value, "updatedBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByNotLike(String value) {
-            addCriterion("updated_by not like", value, "updatedBy");
             return (Criteria) this;
         }
 
@@ -993,23 +963,8 @@ public class UserPermissionCriteria {
             return (Criteria) this;
         }
 
-        public Criteria andEmpCodeLikeInsensitive(String value) {
-            addCriterion("upper(emp_code) like", value.toUpperCase(), "empCode");
-            return (Criteria) this;
-        }
-
         public Criteria andEffectLikeInsensitive(String value) {
             addCriterion("upper(effect) like", value.toUpperCase(), "effect");
-            return (Criteria) this;
-        }
-
-        public Criteria andCreatedByLikeInsensitive(String value) {
-            addCriterion("upper(created_by) like", value.toUpperCase(), "createdBy");
-            return (Criteria) this;
-        }
-
-        public Criteria andUpdatedByLikeInsensitive(String value) {
-            addCriterion("upper(updated_by) like", value.toUpperCase(), "updatedBy");
             return (Criteria) this;
         }
 
