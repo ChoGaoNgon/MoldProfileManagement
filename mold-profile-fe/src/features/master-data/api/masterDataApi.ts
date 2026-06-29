@@ -25,11 +25,18 @@ interface MasterDataListResponse {
  * người soạn tài liệu (không cần {@code master.manage}) vẫn đọc được.
  * CRUD quản lý danh mục → /master-data/documentCategory (gated master.manage).
  *
- * @returns Mảng value string của các danh mục active, sắp theo sort_order.
+ * @returns Option {label, value}: hiển thị label, lưu/submit value.
  */
-export async function fetchDocumentCategories(): Promise<string[]> {
+export interface DocumentCategoryOption {
+  label: string
+  value: string
+}
+
+export async function fetchDocumentCategories(): Promise<DocumentCategoryOption[]> {
   const { data } = await httpClient.get<MasterDataListResponse>('/document-categories')
-  return data.data.map((item) => item.value)
+  return data.data
+    .filter((item) => item.value && item.value.trim() !== '')
+    .map((item) => ({ value: item.value, label: item.label?.trim() || item.value }))
 }
 
 /**

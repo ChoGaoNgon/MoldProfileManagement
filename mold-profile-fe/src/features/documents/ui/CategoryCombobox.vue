@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { createLogger } from '@/shared/utils/logger'
-import { fetchDocumentCategories } from '@/features/master-data/api/masterDataApi'
+import { fetchDocumentCategories, type DocumentCategoryOption } from '@/features/master-data/api/masterDataApi'
 
 const log = createLogger('category-combobox')
 
@@ -25,10 +25,8 @@ const { data: categoriesData, isLoading } = useQuery({
   staleTime: 5 * 60 * 1000,
 })
 
-// Lọc bỏ value rỗng/null — UInputMenu (Reka UI) ném lỗi nếu có SelectItem value="".
-const options = computed<string[]>(() =>
-  (categoriesData.value ?? []).filter((v): v is string => typeof v === 'string' && v.trim() !== ''),
-)
+// Options {label, value}: hiển thị label, model/submit value. (api đã lọc value rỗng.)
+const options = computed<DocumentCategoryOption[]>(() => categoriesData.value ?? [])
 
 /**
  * Xử lý khi user chọn 1 option có sẵn trong dropdown.
@@ -58,6 +56,8 @@ function onCreate(item: string): void {
   <UInputMenu
     :model-value="props.modelValue || undefined"
     :items="options"
+    value-key="value"
+    label-key="label"
     :disabled="disabled || isLoading"
     :placeholder="isLoading ? 'Đang tải danh mục...' : 'Nhập hoặc chọn danh mục'"
     :create-item="true"
