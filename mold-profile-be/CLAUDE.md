@@ -6,7 +6,7 @@ Hướng dẫn cho AI/agent (và dev mới) làm việc trong repo này. Đọc 
 
 Đây là **backend của Webapp Quản lý Hồ sơ Khuôn (HTMP)**, khởi tạo từ template `point-management-sys` — **Spring Boot 3 multi-module** (groupId `vn.htmp.moldprofile`). Kiến trúc multi-module, các module giao tiếp qua interface, quản lý version tập trung ở root `pom.xml`.
 
-> **Lưu ý:** ngoài nền RBAC (`User`/`Permission`/`RoutePermission`), **domain khuôn (EPIC P1b) đã xong**: entity `Mold` + CRUD khuôn (`/molds`) + sản phẩm khuôn (`/molds/{id}/products`, `/overview`) + **upload CAD 2 pha** (`/molds/{id}/cad-files`, `/cad-files/{id}`) + **nhật ký hoạt động** (`activity_log` + đọc `/molds/{id}/activities`) — xem [`docs/DATABASE.md`](docs/DATABASE.md). Phần còn lại (thử khuôn, bàn giao, bảo trì, sự cố, shot, tài liệu — P2–P5) thêm dần theo [`docs/ROADMAP.md`](../docs/ROADMAP.md). Khi thêm nghiệp vụ: generate entity (`mybatis-generator`) rồi scaffold qua skill `springboot-create-api`.
+> **Lưu ý:** ngoài nền RBAC (`User`/`Permission`/`RoutePermission`), **domain khuôn (EPIC P1b) đã xong**: entity `Mold` + CRUD khuôn (`/molds`) + sản phẩm khuôn (`/molds/{id}/products`, `/overview`) + **upload CAD 2 pha** (`/molds/{id}/cad-files`, `/cad-files/{id}`) + **nhật ký hoạt động** (`activity_log` + đọc `/molds/{id}/activities`) + **thư viện tài liệu** (`documents`/`document_versions` versioning, route `/documents`, kéo sớm từ P6) — xem [`docs/DATABASE.md`](docs/DATABASE.md). Phần còn lại (thử khuôn, bàn giao, bảo trì, sự cố, shot — P2–P5) thêm dần theo [`docs/ROADMAP.md`](../docs/ROADMAP.md). Khi thêm nghiệp vụ: generate entity (`mybatis-generator`) rồi scaffold qua skill `springboot-create-api`.
 
 ## AI Agent — Skills Integration (BẮT BUỘC)
 
@@ -164,7 +164,7 @@ security/{core,google}: module hạ tầng ĐỘC LẬP — CHỈ application/ap
 ### Lưu trữ file & xử lý bất đồng bộ (file storage / async)
 - **`FileStorageService`** (interface `framework/storage`, impl `LocalFileStorageService`): `store(relativePath, InputStream)` ghi **streaming** + tạo thư mục cha; `resolve()` canonicalize + **chống path-traversal**; `delete()`/`exists()`. Root = `app.files.path` (`AppFileProperties`, mặc định `/app/files`; env `FILES_PATH`; staging/prod bind ra host `/opt/data/mold-profile/backend/files`). Caller tự dựng `relativePath` (vd CAD: `mold_cad/{moldId}/{uuid}.ext`).
 - Multipart giới hạn ~200MB cho CAD (`spring.servlet.multipart.max-file-size`); whitelist ext + max size ở `framework/constants/CadFile`.
-- Async: `@EnableAsync` ở `AsyncConfig`; xử lý hậu-upload nặng dùng executor riêng `cadUploadExecutor` (`@Async("cadUploadExecutor")`) — processor PHẢI là **bean tách biệt** (tránh self-invocation vô hiệu hoá `@Async`).
+- Async: `@EnableAsync` ở `AsyncConfig`; xử lý hậu-upload nặng dùng executor riêng `fileUploadExecutor` (`@Async("fileUploadExecutor")`) — processor PHẢI là **bean tách biệt** (tránh self-invocation vô hiệu hoá `@Async`). Processor checksum **dùng chung** `FileChecksumProcessor` (`business/.../service/impl/file/`, đổi tên từ `CadUploadProcessor`) cho cả CAD lẫn tài liệu: PROCESSING → SHA-256 → READY/FAILED. Service publish pha 2 **sau khi commit pha 1** (`TransactionSynchronization.afterCommit`) để thread async thấy row đã ghi.
 - Enum DB-code khuôn ở `framework/enums`: `EMoldStage` (molds.stage), `EFileStatus` (files.status). Mã quyền khuôn: `EPermissionCode.MOLD_VIEW/CREATE/EDIT/DELETE` = `mold.view/...`.
 
 ### Lombok & style

@@ -12,6 +12,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
+import vn.htmp.moldprofile.business.service.impl.file.FileChecksumProcessor;
 import vn.htmp.moldprofile.business.service.mold.CadFileService;
 import vn.htmp.moldprofile.dto.mold.cad.response.CadFileView;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
@@ -38,7 +39,7 @@ import java.util.stream.Collectors;
 /**
  * Triển khai upload CAD 2 pha:
  * - Pha 1 (@Transactional): validate → lưu file → tạo row files(STORED) → link mold_cad_files.
- * - Pha 2 (CadUploadProcessor @Async): PROCESSING → SHA-256 checksum → READY | FAILED.
+ * - Pha 2 (FileChecksumProcessor @Async): PROCESSING → SHA-256 checksum → READY | FAILED.
  */
 @Slf4j
 @Service
@@ -54,7 +55,7 @@ public class CadFileServiceImpl extends AbstractBaseService implements CadFileSe
      * Bean tách biệt để @Async qua AOP proxy có hiệu lực.
      * KHÔNG gọi this.process() — self-invocation bỏ qua proxy, phá 2-phase.
      */
-    private final CadUploadProcessor processor;
+    private final FileChecksumProcessor processor;
 
     @Override
     @Transactional

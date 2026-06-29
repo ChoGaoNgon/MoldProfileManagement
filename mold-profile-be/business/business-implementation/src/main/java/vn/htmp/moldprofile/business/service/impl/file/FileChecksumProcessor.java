@@ -1,4 +1,4 @@
-package vn.htmp.moldprofile.business.service.impl.mold;
+package vn.htmp.moldprofile.business.service.impl.file;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,18 +16,19 @@ import java.nio.file.Files;
 import java.security.MessageDigest;
 
 /**
- * Pha 2 (bất đồng bộ) của upload CAD: PROCESSING → checksum SHA-256 → READY | FAILED.
+ * Pha 2 (bất đồng bộ) của upload file 2 pha dùng chung cho CAD + Documents:
+ * PROCESSING → checksum SHA-256 → READY | FAILED.
  *
- * <p>Bean TÁCH BIỆT khỏi CadFileServiceImpl để @Async qua AOP proxy có hiệu lực.
- * Nếu để process() trong CadFileServiceImpl và gọi this.process() thì Spring KHÔNG bọc proxy
+ * <p>Bean TÁCH BIỆT khỏi service caller để @Async qua AOP proxy có hiệu lực.
+ * Nếu để process() trong service caller và gọi this.process() thì Spring KHÔNG bọc proxy
  * → @Async bị bỏ qua, checksum chạy trên thread gọi (vi phạm 2-phase upload).</p>
  *
- * <p>P1b chỉ tính checksum SHA-256. Thumbnail / 3D-metadata cắm vào đây ở slice 3D (P6).</p>
+ * <p>Hiện tính checksum SHA-256. Thumbnail / 3D-metadata cắm vào đây ở slice 3D (P6).</p>
  */
 @Slf4j
 @Component
 @AllArgsConstructor
-public class CadUploadProcessor {
+public class FileChecksumProcessor {
 
     private final FileEntityMapper fileMapper;
     private final FileStorageService storage;
@@ -38,7 +39,7 @@ public class CadUploadProcessor {
      *
      * @param fileId ID của row files cần xử lý (đã tồn tại trong DB sau pha 1)
      */
-    @Async("cadUploadExecutor")
+    @Async("fileUploadExecutor")
     public void process(Long fileId) {
         FileEntityCriteria c = new FileEntityCriteria();
         c.createCriteria()
@@ -46,7 +47,7 @@ public class CadUploadProcessor {
                 .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
         FileEntity f = fileMapper.selectOneByExample(c);
         if (f == null) {
-            log.warn("CadProcessSkipped fileId={} reason=not-found-or-deleted", fileId);
+            log.warn("FileProcessSkipped fileId={} reason=not-found-or-deleted", fileId);
             return;
         }
 
@@ -55,11 +56,11 @@ public class CadUploadProcessor {
         try {
             String checksum = sha256Hex(f.getStoragePath());
             setStatus(fileId, EFileStatus.READY, checksum, null);
-            log.info("CadProcessReady fileId={} size={}", fileId, f.getSizeBytes());
+            log.info("FileProcessReady fileId={} size={}", fileId, f.getSizeBytes());
         } catch (Exception e) {
             String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             setStatus(fileId, EFileStatus.FAILED, null, msg);
-            log.error("CadProcessFailed fileId={} error={}", fileId, msg);
+            log.error("FileProcessFailed fileId={} error={}", fileId, msg);
         }
     }
 

@@ -18,14 +18,14 @@ public class AsyncConfig implements AsyncConfigurer {
         return new SimpleAsyncTaskExecutor();
     }
 
-    /** Executor riêng cho xử lý hậu-upload CAD (checksum; sau này thumbnail/3D-metadata). */
-    @Bean(name = "cadUploadExecutor")
-    Executor cadUploadExecutor() {
+    /** Executor dùng chung cho xử lý hậu-upload file 2 pha (checksum CAD + Documents; sau này thumbnail/3D-metadata). */
+    @Bean(name = "fileUploadExecutor")
+    Executor fileUploadExecutor() {
         ThreadPoolTaskExecutor ex = new ThreadPoolTaskExecutor();
         ex.setCorePoolSize(2);
         ex.setMaxPoolSize(4);
         ex.setQueueCapacity(50);
-        ex.setThreadNamePrefix("cad-upload-");
+        ex.setThreadNamePrefix("file-upload-");
         ex.initialize();
         return ex;
     }

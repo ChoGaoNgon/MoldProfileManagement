@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn). Hết P1b — còn lại (thử khuôn, bàn giao, sự cố, bảo trì, shot, tài liệu…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6). Còn lại (thử khuôn, bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -80,6 +80,8 @@ erDiagram
 | `files` | **File** generic (upload CAD 2 pha: STORED→PROCESSING→READY/FAILED) | `id` |
 | `mold_cad_files` | Link N–N khuôn ↔ file CAD | `id` |
 | `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm | `id` |
+| `documents` | **Tài liệu** logic (thư viện chung, có nhiều version) | `id` |
+| `document_versions` | Phiên bản của tài liệu (trỏ `files`); hiện hành = `version_no` max active | `id` |
 
 > Ngoài ra có bảng `changelog` do **mybatis-migrations** tự tạo để theo dõi migration đã chạy — là metadata công cụ, không thuộc schema ứng dụng.
 
@@ -234,6 +236,15 @@ Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: ser
 **Đọc:** `GET /molds/{id}/activities` (quyền `mold.view`) trả timeline hoạt động của 1 khuôn (tăng dần created_at) — FE hiển thị trên màn chi tiết khuôn. Màn nhật ký toàn hệ thống (`activity.view`) để P6.
 **Phạm vi ghi hiện tại:** CRUD khuôn (`MOLD`) + thêm/xóa mã sản phẩm (`MOLD_PRODUCT`). `detail` (diff) chỉ áp cho `MOLD` qua `MoldDiff.TRACKED` (loại trường vòng đời/đếm shot: stage, total_shots, last*Date…); thao tác SP nắm đủ thông tin qua `action` + `code` + `summary` nên `detail` = null.
 
+### `documents` + `document_versions` — thư viện tài liệu (versioning)
+Thư viện tài liệu chung (route FE `documents`) có **nhiều phiên bản** mỗi tài liệu. Tái dùng bảng `files` + `FileStorageService` + upload **async 2 pha** (`FileChecksumProcessor` dùng chung với CAD). File lưu `documents/{documentId}/{uuid}.{ext}`. Whitelist ext `pdf/doc/docx/xls/xlsx/dwg` (`framework/constants/DocFile`), ≤200MB.
+
+**`documents`:** `id` PK · `name` VARCHAR(255) NOT NULL · `category` VARCHAR(100) (free-text, nhóm hiển thị) · audit + `del_flag`.
+
+**`document_versions`:** `id` PK · `document_id` FK→`documents` · `file_id` FK→`files` · `version_no` INT · `note` TEXT · audit + `del_flag`. **Index** `(document_id) WHERE del_flag=0`. **Version hiện hành = `version_no` lớn nhất trong version active** (không cờ is_current → xóa version hiện hành tự lùi version trước; version mới = max+1).
+
+**API** (RBAC): `GET/POST /documents`, `GET/PUT /documents/{id}` (`document.view`/`create`), `DELETE /documents/{id}` (`document.delete`), `POST /documents/{id}/versions` (`document.upload`), `GET …/versions/{vId}/download` (`document.view`, Content-Disposition UTF-8 dùng original_name), `POST …/versions/{vId}/reprocess` (`document.upload`, chạy lại pha 2 cho nút Retry), `DELETE …/versions/{vId}` (`document.delete`).
+
 ---
 
 ## Quan hệ & quy tắc nghiệp vụ
@@ -268,7 +279,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | Khuôn sự cố | `incident.view`, `incident.create`, `incident.fix` |
 | Bảo trì & bảo dưỡng | `maintenance.view`, `maintenance.record`, `maintenance.config` |
 | Nhập số shot SX | `shot.view`, `shot.record` |
-| Tài liệu | `document.view`, `document.upload`, `document.create` |
+| Tài liệu | `document.view`, `document.upload`, `document.create`, `document.delete` *(document.delete seed ở migration `20260628150000`, tách riêng quyền xóa)* |
 | Hệ thống | `dashboard.view`, `activity.view`, `master.manage`, `permission.manage` |
 
 - **route_permissions**: nội dung là dữ liệu cấu hình (route → quyền), quản trị qua feature `/admin/route-permissions`.
@@ -289,6 +300,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260628120000_create_activity_log.sql` | Bảng **`activity_log`** (nhật ký hoạt động) + index `created_at`/`mold_id`/`entity_type` |
 | `20260628130000_seed_route_mold_activities.sql` | Seed route `GET /molds/{id}/activities` → `mold.view` (đọc nhật ký theo khuôn) |
 | `20260628140000_create_files_and_mold_cad.sql` | Bảng **`files`** + **`mold_cad_files`** (upload CAD 2 pha) + seed routes `/molds/{id}/cad-files*` & `/cad-files/{fileId}*` → `mold.view/edit` |
+| `20260628150000_create_documents.sql` | Bảng **`documents`** + **`document_versions`** (thư viện tài liệu, versioning) + quyền mới **`document.delete`** (gán ADMIN) + seed routes `/documents*` → `document.view/upload/create/delete` |
 
 ## Ghi chú / việc còn lại
 

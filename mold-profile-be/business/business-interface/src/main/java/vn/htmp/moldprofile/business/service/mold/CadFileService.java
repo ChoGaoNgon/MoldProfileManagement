@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Upload/quản lý file CAD bất đồng bộ 2 pha (spec §16.2).
  * Pha 1 (sync): validate + lưu file + tạo row files(STORED) + link mold_cad_files.
- * Pha 2 (async): checksum SHA-256 → READY | FAILED (qua CadUploadProcessor).
+ * Pha 2 (async): checksum SHA-256 → READY | FAILED (qua FileChecksumProcessor).
  */
 public interface CadFileService {
 
