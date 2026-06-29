@@ -191,6 +191,10 @@ security/{core,google}: module hạ tầng ĐỘC LẬP — CHỈ application/ap
      - DXO `<Entity>ListDxo extends PaginatedListDxo` (thêm filter fields).
      - Controller: `@Valid <Entity>ListRequest request, BindingResult bindingResult` (Spring auto-bind query string), gọi `bindingResultWithValidate(bindingResult, request, service::listX)`. Cast `(Page<X>)` từ `Object` return.
      - **CẤM** `@RequestParam(value="pageNum", defaultValue="1")` style cho pagination/filter. Default values + validation constraints sống ở `PaginatedListRequest` base, KHÔNG ở controller annotation.
+   - **Multipart endpoints (upload file)** cũng đóng gói vào REQUEST + validate qua jakarta, KHÔNG `@RequestParam` rời rạc + check thủ công:
+     - REQUEST `<Action>Request extends REQUEST` gồm field text (`name`/`category`/`note`...) **và** `org.springframework.web.multipart.MultipartFile file` (Spring `@ModelAttribute` bind được cả file lẫn form fields trong `multipart/form-data`). Đặt constraint ngay trên field: `@RequiredNotBlank`/`@Size`/`@NotNull("File bắt buộc")`. `toDxo()` set cả file.
+     - Controller: `@Valid @ModelAttribute <Action>Request req, BindingResult br` + `consumes = MediaType.MULTIPART_FORM_DATA_VALUE`, gọi `bindingResultWithValidate(br, req, dxo -> service.x(dxo))` (cast return). Path param (vd `{moldId}`/`{docId}`) set vào req trước khi validate (`req.setDocumentId(docId)`).
+     - **CẤM** `@RequestParam("name") String name` + `if (name.isBlank()) throw new ServiceException(BAD_REQUEST,...)` (check độ dài/blank thủ công). Để jakarta validate → `BindException` → advice map 400. (Rule nghiệp vụ như whitelist ext/size file vẫn để ở service qua hằng số `framework/constants`, KHÔNG phải jakarta.)
 
 4. **Endpoint path**. KHÔNG `@RequestMapping` ở class. KHÔNG hardcode path. Khai ở `endpoint.yml`: `endpoint.admin.<entity>.<action>`. Controller dùng SpEL `@PostMapping(value = "${endpoint.admin.<entity>.<action>}")`.
 
@@ -223,6 +227,7 @@ security/{core,google}: module hạ tầng ĐỘC LẬP — CHỈ application/ap
 - Controller gọi service trực tiếp với REQUEST (skip DXO).
 - Truyền `currentUserId` qua DXO hoặc method param từ controller.
 - **List endpoint dùng `@RequestParam(value="pageNum", defaultValue="1") int pageNum, @RequestParam(value="pageSize", defaultValue="10") int pageSize` rời rạc trong controller — phải đóng gói qua `<Entity>ListRequest extends PaginatedListRequest`.**
+- **Multipart upload dùng `@RequestParam("name") String name` rời rạc + check thủ công `if (name.isBlank()) throw ServiceException(BAD_REQUEST,...)` / `if (name.length()>255)...`** — phải đóng gói vào `<Action>Request` (có `MultipartFile file`) bind bằng `@Valid @ModelAttribute` + jakarta constraint + `bindingResultWithValidate`. (Bài học #44: MoldDocument/Document create/addVersion từng check tay nhiều trường.)
 
 **Khi tạo feature CRUD mới**, agent PHẢI scaffold đầy đủ 10 mục trên trong cùng PR. Nếu không có thời gian → break thành sub-tasks, KHÔNG ship nửa vời.
 
