@@ -12,7 +12,7 @@ import vn.htmp.moldprofile.framework.validation.annotation.RequiredNotBlank;
 import java.lang.reflect.InvocationTargetException;
 
 /**
- * Request tạo tài liệu mới (multipart) — bind name/category từ form field, file từ phần multipart cùng tên.
+ * Request tạo tài liệu mới (multipart) — bind name/categoryId từ form field, file từ phần multipart cùng tên.
  */
 @Data
 public class CreateDocumentRequest extends REQUEST {
@@ -22,9 +22,8 @@ public class CreateDocumentRequest extends REQUEST {
     @Size(max = 255)
     private String name;
 
-    @Schema(description = "Phân loại tài liệu (tuỳ chọn)", example = "NMD")
-    @Size(max = 100)
-    private String category;
+    @Schema(description = "ID danh mục tài liệu (master_data, tuỳ chọn)", example = "1")
+    private Long categoryId;
 
     @Schema(description = "File tài liệu (multipart)")
     @NotNull(message = "File bắt buộc")
@@ -35,7 +34,7 @@ public class CreateDocumentRequest extends REQUEST {
         CreateDocumentDxo dxo = new CreateDocumentDxo();
         // Trim tên giữ hành vi cũ (loại khoảng trắng thừa trước khi lưu).
         dxo.setName(this.name == null ? null : this.name.trim());
-        dxo.setCategory(this.category);
+        dxo.setCategoryId(this.categoryId);
         dxo.setFile(this.file);
         return dxo;
     }

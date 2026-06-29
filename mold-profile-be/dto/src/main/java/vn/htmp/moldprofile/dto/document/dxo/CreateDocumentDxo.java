@@ -14,8 +14,8 @@ import vn.htmp.moldprofile.dto.common.PRM;
 @EqualsAndHashCode(callSuper = false)
 public class CreateDocumentDxo extends DXO {
     private String name;
-    private String category;
-    /** Gán bởi controller sau khi bind name/category từ @RequestParam. */
+    /** ID danh mục tài liệu (master_data.id), nullable. */
+    private Long categoryId;
     private MultipartFile file;
 
     @Override

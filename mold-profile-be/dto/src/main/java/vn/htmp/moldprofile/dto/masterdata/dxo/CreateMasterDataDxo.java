@@ -9,8 +9,6 @@ import vn.htmp.moldprofile.dto.common.PRM;
 @EqualsAndHashCode(callSuper = false)
 public class CreateMasterDataDxo extends DXO {
 
-    private String value;
-
     private String label;
 
     @Override

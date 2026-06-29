@@ -14,8 +14,6 @@ public class MasterData implements Serializable {
 
     private String categoryCode;
 
-    private String value;
-
     private String label;
 
     private Integer sortOrder;
@@ -37,7 +35,6 @@ public class MasterData implements Serializable {
     public enum Column {
         id("id", "id", "BIGINT", false),
         categoryCode("category_code", "categoryCode", "VARCHAR", false),
-        value("value", "value", "VARCHAR", false),
         label("label", "label", "VARCHAR", false),
         sortOrder("sort_order", "sortOrder", "INTEGER", false),
         active("active", "active", "SMALLINT", false),

@@ -1,9 +1,7 @@
 spring:
   datasource:
     driver-class-name: org.h2.Driver
-    # NON_KEYWORDS=VALUE: H2 2.2.x treats VALUE as reserved keyword; PostgreSQL không.
-    # master_data.value column cần được dùng không có quote trong generated mapper + schema.sql.
-    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=VALUE
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
     username: sa
     password: ""
   sql:

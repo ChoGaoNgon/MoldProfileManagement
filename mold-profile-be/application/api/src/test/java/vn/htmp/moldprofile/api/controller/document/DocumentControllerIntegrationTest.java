@@ -112,7 +112,7 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu A")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
@@ -167,7 +167,7 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu V2")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
@@ -211,7 +211,7 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu DL")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
@@ -254,7 +254,7 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu RP")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
@@ -296,7 +296,7 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu VD")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
@@ -355,15 +355,15 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu A")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();
         long docId = om.readTree(createBody).get("documentId").asLong();
 
-        // PUT → 204
-        String updateJson = "{\"name\":\"Tài liệu A2\",\"category\":\"MOLD\"}";
+        // PUT → 204; đổi danh mục từ id=1 (MOLD) sang id=2 (QC)
+        String updateJson = "{\"name\":\"Tài liệu A2\",\"categoryId\":2}";
         mockMvc.perform(
                         put("/documents/" + docId)
                                 .servletPath("/documents/" + docId)
@@ -372,14 +372,15 @@ class DocumentControllerIntegrationTest {
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isNoContent());
 
-        // GET /documents → list thấy tên và category mới
+        // GET /documents → list thấy tên mới + category(label)=QC + categoryId=2
         mockMvc.perform(
                         get("/documents")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].name").value("Tài liệu A2"))
-                .andExpect(jsonPath("$.data[0].category").value("MOLD"));
+                .andExpect(jsonPath("$.data[0].categoryId").value(2))
+                .andExpect(jsonPath("$.data[0].category").value("QC"));
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -397,7 +398,7 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu RBAC")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
@@ -487,29 +488,28 @@ class DocumentControllerIntegrationTest {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Ca 11: category MỚI (chưa có trong master_data) → auto-create + list/detail trả đúng value
+    // Ca 11: categoryId hợp lệ (seed QC id=2) → list/detail trả category(label)=QC + categoryId=2
     // ──────────────────────────────────────────────────────────────────────────
 
     @Test
-    void create_newCategory_autoCreatesMasterData_listAndDetailReturnValue() throws Exception {
-        byte[] bytes = "pdf-new-category-test".getBytes();
+    void create_validCategoryId_listAndDetailReturnLabelAndId() throws Exception {
+        byte[] bytes = "pdf-valid-category-test".getBytes();
         MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
 
         String createBody = mockMvc.perform(
                         multipart("/documents")
                                 .file(pdf)
-                                .param("name", "Tài liệu NewCat")
-                                .param("category", "BRAND_NEW_CAT")
+                                .param("name", "Tài liệu ValidCat")
+                                .param("categoryId", "2")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();
 
-        long docId = com.fasterxml.jackson.databind.ObjectMapper.class
-                .cast(om).readTree(createBody).get("documentId").asLong();
+        long docId = om.readTree(createBody).get("documentId").asLong();
         assertThat(docId).isPositive();
 
-        // list → category = "BRAND_NEW_CAT" cho tài liệu vừa tạo
+        // list → category = "QC" (label) + categoryId = 2 cho tài liệu vừa tạo
         String listBody = mockMvc.perform(
                         get("/documents")
                                 .servletPath("/documents")
@@ -517,61 +517,49 @@ class DocumentControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        com.fasterxml.jackson.databind.JsonNode listData = om.readTree(listBody).get("data");
-        String foundCategory = null;
-        for (com.fasterxml.jackson.databind.JsonNode item : listData) {
+        JsonNode listData = om.readTree(listBody).get("data");
+        JsonNode found = null;
+        for (JsonNode item : listData) {
             if (item.get("documentId").asLong() == docId) {
-                foundCategory = item.get("category").asText();
+                found = item;
                 break;
             }
         }
-        assertThat(foundCategory).describedAs("list phải trả category = BRAND_NEW_CAT").isEqualTo("BRAND_NEW_CAT");
+        assertThat(found).describedAs("list phải chứa tài liệu vừa tạo").isNotNull();
+        assertThat(found.get("category").asText()).describedAs("list category = label QC").isEqualTo("QC");
+        assertThat(found.get("categoryId").asLong()).describedAs("list categoryId = 2").isEqualTo(2);
 
-        // detail → category = "BRAND_NEW_CAT"
+        // detail → category = "QC", categoryId = 2
         mockMvc.perform(
                         get("/documents/" + docId)
                                 .servletPath("/documents/" + docId)
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.category").value("BRAND_NEW_CAT"));
-
-        // Xác nhận master_data đã tự tạo entry mới
-        Integer count = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM master_data WHERE category_code = 'documentCategory' AND value = 'BRAND_NEW_CAT'",
-                Integer.class);
-        assertThat(count).describedAs("master_data phải có entry auto-created BRAND_NEW_CAT").isEqualTo(1);
+                .andExpect(jsonPath("$.data.category").value("QC"))
+                .andExpect(jsonPath("$.data.categoryId").value(2));
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Ca 12: category ĐÃ CÓ (seed MOLD id=1) → dùng lại, KHÔNG tạo trùng
+    // Ca 12: categoryId rác (không tồn tại) → 400 (chặn FK rác, danh mục chỉ-chọn)
     // ──────────────────────────────────────────────────────────────────────────
 
     @Test
-    void create_existingCategory_reusesEntry_noNewRow() throws Exception {
-        byte[] bytes = "pdf-existing-cat-test".getBytes();
+    void create_invalidCategoryId_returns400() throws Exception {
+        byte[] bytes = "pdf-invalid-cat-test".getBytes();
         MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
-
-        int countBefore = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM master_data WHERE category_code = 'documentCategory' AND value = 'MOLD'",
-                Integer.class);
 
         mockMvc.perform(
                         multipart("/documents")
                                 .file(pdf)
-                                .param("name", "Tài liệu ExistCat")
-                                .param("category", "MOLD")
+                                .param("name", "Tài liệu BadCat")
+                                .param("categoryId", "999999")
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
-                .andExpect(status().isAccepted());
-
-        int countAfter = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM master_data WHERE category_code = 'documentCategory' AND value = 'MOLD'",
-                Integer.class);
-        assertThat(countAfter).describedAs("resolveOrCreate không tạo trùng: MOLD đã có → giữ nguyên").isEqualTo(countBefore);
+                .andExpect(status().isBadRequest());
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Ca 13: category rỗng (không gửi) → category = null trong list
+    // Ca 13: categoryId rỗng (không gửi) → category + categoryId = null trong list
     // ──────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -583,14 +571,14 @@ class DocumentControllerIntegrationTest {
                         multipart("/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu NoCat")
-                                // Không gửi param category
+                                // Không gửi param categoryId
                                 .servletPath("/documents")
                                 .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();
         long docId = om.readTree(createBody).get("documentId").asLong();
 
-        // list → category của tài liệu này phải null hoặc vắng mặt
+        // list → category + categoryId của tài liệu này phải null
         String listBody = mockMvc.perform(
                         get("/documents")
                                 .servletPath("/documents")
@@ -598,11 +586,13 @@ class DocumentControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        com.fasterxml.jackson.databind.JsonNode listData = om.readTree(listBody).get("data");
-        for (com.fasterxml.jackson.databind.JsonNode item : listData) {
+        JsonNode listData = om.readTree(listBody).get("data");
+        for (JsonNode item : listData) {
             if (item.get("documentId").asLong() == docId) {
                 assertThat(item.get("category").isNull())
-                        .describedAs("category rỗng khi tạo → category phải null trong list").isTrue();
+                        .describedAs("categoryId rỗng khi tạo → category phải null trong list").isTrue();
+                assertThat(item.get("categoryId").isNull())
+                        .describedAs("categoryId rỗng khi tạo → categoryId phải null trong list").isTrue();
                 break;
             }
         }
@@ -621,34 +611,5 @@ class DocumentControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").isArray())
                 .andExpect(jsonPath("$.data.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(3)));
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // Ca 15: DOC_EDITOR (KHÔNG có master.manage) tạo category MỚI → thành công
-    //         Xác nhận resolveOrCreate không bị chặn bởi RBAC
-    // ──────────────────────────────────────────────────────────────────────────
-
-    @Test
-    void editor_withoutMasterManage_autoCreatesNewCategory_viaResolveOrCreate() throws Exception {
-        byte[] bytes = "pdf-editor-cat-test".getBytes();
-        MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
-
-        // HPD02 = DOC_EDITOR — có document.create nhưng KHÔNG có master.manage
-        mockMvc.perform(
-                        multipart("/documents")
-                                .file(pdf)
-                                .param("name", "Tài liệu Editor AutoCat")
-                                .param("category", "EDITOR_AUTO_CAT")
-                                .servletPath("/documents")
-                                .header("Authorization", "Bearer " + editor()))
-                .andExpect(status().isAccepted());
-
-        // Xác nhận master_data tự có entry mới mà không cần master.manage
-        Integer count = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM master_data WHERE category_code = 'documentCategory' AND value = 'EDITOR_AUTO_CAT'",
-                Integer.class);
-        assertThat(count)
-                .describedAs("resolveOrCreate KHÔNG cần master.manage — editor gõ category mới vẫn auto-create được")
-                .isEqualTo(1);
     }
 }

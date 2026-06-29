@@ -14,10 +14,7 @@ public class MasterDataItem {
     @Schema(description = "Mã danh mục (vd documentCategory)")
     private String categoryCode;
 
-    @Schema(description = "Giá trị lưu trong DB")
-    private String value;
-
-    @Schema(description = "Nhãn hiển thị (mặc định = value khi không truyền)")
+    @Schema(description = "Nhãn hiển thị (vừa là text người dùng nhập, vừa hiển thị)")
     private String label;
 
     @Schema(description = "Thứ tự sắp xếp")
@@ -30,7 +27,6 @@ public class MasterDataItem {
         MasterDataItem item = new MasterDataItem();
         item.setId(entity.getId());
         item.setCategoryCode(entity.getCategoryCode());
-        item.setValue(entity.getValue());
         item.setLabel(entity.getLabel());
         item.setSortOrder(entity.getSortOrder());
         item.setActive(entity.getActive());

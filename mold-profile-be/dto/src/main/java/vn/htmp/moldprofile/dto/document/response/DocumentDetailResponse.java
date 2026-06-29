@@ -22,13 +22,16 @@ public class DocumentDetailResponse extends RESPONSE {
     /**
      * Xây response chi tiết tài liệu.
      *
-     * @param category giá trị text của category (đã resolve từ master_data qua category_id FK);
+     * @param category label text của category (đã resolve từ master_data qua category_id FK);
      *                 null nếu tài liệu chưa gắn category.
      */
     public static DocumentDetailResponse of(Document doc, String category, List<VersionView> versions) {
         Detail d = new Detail();
         d.setDocumentId(doc.getId());
         d.setName(doc.getName());
+        // categoryId lấy thẳng từ entity (FK) để form sửa pre-select combobox;
+        // category (label) là text hiển thị đã resolve từ master_data.
+        d.setCategoryId(doc.getCategoryId());
         d.setCategory(category);
         d.setVersions(versions);
         DocumentDetailResponse r = new DocumentDetailResponse();
@@ -36,11 +39,13 @@ public class DocumentDetailResponse extends RESPONSE {
         return r;
     }
 
-    /** Nested data object cho shape JSON phẳng (documentId/name/category/versions). */
+    /** Nested data object cho shape JSON phẳng (documentId/name/categoryId/category/versions). */
     @Data
     public static class Detail {
         private Long documentId;
         private String name;
+        /** FK master_data.id của danh mục (null nếu chưa gắn) — cho form sửa pre-select. */
+        private Long categoryId;
         private String category;
         /** Danh sách version active, sắp xếp version_no DESC (hiện hành đầu tiên). */
         private List<VersionView> versions;

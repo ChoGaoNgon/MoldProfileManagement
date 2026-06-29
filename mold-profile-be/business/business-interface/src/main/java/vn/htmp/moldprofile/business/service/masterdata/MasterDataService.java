@@ -15,8 +15,7 @@ public interface MasterDataService {
 
     /**
      * Tạo mới 1 entry trong category.
-     * label rỗng/null → tự set = value.
-     * Ném 409 nếu trùng (categoryCode, value) active.
+     * Ném 409 nếu trùng (categoryCode, label) active.
      */
     MasterDataItem create(String categoryCode, CreateMasterDataDxo dxo);
 
@@ -31,14 +30,4 @@ public interface MasterDataService {
      * Ném 404 nếu không tìm thấy entry active trong category.
      */
     void delete(String categoryCode, Long id);
-
-    /**
-     * Tìm (categoryCode, value, del_flag=0) → trả id nếu có.
-     * Không có → insertSelective (active=1) và trả id mới.
-     * Bắt DuplicateKeyException (race condition) → query lại lấy id.
-     *
-     * <p>KHÔNG đòi quyền master.manage — dùng nội bộ từ DocumentService
-     * dưới quyền ghi tài liệu để auto-create category khi người soạn gõ mới.</p>
-     */
-    long resolveOrCreate(String categoryCode, String value);
 }

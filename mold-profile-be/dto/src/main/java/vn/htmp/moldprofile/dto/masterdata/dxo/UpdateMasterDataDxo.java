@@ -10,8 +10,6 @@ import vn.htmp.moldprofile.dto.common.PRM;
 @EqualsAndHashCode(callSuper = false)
 public class UpdateMasterDataDxo extends DXO {
 
-    private String value;
-
     private String label;
 
     private Integer sortOrder;

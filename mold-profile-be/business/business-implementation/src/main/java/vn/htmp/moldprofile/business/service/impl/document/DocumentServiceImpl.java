@@ -14,7 +14,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.document.DocumentService;
 import vn.htmp.moldprofile.business.service.impl.file.FileChecksumProcessor;
-import vn.htmp.moldprofile.business.service.masterdata.MasterDataService;
 import vn.htmp.moldprofile.dto.document.dxo.AddVersionDxo;
 import vn.htmp.moldprofile.dto.document.dxo.CreateDocumentDxo;
 import vn.htmp.moldprofile.dto.document.dxo.UpdateDocumentDxo;
@@ -30,6 +29,7 @@ import vn.htmp.moldprofile.entity.generator.MasterData;
 import vn.htmp.moldprofile.entity.generator.MasterDataCriteria;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.framework.constants.DocFile;
+import vn.htmp.moldprofile.framework.constants.MasterDataCategory;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.enums.EFileStatus;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
@@ -73,13 +73,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
      */
     private final MoldMapper moldMapper;
     /**
-     * Resolve category value → id khi tạo/sửa tài liệu (resolveOrCreate không cần master.manage).
-     * Người soạn tài liệu có thể gõ category mới — BE tự tạo entry master_data.
-     */
-    private final MasterDataService masterDataService;
-    /**
-     * Lookup category_id → value text khi trả DocumentDetailResponse (không qua service list).
-     * 1 selectByPrimaryKey / get call thay vì load toàn bộ danh mục để filter.
+     * Lookup/validate category_id qua master_data:
+     * - validate categoryId nhập vào (active, đúng documentCategory) khi tạo/sửa tài liệu;
+     * - resolve category_id → label text khi trả DocumentDetailResponse (không qua service list).
      */
     private final MasterDataMapper masterDataMapper;
 
@@ -106,11 +102,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     public DocumentView create(CreateDocumentDxo dxo) {
         Document doc = new Document();
         doc.setName(dxo.getName());
-        // Resolve category value → master_data id. Người soạn tài liệu KHÔNG cần master.manage —
-        // resolveOrCreate tự tạo entry mới nếu chưa có (gated ở service nội bộ, không qua RBAC).
-        if (StringUtils.isNotBlank(dxo.getCategory())) {
-            doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
-        }
+        // Danh mục chỉ-chọn: categoryId phải là master_data active 'documentCategory' (hoặc null).
+        validateCategoryId(dxo.getCategoryId());
+        doc.setCategoryId(dxo.getCategoryId());
         // Tài liệu thư viện chung (global): mold_id = null, không gắn theo khuôn nào.
         // Tường minh để tách biệt khỏi tài liệu khuôn (mold_id != null).
         doc.setMoldId(null);
@@ -161,10 +155,11 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document patch = new Document();
         patch.setId(dxo.getDocumentId());
         patch.setName(dxo.getName());
-        // Cập nhật category_id khi có giá trị mới — blank/null giữ nguyên category hiện tại
+        // categoryId != null → validate + set; null giữ nguyên category hiện tại
         // (updateByPrimaryKeySelective bỏ qua null; không force-clear qua selective update).
-        if (StringUtils.isNotBlank(dxo.getCategory())) {
-            patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
+        if (dxo.getCategoryId() != null) {
+            validateCategoryId(dxo.getCategoryId());
+            patch.setCategoryId(dxo.getCategoryId());
         }
         documentMapper.updateByPrimaryKeySelective(patch);
         log.info("DocumentUpdated id={}", dxo.getDocumentId());
@@ -258,10 +253,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         ensureMoldExists(moldId);
         Document doc = new Document();
         doc.setName(dxo.getName());
-        // Resolve category value → master_data id (giống create global; không cần master.manage).
-        if (StringUtils.isNotBlank(dxo.getCategory())) {
-            doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
-        }
+        // Danh mục chỉ-chọn: categoryId phải là master_data active 'documentCategory' (hoặc null).
+        validateCategoryId(dxo.getCategoryId());
+        doc.setCategoryId(dxo.getCategoryId());
         // Gắn tài liệu vào khuôn — khác global library (mold_id IS NULL).
         doc.setMoldId(moldId);
         doc.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
@@ -298,9 +292,10 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document patch = new Document();
         patch.setId(dxo.getDocumentId());
         patch.setName(dxo.getName());
-        // Cập nhật category_id khi có giá trị mới — blank/null giữ nguyên category hiện tại.
-        if (StringUtils.isNotBlank(dxo.getCategory())) {
-            patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory().trim()));
+        // categoryId != null → validate + set; null giữ nguyên category hiện tại.
+        if (dxo.getCategoryId() != null) {
+            validateCategoryId(dxo.getCategoryId());
+            patch.setCategoryId(dxo.getCategoryId());
         }
         documentMapper.updateByPrimaryKeySelective(patch);
         log.info("MoldDocumentUpdated moldId={} docId={}", moldId, dxo.getDocumentId());
@@ -535,10 +530,10 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     }
 
     /**
-     * Lookup category_id → value text từ master_data, chỉ lấy entry chưa xóa mềm (del_flag=0).
+     * Lookup category_id → label text từ master_data, chỉ lấy entry chưa xóa mềm (del_flag=0).
      * Dùng cho DocumentDetailResponse khi entity chỉ có FK (category_id), không có text.
      * Trả null nếu categoryId là null hoặc entry đã del_flag=1 — khớp hành vi list (join mc.del_flag=0).
-     * active=0 nhưng del_flag=0 vẫn trả value (cho phép category bị tắt nhưng chưa xóa).
+     * active=0 nhưng del_flag=0 vẫn trả label (cho phép category bị tắt nhưng chưa xóa).
      */
     private String resolveCategoryValue(Long categoryId) {
         if (categoryId == null) return null;
@@ -547,7 +542,26 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
                 .andIdEqualTo(categoryId)
                 .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
         MasterData md = masterDataMapper.selectOneByExample(c);
-        return md != null ? md.getValue() : null;
+        return md != null ? md.getLabel() : null;
+    }
+
+    /**
+     * Validate categoryId nhập từ client (danh mục chỉ-chọn, không tạo-mới tại chỗ).
+     * null → OK (tài liệu không gắn danh mục). Khác null → phải là master_data active,
+     * đúng category_code='documentCategory', chưa xóa mềm; nếu không → 400 (chặn FK rác).
+     */
+    private void validateCategoryId(Long categoryId) {
+        if (categoryId == null) return;
+        MasterDataCriteria c = new MasterDataCriteria();
+        c.createCriteria()
+                .andIdEqualTo(categoryId)
+                .andCategoryCodeEqualTo(MasterDataCategory.DOCUMENT_CATEGORY)
+                .andActiveEqualTo((short) 1)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        if (masterDataMapper.countByExample(c) == 0) {
+            throw new ServiceException(HttpStatus.BAD_REQUEST,
+                    "Danh mục tài liệu không hợp lệ: categoryId=" + categoryId);
+        }
     }
 
     /**

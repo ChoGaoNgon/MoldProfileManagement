@@ -4,7 +4,6 @@
   <resultMap id="BaseResultMap" type="vn.htmp.moldprofile.entity.generator.MasterData">
     <id column="id" jdbcType="BIGINT" property="id" />
     <result column="category_code" jdbcType="VARCHAR" property="categoryCode" />
-    <result column="value" jdbcType="VARCHAR" property="value" />
     <result column="label" jdbcType="VARCHAR" property="label" />
     <result column="sort_order" jdbcType="INTEGER" property="sortOrder" />
     <result column="active" jdbcType="SMALLINT" property="active" />
@@ -73,7 +72,7 @@
     </where>
   </sql>
   <sql id="Base_Column_List">
-    id, category_code, value, label, sort_order, active, created_by, created_at, updated_by, 
+    id, category_code, label, sort_order, active, created_by, created_at, updated_by, 
     updated_at, del_flag
   </sql>
   <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.MasterDataCriteria" resultMap="BaseResultMap">
@@ -107,23 +106,20 @@
     </if>
   </delete>
   <insert id="insert" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MasterData" useGeneratedKeys="true">
-    insert into master_data (category_code, value, label, 
-      sort_order, active, created_by, 
-      created_at, updated_by, updated_at, 
-      del_flag)
-    values (#{categoryCode,jdbcType=VARCHAR}, #{value,jdbcType=VARCHAR}, #{label,jdbcType=VARCHAR}, 
-      #{sortOrder,jdbcType=INTEGER}, #{active,jdbcType=SMALLINT}, #{createdBy,jdbcType=VARCHAR}, 
-      #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, 
-      #{delFlag,jdbcType=SMALLINT})
+    insert into master_data (category_code, label, sort_order, 
+      active, created_by, created_at, 
+      updated_by, updated_at, del_flag
+      )
+    values (#{categoryCode,jdbcType=VARCHAR}, #{label,jdbcType=VARCHAR}, #{sortOrder,jdbcType=INTEGER}, 
+      #{active,jdbcType=SMALLINT}, #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, 
+      #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}
+      )
   </insert>
   <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MasterData" useGeneratedKeys="true">
     insert into master_data
     <trim prefix="(" suffix=")" suffixOverrides=",">
       <if test="categoryCode != null">
         category_code,
-      </if>
-      <if test="value != null">
-        value,
       </if>
       <if test="label != null">
         label,
@@ -153,9 +149,6 @@
     <trim prefix="values (" suffix=")" suffixOverrides=",">
       <if test="categoryCode != null">
         #{categoryCode,jdbcType=VARCHAR},
-      </if>
-      <if test="value != null">
-        #{value,jdbcType=VARCHAR},
       </if>
       <if test="label != null">
         #{label,jdbcType=VARCHAR},
@@ -198,9 +191,6 @@
       <if test="record.categoryCode != null">
         category_code = #{record.categoryCode,jdbcType=VARCHAR},
       </if>
-      <if test="record.value != null">
-        value = #{record.value,jdbcType=VARCHAR},
-      </if>
       <if test="record.label != null">
         label = #{record.label,jdbcType=VARCHAR},
       </if>
@@ -234,7 +224,6 @@
     update master_data
     set id = #{record.id,jdbcType=BIGINT},
       category_code = #{record.categoryCode,jdbcType=VARCHAR},
-      value = #{record.value,jdbcType=VARCHAR},
       label = #{record.label,jdbcType=VARCHAR},
       sort_order = #{record.sortOrder,jdbcType=INTEGER},
       active = #{record.active,jdbcType=SMALLINT},
@@ -252,9 +241,6 @@
     <set>
       <if test="categoryCode != null">
         category_code = #{categoryCode,jdbcType=VARCHAR},
-      </if>
-      <if test="value != null">
-        value = #{value,jdbcType=VARCHAR},
       </if>
       <if test="label != null">
         label = #{label,jdbcType=VARCHAR},
@@ -286,7 +272,6 @@
   <update id="updateByPrimaryKey" parameterType="vn.htmp.moldprofile.entity.generator.MasterData">
     update master_data
     set category_code = #{categoryCode,jdbcType=VARCHAR},
-      value = #{value,jdbcType=VARCHAR},
       label = #{label,jdbcType=VARCHAR},
       sort_order = #{sortOrder,jdbcType=INTEGER},
       active = #{active,jdbcType=SMALLINT},

@@ -117,7 +117,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu Khuôn A")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -172,7 +172,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu V2")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -215,7 +215,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu DL")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -259,7 +259,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu RP")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -309,7 +309,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu DelVer")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -367,15 +367,15 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu Meta A")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();
         long docId = om.readTree(createBody).get("documentId").asLong();
 
-        // PUT metadata → 204
-        String updateJson = "{\"name\":\"Tài liệu Meta B\",\"category\":\"MOLD\"}";
+        // PUT metadata → 204; đổi danh mục từ id=1 (MOLD) sang id=2 (QC)
+        String updateJson = "{\"name\":\"Tài liệu Meta B\",\"categoryId\":2}";
         mockMvc.perform(
                         put("/molds/1/documents/" + docId)
                                 .servletPath("/molds/1/documents/" + docId)
@@ -384,14 +384,15 @@ class MoldDocumentControllerIntegrationTest {
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isNoContent());
 
-        // GET /molds/1/documents → list thấy tên và category mới
+        // GET /molds/1/documents → list thấy tên mới + category(label)=QC + categoryId=2
         mockMvc.perform(
                         get("/molds/1/documents")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].name").value("Tài liệu Meta B"))
-                .andExpect(jsonPath("$.data[0].category").value("MOLD"));
+                .andExpect(jsonPath("$.data[0].categoryId").value(2))
+                .andExpect(jsonPath("$.data[0].category").value("QC"));
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -407,7 +408,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu Xóa")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -464,7 +465,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu RBAC")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -516,7 +517,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu Scope")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -555,7 +556,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu Khuôn GlobalBlock")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -589,7 +590,7 @@ class MoldDocumentControllerIntegrationTest {
                         multipart("/molds/1/documents")
                                 .file(pdf)
                                 .param("name", "Tài liệu Global Sep")
-                                .param("category", "NMD")
+                                .param("categoryId", "1")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -625,19 +626,19 @@ class MoldDocumentControllerIntegrationTest {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Ca 13: tài liệu khuôn với category MỚI → auto-create master_data + list trả đúng value
+    // Ca 13: tài liệu khuôn với categoryId hợp lệ (seed STANDARD id=3) → list/detail trả label+id
     // ──────────────────────────────────────────────────────────────────────────
 
     @Test
-    void createForMold_newCategory_autoCreatesMasterData_listReturnsValue() throws Exception {
-        byte[] bytes = "mold-doc-new-cat-test".getBytes();
+    void createForMold_validCategoryId_listAndDetailReturnLabelAndId() throws Exception {
+        byte[] bytes = "mold-doc-valid-cat-test".getBytes();
         MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
 
         String createBody = mockMvc.perform(
                         multipart("/molds/1/documents")
                                 .file(pdf)
-                                .param("name", "Tài liệu Khuôn NewCat")
-                                .param("category", "MOLD_SPEC")
+                                .param("name", "Tài liệu Khuôn ValidCat")
+                                .param("categoryId", "3")
                                 .servletPath("/molds/1/documents")
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isAccepted())
@@ -646,7 +647,7 @@ class MoldDocumentControllerIntegrationTest {
         long docId = om.readTree(createBody).get("documentId").asLong();
         assertThat(docId).isPositive();
 
-        // list → category = "MOLD_SPEC"
+        // list → category = "STANDARD" (label) + categoryId = 3
         String listBody = mockMvc.perform(
                         get("/molds/1/documents")
                                 .servletPath("/molds/1/documents")
@@ -655,28 +656,44 @@ class MoldDocumentControllerIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         JsonNode listData = om.readTree(listBody).get("data");
-        String foundCategory = null;
+        JsonNode found = null;
         for (JsonNode item : listData) {
             if (item.get("documentId").asLong() == docId) {
-                foundCategory = item.get("category").asText();
+                found = item;
                 break;
             }
         }
-        assertThat(foundCategory).describedAs("list tài liệu khuôn phải trả category = MOLD_SPEC").isEqualTo("MOLD_SPEC");
+        assertThat(found).describedAs("list tài liệu khuôn phải chứa doc vừa tạo").isNotNull();
+        assertThat(found.get("category").asText()).describedAs("list category = label STANDARD").isEqualTo("STANDARD");
+        assertThat(found.get("categoryId").asLong()).describedAs("list categoryId = 3").isEqualTo(3);
 
-        // detail → category = "MOLD_SPEC"
+        // detail → category = "STANDARD", categoryId = 3
         mockMvc.perform(
                         get("/molds/1/documents/" + docId)
                                 .servletPath("/molds/1/documents/" + docId)
                                 .header("Authorization", "Bearer " + editor()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.category").value("MOLD_SPEC"));
+                .andExpect(jsonPath("$.data.category").value("STANDARD"))
+                .andExpect(jsonPath("$.data.categoryId").value(3));
+    }
 
-        // Xác nhận master_data auto-created
-        Integer count = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM master_data WHERE category_code = 'documentCategory' AND value = 'MOLD_SPEC'",
-                Integer.class);
-        assertThat(count).describedAs("master_data phải có entry auto-created MOLD_SPEC").isEqualTo(1);
+    // ──────────────────────────────────────────────────────────────────────────
+    // Ca 13b: tài liệu khuôn với categoryId rác → 400 (danh mục chỉ-chọn, chặn FK rác)
+    // ──────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void createForMold_invalidCategoryId_returns400() throws Exception {
+        byte[] bytes = "mold-doc-invalid-cat-test".getBytes();
+        MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
+
+        mockMvc.perform(
+                        multipart("/molds/1/documents")
+                                .file(pdf)
+                                .param("name", "Tài liệu Khuôn BadCat")
+                                .param("categoryId", "999999")
+                                .servletPath("/molds/1/documents")
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isBadRequest());
     }
 
     // ──────────────────────────────────────────────────────────────────────────

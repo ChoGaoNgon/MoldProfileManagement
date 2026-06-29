@@ -14,11 +14,7 @@ import java.lang.reflect.InvocationTargetException;
 @EqualsAndHashCode(callSuper = false)
 public class UpdateMasterDataRequest extends REQUEST {
 
-    @Schema(description = "Giá trị mới (unique trong category)")
-    @Size(max = 255)
-    private String value;
-
-    @Schema(description = "Nhãn hiển thị mới")
+    @Schema(description = "Nhãn hiển thị mới (unique trong category)")
     @Size(max = 255)
     private String label;
 
@@ -31,7 +27,6 @@ public class UpdateMasterDataRequest extends REQUEST {
     @Override
     public UpdateMasterDataDxo toDxo() throws IllegalAccessException, InstantiationException, InvocationTargetException {
         UpdateMasterDataDxo dxo = new UpdateMasterDataDxo();
-        dxo.setValue(this.value);
         dxo.setLabel(this.label);
         dxo.setSortOrder(this.sortOrder);
         dxo.setActive(this.active);

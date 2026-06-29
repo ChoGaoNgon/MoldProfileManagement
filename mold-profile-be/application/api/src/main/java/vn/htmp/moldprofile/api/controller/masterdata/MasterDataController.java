@@ -41,7 +41,7 @@ public class MasterDataController extends AbstractBaseController {
         return ResponseEntity.ok(MasterDataListResponse.of(masterDataService.list(categoryCode)));
     }
 
-    @Operation(summary = "Tạo mới giá trị trong danh mục (409 nếu trùng value)")
+    @Operation(summary = "Tạo mới giá trị trong danh mục (409 nếu trùng label)")
     @PreAuthorize("hasAuthority('master.manage')")
     @PostMapping(value = "${endpoint.master_data.create}")
     public ResponseEntity<MasterDataItem> create(

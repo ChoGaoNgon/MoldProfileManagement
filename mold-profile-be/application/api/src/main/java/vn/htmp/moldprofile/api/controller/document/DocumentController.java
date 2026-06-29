@@ -34,6 +34,7 @@ import vn.htmp.moldprofile.dto.document.response.DocumentListResponse;
 import vn.htmp.moldprofile.dto.document.response.DocumentView;
 import vn.htmp.moldprofile.dto.document.response.VersionView;
 import vn.htmp.moldprofile.dto.masterdata.response.MasterDataListResponse;
+import vn.htmp.moldprofile.framework.constants.MasterDataCategory;
 
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
@@ -167,6 +168,7 @@ public class DocumentController extends AbstractBaseController {
     @PreAuthorize("hasAuthority('document.view')")
     @GetMapping("${endpoint.document.categories}")
     public ResponseEntity<MasterDataListResponse> categories() {
-        return ResponseEntity.ok(MasterDataListResponse.of(masterDataService.list("documentCategory")));
+        return ResponseEntity.ok(MasterDataListResponse.of(
+                masterDataService.list(MasterDataCategory.DOCUMENT_CATEGORY)));
     }
 }

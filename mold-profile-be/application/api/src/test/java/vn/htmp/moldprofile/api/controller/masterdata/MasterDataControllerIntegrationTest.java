@@ -80,7 +80,7 @@ class MasterDataControllerIntegrationTest {
 
     @Test
     void create_masterMgr_returns201_itemVisible() throws Exception {
-        String json = "{\"value\":\"TEST_CREATE\",\"label\":\"Tạo mới test\"}";
+        String json = "{\"label\":\"TEST_CREATE\"}";
 
         String body = mockMvc.perform(
                         post("/master-data/documentCategory")
@@ -92,8 +92,8 @@ class MasterDataControllerIntegrationTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         JsonNode item = om.readTree(body);
-        assertThat(item.get("value").asText()).isEqualTo("TEST_CREATE");
-        assertThat(item.get("label").asText()).isEqualTo("Tạo mới test");
+        assertThat(item.get("label").asText()).isEqualTo("TEST_CREATE");
+        assertThat(item.has("value")).describedAs("đã bỏ cột value").isFalse();
         assertThat(item.get("id").asLong()).isPositive();
     }
 
@@ -108,7 +108,7 @@ class MasterDataControllerIntegrationTest {
                         post("/master-data/documentCategory")
                                 .servletPath("/master-data/documentCategory")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"value\":\"TEST_UPDATE\"}")
+                                .content("{\"label\":\"TEST_UPDATE\"}")
                                 .header("Authorization", "Bearer " + masterMgr()))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -135,7 +135,7 @@ class MasterDataControllerIntegrationTest {
                         post("/master-data/documentCategory")
                                 .servletPath("/master-data/documentCategory")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"value\":\"TEST_DELETE\"}")
+                                .content("{\"label\":\"TEST_DELETE\"}")
                                 .header("Authorization", "Bearer " + masterMgr()))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -181,7 +181,7 @@ class MasterDataControllerIntegrationTest {
                         post("/master-data/documentCategory")
                                 .servletPath("/master-data/documentCategory")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"value\":\"UNAUTHORIZED\"}")
+                                .content("{\"label\":\"UNAUTHORIZED\"}")
                                 .header("Authorization", "Bearer " + docAdmin()))
                 .andExpect(status().isForbidden());
 
@@ -203,12 +203,12 @@ class MasterDataControllerIntegrationTest {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Ca 6: tạo trùng value → 409 Conflict
+    // Ca 6: tạo trùng label → 409 Conflict
     // ──────────────────────────────────────────────────────────────────────────
 
     @Test
-    void create_duplicateValue_returns409() throws Exception {
-        String json = "{\"value\":\"DUP_VALUE\"}";
+    void create_duplicateLabel_returns409() throws Exception {
+        String json = "{\"label\":\"DUP_LABEL\"}";
 
         // Lần 1 → 201 Created
         mockMvc.perform(

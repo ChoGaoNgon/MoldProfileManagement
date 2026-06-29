@@ -185,9 +185,10 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
 VALUES ('GET', '/document-categories', 8, 'system', 'system');
 
--- Seed vài master_data documentCategory dùng cho test (id tường minh để tránh xung đột PK)
-INSERT INTO master_data (id, category_code, value, label, sort_order, active, created_by, updated_by)
-VALUES (1, 'documentCategory', 'MOLD',     'Tài liệu khuôn',     0, 1, 'system', 'system'),
-       (2, 'documentCategory', 'QC',       'Tài liệu chất lượng',1, 1, 'system', 'system'),
-       (3, 'documentCategory', 'STANDARD', 'Tiêu chuẩn',         2, 1, 'system', 'system');
+-- Seed vài master_data documentCategory dùng cho test (id tường minh để tránh xung đột PK).
+-- label vừa là khóa hiển thị (đã bỏ cột value) — document list/detail trả category = label.
+INSERT INTO master_data (id, category_code, label, sort_order, active, created_by, updated_by)
+VALUES (1, 'documentCategory', 'MOLD',     0, 1, 'system', 'system'),
+       (2, 'documentCategory', 'QC',       1, 1, 'system', 'system'),
+       (3, 'documentCategory', 'STANDARD', 2, 1, 'system', 'system');
 ALTER TABLE master_data ALTER COLUMN id RESTART WITH 100;
