@@ -27,6 +27,7 @@ import vn.htmp.moldprofile.entity.generator.DocumentVersion;
 import vn.htmp.moldprofile.entity.generator.DocumentVersionCriteria;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
 import vn.htmp.moldprofile.entity.generator.MasterData;
+import vn.htmp.moldprofile.entity.generator.MasterDataCriteria;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.framework.constants.DocFile;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
@@ -534,13 +535,18 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     }
 
     /**
-     * Lookup category_id → value text từ master_data.
+     * Lookup category_id → value text từ master_data, chỉ lấy entry chưa xóa mềm (del_flag=0).
      * Dùng cho DocumentDetailResponse khi entity chỉ có FK (category_id), không có text.
-     * Trả null nếu categoryId là null hoặc không tìm thấy entry (đã xóa mềm).
+     * Trả null nếu categoryId là null hoặc entry đã del_flag=1 — khớp hành vi list (join mc.del_flag=0).
+     * active=0 nhưng del_flag=0 vẫn trả value (cho phép category bị tắt nhưng chưa xóa).
      */
     private String resolveCategoryValue(Long categoryId) {
         if (categoryId == null) return null;
-        MasterData md = masterDataMapper.selectByPrimaryKey(categoryId);
+        MasterDataCriteria c = new MasterDataCriteria();
+        c.createCriteria()
+                .andIdEqualTo(categoryId)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        MasterData md = masterDataMapper.selectOneByExample(c);
         return md != null ? md.getValue() : null;
     }
 

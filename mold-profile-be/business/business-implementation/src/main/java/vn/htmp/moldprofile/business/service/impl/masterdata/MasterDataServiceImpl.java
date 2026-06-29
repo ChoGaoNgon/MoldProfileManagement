@@ -27,6 +27,11 @@ import java.util.stream.Collectors;
 public class MasterDataServiceImpl extends AbstractBaseService implements MasterDataService {
 
     private final MasterDataMapper masterDataMapper;
+    /**
+     * Bean tách biệt thực hiện INSERT trong REQUIRES_NEW transaction.
+     * Cần proxy riêng để DuplicateKeyException trong tx con không poison tx tạo tài liệu bên ngoài.
+     */
+    private final MasterDataInserter masterDataInserter;
 
     @Override
     public List<MasterDataItem> list(String categoryCode) {
@@ -45,19 +50,28 @@ public class MasterDataServiceImpl extends AbstractBaseService implements Master
     @Override
     @Transactional
     public MasterDataItem create(String categoryCode, CreateMasterDataDxo dxo) {
-        // 409 nếu trùng (categoryCode, value) active
-        checkDuplicate(categoryCode, dxo.getValue(), null);
+        // Trim để "MOLD " và "MOLD" không tạo 2 entry riêng biệt.
+        String trimmedValue = StringUtils.trimToEmpty(dxo.getValue());
+        // 409 nếu trùng (categoryCode, value) active — pre-check trước INSERT.
+        checkDuplicate(categoryCode, trimmedValue, null);
 
         MasterData entity = new MasterData();
         entity.setCategoryCode(categoryCode);
-        entity.setValue(dxo.getValue());
+        entity.setValue(trimmedValue);
         // label rỗng/null → fallback về value
-        entity.setLabel(StringUtils.isBlank(dxo.getLabel()) ? dxo.getValue() : dxo.getLabel());
+        entity.setLabel(StringUtils.isBlank(dxo.getLabel()) ? trimmedValue : dxo.getLabel());
         entity.setActive((short) 1);
         entity.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
 
-        masterDataMapper.insertSelective(entity);
-        log.info("MasterDataCreated categoryCode={} value={} id={}", categoryCode, dxo.getValue(), entity.getId());
+        try {
+            masterDataMapper.insertSelective(entity);
+        } catch (DuplicateKeyException e) {
+            // Race condition: 2 admin tạo cùng (categoryCode, value) đồng thời —
+            // pre-check chưa thấy dup nhưng INSERT đụng unique index → trả 409 thay vì 500.
+            throw new ServiceException(HttpStatus.CONFLICT,
+                    "Giá trị '" + trimmedValue + "' đã tồn tại trong danh mục " + categoryCode, "ECONFLICT");
+        }
+        log.info("MasterDataCreated categoryCode={} value={} id={}", categoryCode, trimmedValue, entity.getId());
         return MasterDataItem.from(masterDataMapper.selectByPrimaryKey(entity.getId()));
     }
 
@@ -66,15 +80,18 @@ public class MasterDataServiceImpl extends AbstractBaseService implements Master
     public void update(String categoryCode, Long id, UpdateMasterDataDxo dxo) {
         MasterData existing = findActiveOrThrow(categoryCode, id);
 
+        // Trim để "MOLD " và "MOLD" không tạo 2 entry riêng biệt.
+        String trimmedValue = dxo.getValue() != null ? StringUtils.trimToEmpty(dxo.getValue()) : null;
+
         // Nếu đổi value → kiểm trùng (bỏ qua chính nó)
-        if (dxo.getValue() != null && !dxo.getValue().equals(existing.getValue())) {
-            checkDuplicate(categoryCode, dxo.getValue(), id);
+        if (trimmedValue != null && !trimmedValue.equals(existing.getValue())) {
+            checkDuplicate(categoryCode, trimmedValue, id);
         }
 
         MasterData patch = new MasterData();
         patch.setId(id);
-        if (dxo.getValue() != null) {
-            patch.setValue(dxo.getValue());
+        if (trimmedValue != null) {
+            patch.setValue(trimmedValue);
         }
         if (dxo.getLabel() != null) {
             patch.setLabel(dxo.getLabel());
@@ -105,34 +122,32 @@ public class MasterDataServiceImpl extends AbstractBaseService implements Master
     @Override
     @Transactional
     public long resolveOrCreate(String categoryCode, String value) {
+        // Trim để "MOLD " và "MOLD" không resolve thành 2 entry riêng biệt.
+        String trimmed = StringUtils.trimToEmpty(value);
+
         MasterDataCriteria criteria = new MasterDataCriteria();
         criteria.createCriteria()
                 .andCategoryCodeEqualTo(categoryCode)
-                .andValueEqualTo(value)
+                .andValueEqualTo(trimmed)
                 .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
         MasterData existing = masterDataMapper.selectOneByExample(criteria);
         if (existing != null) {
             return existing.getId();
         }
 
-        MasterData entity = new MasterData();
-        entity.setCategoryCode(categoryCode);
-        entity.setValue(value);
-        entity.setLabel(value);
-        entity.setActive((short) 1);
-        entity.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
-
         try {
-            masterDataMapper.insertSelective(entity);
-            log.info("MasterDataAutoCreated categoryCode={} value={} id={}", categoryCode, value, entity.getId());
-            return entity.getId();
+            // INSERT chạy trong REQUIRES_NEW (tx con riêng) — nếu dup key thì chỉ tx con rollback;
+            // tx ngoài (tạo tài liệu) KHÔNG bị poison và có thể tiếp tục query lại được id.
+            long id = masterDataInserter.insertReturningId(categoryCode, trimmed, trimmed);
+            log.info("MasterDataAutoCreated categoryCode={} value={} id={}", categoryCode, trimmed, id);
+            return id;
         } catch (DuplicateKeyException ex) {
-            // Race condition: 2 thread đồng thời insert cùng (categoryCode, value) → query lại
-            log.warn("MasterDataResolveRace categoryCode={} value={} — querying again", categoryCode, value);
+            // Race condition: tx con đã rollback sạch → tx ngoài vẫn active → query lại an toàn.
+            log.warn("MasterDataResolveRace categoryCode={} value={} — querying again", categoryCode, trimmed);
             MasterData raced = masterDataMapper.selectOneByExample(criteria);
             if (raced == null) {
                 throw new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Cannot resolve master data after duplicate key: " + categoryCode + "/" + value);
+                        "Cannot resolve master data after duplicate key: " + categoryCode + "/" + trimmed);
             }
             return raced.getId();
         }
