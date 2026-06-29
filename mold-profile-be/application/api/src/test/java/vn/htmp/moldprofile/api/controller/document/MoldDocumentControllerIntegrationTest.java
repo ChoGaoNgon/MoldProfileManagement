@@ -534,6 +534,49 @@ class MoldDocumentControllerIntegrationTest {
     // Ca 11 (Global tách biệt): doc khuôn KHÔNG lọt vào thư viện chung GET /documents
     // ──────────────────────────────────────────────────────────────────────────
 
+    // ──────────────────────────────────────────────────────────────────────────
+    // Ca 12 (Bảo mật route global): doc khuôn KHÔNG truy cập được qua /documents/{id}
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Tài liệu khuôn (mold_id != null) KHÔNG được truy cập qua route thư viện chung /documents/{id}.
+     * HPD01 có document.view + document.delete (DOC_ADMIN) nhưng KHÔNG có mold.document.*.
+     * Mọi thao tác global trên docId thuộc khuôn phải trả 404 — tránh dò id xuyên scope.
+     */
+    @Test
+    void moldDocument_notAccessibleViaGlobalRoute() throws Exception {
+        byte[] bytes = "mold-doc-global-block-test".getBytes();
+        MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
+
+        // HPMD01 tạo tài liệu cho mold 1 → lấy docId
+        String createBody = mockMvc.perform(
+                        multipart("/molds/1/documents")
+                                .file(pdf)
+                                .param("name", "Tài liệu Khuôn GlobalBlock")
+                                .param("category", "NMD")
+                                .servletPath("/molds/1/documents")
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        long docId = om.readTree(createBody).get("documentId").asLong();
+        assertThat(docId).describedAs("documentId phải dương").isPositive();
+
+        // HPD01 (DOC_ADMIN, có document.view + document.delete, KHÔNG có mold.document.*)
+        // GET /documents/{docId} → 404 (tài liệu khuôn không lộ qua route global)
+        mockMvc.perform(
+                        get("/documents/" + docId)
+                                .servletPath("/documents/" + docId)
+                                .header("Authorization", "Bearer " + globalDocViewer()))
+                .andExpect(status().isNotFound());
+
+        // DELETE /documents/{docId} → 404 (tài liệu khuôn không xóa được qua route global)
+        mockMvc.perform(
+                        delete("/documents/" + docId)
+                                .servletPath("/documents/" + docId)
+                                .header("Authorization", "Bearer " + globalDocViewer()))
+                .andExpect(status().isNotFound());
+    }
+
     @Test
     void globalSeparation_moldDoc_notInGlobalLibrary() throws Exception {
         byte[] bytes = "mold-doc-global-sep-test".getBytes();

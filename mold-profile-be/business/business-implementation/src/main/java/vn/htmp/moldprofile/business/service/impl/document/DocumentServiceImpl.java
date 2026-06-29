@@ -172,6 +172,8 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
 
     @Override
     public Resource download(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
         if (f == null) {
@@ -183,7 +185,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
 
     @Override
     public String downloadName(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
         // Trả originalName để Content-Disposition đúng (không phải tên UUID trên đĩa).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
         if (f == null || f.getOriginalName() == null) {
@@ -194,6 +198,8 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
 
     @Override
     public void reprocess(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         log.info("DocumentReprocess docId={} versionId={}", documentId, versionId);
         // Không trong transaction → gọi trực tiếp (không cần afterCommit).
@@ -203,6 +209,8 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     @Override
     @Transactional
     public void deleteVersion(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         DocumentVersion vPatch = new DocumentVersion();
         vPatch.setId(v.getId());
@@ -434,11 +442,16 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         return versionMapper.selectByExample(c);
     }
 
-    /** Tìm tài liệu active; 404 nếu không tồn tại hoặc đã xóa mềm. */
+    /**
+     * Tìm tài liệu active và là tài liệu chung (global library, mold_id IS NULL).
+     * 404 nếu không tồn tại, đã xóa mềm, hoặc là tài liệu khuôn (mold_id != null).
+     * Dùng làm scope-gate đầu mọi thao tác global để ngăn truy cập tài liệu khuôn qua route chung.
+     */
     private Document findActiveOrThrow(Long id) {
         DocumentCriteria c = new DocumentCriteria();
         c.createCriteria()
                 .andIdEqualTo(id)
+                .andMoldIdIsNull()
                 .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
         Document d = documentMapper.selectOneByExample(c);
         if (d == null) {
