@@ -14,8 +14,6 @@ public class Document implements Serializable {
 
     private String name;
 
-    private String category;
-
     private String createdBy;
 
     private Date createdAt;
@@ -28,18 +26,20 @@ public class Document implements Serializable {
 
     private Long moldId;
 
+    private Long categoryId;
+
     private static final long serialVersionUID = 1L;
 
     public enum Column {
         id("id", "id", "BIGINT", false),
         name("name", "name", "VARCHAR", false),
-        category("category", "category", "VARCHAR", false),
         createdBy("created_by", "createdBy", "VARCHAR", false),
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
         updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
         delFlag("del_flag", "delFlag", "SMALLINT", false),
-        moldId("mold_id", "moldId", "BIGINT", false);
+        moldId("mold_id", "moldId", "BIGINT", false),
+        categoryId("category_id", "categoryId", "BIGINT", false);
 
         private static final String BEGINNING_DELIMITER = "\"";
 

@@ -23,7 +23,7 @@ public class DocumentDetailResponse extends RESPONSE {
         Detail d = new Detail();
         d.setDocumentId(doc.getId());
         d.setName(doc.getName());
-        d.setCategory(doc.getCategory());
+        // TODO(Task3): category resolved via MasterData join (category text → category_id FK)
         d.setVersions(versions);
         DocumentDetailResponse r = new DocumentDetailResponse();
         r.setData(d);

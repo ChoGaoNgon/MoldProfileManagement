@@ -142,6 +142,9 @@
         <table tableName="document_versions" domainObjectName="DocumentVersion" mapperName="DocumentVersionMapper">
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
         </table>
+        <table tableName="master_data" domainObjectName="MasterData" mapperName="MasterDataMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
     </context>
 
 </generatorConfiguration>

@@ -158,3 +158,36 @@ WHERE NOT EXISTS (
      WHERE rp.http_method  = routes.m
        AND rp.path_pattern = routes.p
 );
+
+-- Master Data permission (id=14) + role MASTER_MGR (id=10) + user HPMM01.
+-- KHÔNG cấp master.manage cho ADMIN/USER để giữ Effective*PermissionsIntegrationTest.
+INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
+VALUES (14, 'master.manage', 'Quản lý Master Data', 'system', 'system');
+
+INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
+VALUES (10, 'MASTER_MGR', 'Master Data manager', 'system', 'system');
+
+INSERT INTO role_permissions (role_id, permission_id) VALUES (10, 14);
+
+INSERT INTO users (emp_code, portal_uid, full_name, email, active, created_by, updated_by)
+VALUES ('HPMM01', 401, 'Master Mgr', 'mastermgr@htmp.vn', 1, 'system', 'system');
+
+INSERT INTO user_roles (emp_code, role_id) VALUES ('HPMM01', 10);
+
+-- route_permissions cho master-data CRUD (master.manage = permission_id 14)
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',    '/master-data/{categoryCode}',      14, 'system', 'system'),
+    ('POST',   '/master-data/{categoryCode}',      14, 'system', 'system'),
+    ('PUT',    '/master-data/{categoryCode}/{id}', 14, 'system', 'system'),
+    ('DELETE', '/master-data/{categoryCode}/{id}', 14, 'system', 'system');
+
+-- route_permissions cho /document-categories (document.view = permission_id 8, phục vụ combobox)
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
+VALUES ('GET', '/document-categories', 8, 'system', 'system');
+
+-- Seed vài master_data documentCategory dùng cho test (id tường minh để tránh xung đột PK)
+INSERT INTO master_data (id, category_code, value, label, sort_order, active, created_by, updated_by)
+VALUES (1, 'documentCategory', 'MOLD',     'Tài liệu khuôn',     0, 1, 'system', 'system'),
+       (2, 'documentCategory', 'QC',       'Tài liệu chất lượng',1, 1, 'system', 'system'),
+       (3, 'documentCategory', 'STANDARD', 'Tiêu chuẩn',         2, 1, 'system', 'system');
+ALTER TABLE master_data ALTER COLUMN id RESTART WITH 100;
