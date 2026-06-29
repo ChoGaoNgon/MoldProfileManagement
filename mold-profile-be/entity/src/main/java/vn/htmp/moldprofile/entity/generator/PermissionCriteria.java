@@ -503,6 +503,16 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
+        public Criteria andCreatedByLike(String value) {
+            addCriterion("created_by like", value, "createdBy");
+            return (Criteria) this;
+        }
+
+        public Criteria andCreatedByNotLike(String value) {
+            addCriterion("created_by not like", value, "createdBy");
+            return (Criteria) this;
+        }
+
         public Criteria andCreatedByIn(List<String> values) {
             addCriterion("created_by in", values, "createdBy");
             return (Criteria) this;
@@ -680,6 +690,16 @@ public class PermissionCriteria {
 
         public Criteria andUpdatedByLessThanOrEqualToColumn(Permission.Column column) {
             addCriterion(new StringBuilder("updated_by <= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andUpdatedByLike(String value) {
+            addCriterion("updated_by like", value, "updatedBy");
+            return (Criteria) this;
+        }
+
+        public Criteria andUpdatedByNotLike(String value) {
+            addCriterion("updated_by not like", value, "updatedBy");
             return (Criteria) this;
         }
 
@@ -883,6 +903,106 @@ public class PermissionCriteria {
             return (Criteria) this;
         }
 
+        public Criteria andCategoryIsNull() {
+            addCriterion("category is null");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryIsNotNull() {
+            addCriterion("category is not null");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryEqualTo(String value) {
+            addCriterion("category =", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryEqualToColumn(Permission.Column column) {
+            addCriterion(new StringBuilder("category = ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryNotEqualTo(String value) {
+            addCriterion("category <>", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryNotEqualToColumn(Permission.Column column) {
+            addCriterion(new StringBuilder("category <> ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryGreaterThan(String value) {
+            addCriterion("category >", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryGreaterThanColumn(Permission.Column column) {
+            addCriterion(new StringBuilder("category > ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryGreaterThanOrEqualTo(String value) {
+            addCriterion("category >=", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryGreaterThanOrEqualToColumn(Permission.Column column) {
+            addCriterion(new StringBuilder("category >= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryLessThan(String value) {
+            addCriterion("category <", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryLessThanColumn(Permission.Column column) {
+            addCriterion(new StringBuilder("category < ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryLessThanOrEqualTo(String value) {
+            addCriterion("category <=", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryLessThanOrEqualToColumn(Permission.Column column) {
+            addCriterion(new StringBuilder("category <= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryLike(String value) {
+            addCriterion("category like", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryNotLike(String value) {
+            addCriterion("category not like", value, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryIn(List<String> values) {
+            addCriterion("category in", values, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryNotIn(List<String> values) {
+            addCriterion("category not in", values, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryBetween(String value1, String value2) {
+            addCriterion("category between", value1, value2, "category");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryNotBetween(String value1, String value2) {
+            addCriterion("category not between", value1, value2, "category");
+            return (Criteria) this;
+        }
+
         public Criteria andPermissionCodeLikeInsensitive(String value) {
             addCriterion("upper(permission_code) like", value.toUpperCase(), "permissionCode");
             return (Criteria) this;
@@ -890,6 +1010,21 @@ public class PermissionCriteria {
 
         public Criteria andPermissionNameLikeInsensitive(String value) {
             addCriterion("upper(permission_name) like", value.toUpperCase(), "permissionName");
+            return (Criteria) this;
+        }
+
+        public Criteria andCreatedByLikeInsensitive(String value) {
+            addCriterion("upper(created_by) like", value.toUpperCase(), "createdBy");
+            return (Criteria) this;
+        }
+
+        public Criteria andUpdatedByLikeInsensitive(String value) {
+            addCriterion("upper(updated_by) like", value.toUpperCase(), "updatedBy");
+            return (Criteria) this;
+        }
+
+        public Criteria andCategoryLikeInsensitive(String value) {
+            addCriterion("upper(category) like", value.toUpperCase(), "category");
             return (Criteria) this;
         }
 

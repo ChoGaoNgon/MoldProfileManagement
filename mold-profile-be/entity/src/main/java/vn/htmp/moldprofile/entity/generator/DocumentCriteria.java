@@ -903,6 +903,96 @@ public class DocumentCriteria {
             return (Criteria) this;
         }
 
+        public Criteria andMoldIdIsNull() {
+            addCriterion("mold_id is null");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdIsNotNull() {
+            addCriterion("mold_id is not null");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdEqualTo(Long value) {
+            addCriterion("mold_id =", value, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdEqualToColumn(Document.Column column) {
+            addCriterion(new StringBuilder("mold_id = ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdNotEqualTo(Long value) {
+            addCriterion("mold_id <>", value, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdNotEqualToColumn(Document.Column column) {
+            addCriterion(new StringBuilder("mold_id <> ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdGreaterThan(Long value) {
+            addCriterion("mold_id >", value, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdGreaterThanColumn(Document.Column column) {
+            addCriterion(new StringBuilder("mold_id > ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdGreaterThanOrEqualTo(Long value) {
+            addCriterion("mold_id >=", value, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdGreaterThanOrEqualToColumn(Document.Column column) {
+            addCriterion(new StringBuilder("mold_id >= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdLessThan(Long value) {
+            addCriterion("mold_id <", value, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdLessThanColumn(Document.Column column) {
+            addCriterion(new StringBuilder("mold_id < ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdLessThanOrEqualTo(Long value) {
+            addCriterion("mold_id <=", value, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdLessThanOrEqualToColumn(Document.Column column) {
+            addCriterion(new StringBuilder("mold_id <= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdIn(List<Long> values) {
+            addCriterion("mold_id in", values, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdNotIn(List<Long> values) {
+            addCriterion("mold_id not in", values, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdBetween(Long value1, Long value2) {
+            addCriterion("mold_id between", value1, value2, "moldId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMoldIdNotBetween(Long value1, Long value2) {
+            addCriterion("mold_id not between", value1, value2, "moldId");
+            return (Criteria) this;
+        }
+
         public Criteria andNameLikeInsensitive(String value) {
             addCriterion("upper(name) like", value.toUpperCase(), "name");
             return (Criteria) this;

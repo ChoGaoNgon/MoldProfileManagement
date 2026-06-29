@@ -86,6 +86,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document doc = new Document();
         doc.setName(dxo.getName());
         doc.setCategory(dxo.getCategory());
+        // Tài liệu thư viện chung (global): mold_id = null, không gắn theo khuôn nào.
+        // Tường minh để tách biệt khỏi tài liệu khuôn (mold_id != null).
+        doc.setMoldId(null);
         doc.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
         documentMapper.insertSelective(doc);
 

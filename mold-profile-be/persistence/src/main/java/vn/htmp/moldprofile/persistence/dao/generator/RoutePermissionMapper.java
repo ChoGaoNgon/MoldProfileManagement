@@ -1,11 +1,11 @@
 package vn.htmp.moldprofile.persistence.dao.generator;
 
 import java.util.List;
-import vn.htmp.moldprofile.entity.generator.RoutePermission;
-import vn.htmp.moldprofile.entity.generator.RoutePermissionCriteria;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.session.RowBounds;
+import vn.htmp.moldprofile.entity.generator.RoutePermission;
+import vn.htmp.moldprofile.entity.generator.RoutePermissionCriteria;
 
 @Mapper
 public interface RoutePermissionMapper {

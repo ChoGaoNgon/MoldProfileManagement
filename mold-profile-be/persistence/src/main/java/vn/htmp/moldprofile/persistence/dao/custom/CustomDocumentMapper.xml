@@ -49,6 +49,7 @@
         )
                  LEFT JOIN files f ON f.id = v.file_id
         WHERE d.del_flag = 0
+          AND d.mold_id IS NULL
         ORDER BY d.category NULLS LAST, d.name
     </select>
 
