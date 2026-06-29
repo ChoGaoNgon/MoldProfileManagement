@@ -114,6 +114,32 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('POST',   '/documents/{id}/versions/{vId}/reprocess',9,  'system', 'system'),
     ('DELETE', '/documents/{id}/versions/{vId}',          11, 'system', 'system');
 
+-- Quyền tài liệu khuôn (ids 12,13 nối tiếp; hiện có 1..11)
+INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
+VALUES (12, 'mold.document.view', 'Xem tài liệu khuôn',    'system','system'),
+       (13, 'mold.document.edit', 'Quản lý tài liệu khuôn', 'system','system');
+-- Roles riêng: MDOC_EDITOR (view+edit), MDOC_VIEWER (chỉ view). users HPMD01/HPMD02.
+-- KHÔNG cấp mold.document.* cho ADMIN/USER (tránh vỡ Effective*PermissionsIntegrationTest).
+INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
+VALUES (8, 'MDOC_EDITOR','Mold doc editor','system','system'),
+       (9, 'MDOC_VIEWER','Mold doc viewer','system','system');
+INSERT INTO role_permissions (role_id, permission_id) VALUES (8,12),(8,13),(9,12);
+INSERT INTO users (emp_code, portal_uid, full_name, email, active, created_by, updated_by)
+VALUES ('HPMD01',301,'MDoc Editor','mde@htmp.vn',1,'system','system'),
+       ('HPMD02',302,'MDoc Viewer','mdv@htmp.vn',1,'system','system');
+INSERT INTO user_roles (emp_code, role_id) VALUES ('HPMD01',8),('HPMD02',9);
+-- route_permissions tài liệu khuôn (servletPath)
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',    '/molds/{moldId}/documents',                                  12, 'system', 'system'),
+    ('POST',   '/molds/{moldId}/documents',                                  13, 'system', 'system'),
+    ('GET',    '/molds/{moldId}/documents/{docId}',                          12, 'system', 'system'),
+    ('PUT',    '/molds/{moldId}/documents/{docId}',                          13, 'system', 'system'),
+    ('DELETE', '/molds/{moldId}/documents/{docId}',                          13, 'system', 'system'),
+    ('POST',   '/molds/{moldId}/documents/{docId}/versions',                 13, 'system', 'system'),
+    ('GET',    '/molds/{moldId}/documents/{docId}/versions/{vId}/download',  12, 'system', 'system'),
+    ('POST',   '/molds/{moldId}/documents/{docId}/versions/{vId}/reprocess', 13, 'system', 'system'),
+    ('DELETE', '/molds/{moldId}/documents/{docId}/versions/{vId}',           13, 'system', 'system');
+
 -- route_permissions cho CAD upload (servletPath, không có /api/v1 prefix).
 -- permission_id: mold.view=4, mold.edit=6 (khớp seed data.sql dòng trên).
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)

@@ -239,7 +239,9 @@ Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: ser
 ### `documents` + `document_versions` — thư viện tài liệu (versioning)
 Thư viện tài liệu chung (route FE `documents`) có **nhiều phiên bản** mỗi tài liệu. Tái dùng bảng `files` + `FileStorageService` + upload **async 2 pha** (`FileChecksumProcessor` dùng chung với CAD). File lưu `documents/{documentId}/{uuid}.{ext}`. Whitelist ext `pdf/doc/docx/xls/xlsx/dwg` (`framework/constants/DocFile`), ≤200MB.
 
-**`documents`:** `id` PK · `name` VARCHAR(255) NOT NULL · `category` VARCHAR(100) (free-text, nhóm hiển thị) · audit + `del_flag`.
+**`documents`:** `id` PK · `name` VARCHAR(255) NOT NULL · `category` VARCHAR(100) (free-text, nhóm hiển thị) · **`mold_id` BIGINT NULL** (FK→`molds`; `NULL` = thư viện chung route `documents`, có giá trị = tài liệu **của khuôn đó** — tab Tài liệu trong chi tiết khuôn) · audit + `del_flag`. Index `(mold_id) WHERE del_flag=0`.
+
+> **Tài liệu theo khuôn:** API song song `/molds/{moldId}/documents*` (RBAC riêng `mold.document.view`/`mold.document.edit`), service verify tài liệu thuộc đúng khuôn (404 nếu lệch). Thư viện chung lọc `mold_id IS NULL`. Cùng cơ chế version/upload async/FileChecksumProcessor.
 
 **`document_versions`:** `id` PK · `document_id` FK→`documents` · `file_id` FK→`files` · `version_no` INT · `note` TEXT · audit + `del_flag`. **Index** `(document_id) WHERE del_flag=0`. **Version hiện hành = `version_no` lớn nhất trong version active** (không cờ is_current → xóa version hiện hành tự lùi version trước; version mới = max+1).
 
@@ -279,7 +281,8 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | Khuôn sự cố | `incident.view`, `incident.create`, `incident.fix` |
 | Bảo trì & bảo dưỡng | `maintenance.view`, `maintenance.record`, `maintenance.config` |
 | Nhập số shot SX | `shot.view`, `shot.record` |
-| Tài liệu | `document.view`, `document.upload`, `document.create`, `document.delete` *(document.delete seed ở migration `20260628150000`, tách riêng quyền xóa)* |
+| Tài liệu (chung) | `document.view`, `document.upload`, `document.create`, `document.delete` *(document.delete seed ở `20260628150000`)* |
+| Tài liệu theo khuôn | `mold.document.view`, `mold.document.edit` *(seed ở `20260629000000`; edit = thêm/sửa/upload/xóa, tách khỏi document.* và mold.edit)* |
 | Hệ thống | `dashboard.view`, `activity.view`, `master.manage`, `permission.manage` |
 
 - **route_permissions**: nội dung là dữ liệu cấu hình (route → quyền), quản trị qua feature `/admin/route-permissions`.
@@ -301,6 +304,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260628130000_seed_route_mold_activities.sql` | Seed route `GET /molds/{id}/activities` → `mold.view` (đọc nhật ký theo khuôn) |
 | `20260628140000_create_files_and_mold_cad.sql` | Bảng **`files`** + **`mold_cad_files`** (upload CAD 2 pha) + seed routes `/molds/{id}/cad-files*` & `/cad-files/{fileId}*` → `mold.view/edit` |
 | `20260628150000_create_documents.sql` | Bảng **`documents`** + **`document_versions`** (thư viện tài liệu, versioning) + quyền mới **`document.delete`** (gán ADMIN) + seed routes `/documents*` → `document.view/upload/create/delete` |
+| `20260629000000_mold_documents.sql` | Thêm **`documents.mold_id`** (tài liệu theo khuôn) + quyền **`mold.document.view/edit`** (gán ADMIN) + seed routes `/molds/{moldId}/documents*` |
 
 ## Ghi chú / việc còn lại
 

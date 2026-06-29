@@ -25,6 +25,7 @@ import vn.htmp.moldprofile.entity.generator.DocumentCriteria;
 import vn.htmp.moldprofile.entity.generator.DocumentVersion;
 import vn.htmp.moldprofile.entity.generator.DocumentVersionCriteria;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
+import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.framework.constants.DocFile;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.enums.EFileStatus;
@@ -35,6 +36,7 @@ import vn.htmp.moldprofile.persistence.dao.custom.CustomDocumentMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.DocumentMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.DocumentVersionMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -62,6 +64,10 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
      * KHÔNG gọi this.process() — self-invocation bỏ qua proxy, phá 2-phase upload.
      */
     private final FileChecksumProcessor processor;
+    /**
+     * Dùng để kiểm tra khuôn tồn tại trong ensureMoldExists (giống CadFileServiceImpl).
+     */
+    private final MoldMapper moldMapper;
 
     @Override
     public List<DocumentView> list() {
@@ -86,6 +92,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document doc = new Document();
         doc.setName(dxo.getName());
         doc.setCategory(dxo.getCategory());
+        // Tài liệu thư viện chung (global): mold_id = null, không gắn theo khuôn nào.
+        // Tường minh để tách biệt khỏi tài liệu khuôn (mold_id != null).
+        doc.setMoldId(null);
         doc.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
         documentMapper.insertSelective(doc);
 
@@ -163,6 +172,8 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
 
     @Override
     public Resource download(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
         if (f == null) {
@@ -174,7 +185,9 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
 
     @Override
     public String downloadName(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
         // Trả originalName để Content-Disposition đúng (không phải tên UUID trên đĩa).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
         if (f == null || f.getOriginalName() == null) {
@@ -185,6 +198,8 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
 
     @Override
     public void reprocess(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         log.info("DocumentReprocess docId={} versionId={}", documentId, versionId);
         // Không trong transaction → gọi trực tiếp (không cần afterCommit).
@@ -194,12 +209,159 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     @Override
     @Transactional
     public void deleteVersion(Long documentId, Long versionId) {
+        // Chặn tài liệu khuôn lọt qua route global (mold_id IS NULL gate).
+        findActiveOrThrow(documentId);
         DocumentVersion v = findVersionOrThrow(documentId, versionId);
         DocumentVersion vPatch = new DocumentVersion();
         vPatch.setId(v.getId());
         vPatch.setDelFlag(EDeleteFlag.DELETED.getCode());
         versionMapper.updateByPrimaryKeySelective(vPatch);
         log.info("DocumentVersionDeleted docId={} versionId={}", documentId, versionId);
+    }
+
+    // ---- Mold-scoped operations ----
+
+    @Override
+    public List<DocumentView> listByMold(Long moldId) {
+        ensureMoldExists(moldId);
+        return customDocumentMapper.findListWithCurrentVersionByMold(moldId).stream()
+                .map(r -> DocumentView.of(r, r.getVersionCount()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public DocumentView createForMold(Long moldId, CreateDocumentDxo dxo) {
+        ensureMoldExists(moldId);
+        Document doc = new Document();
+        doc.setName(dxo.getName());
+        doc.setCategory(dxo.getCategory());
+        // Gắn tài liệu vào khuôn — khác global library (mold_id IS NULL).
+        doc.setMoldId(moldId);
+        doc.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
+        documentMapper.insertSelective(doc);
+
+        Long fileId = storeFile(doc.getId(), dxo.getFile());
+        createVersion(doc.getId(), fileId, 1, null);
+
+        log.info("MoldDocumentCreated moldId={} docId={} name={}", moldId, doc.getId(), doc.getName());
+        triggerProcessingAfterCommit(fileId);
+
+        DocumentListRow row = customDocumentMapper.findOneWithCurrentVersion(doc.getId());
+        if (row == null) {
+            throw new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Tạo tài liệu khuôn thành công nhưng không truy xuất được view: id=" + doc.getId());
+        }
+        return DocumentView.of(row, row.getVersionCount());
+    }
+
+    @Override
+    public DocumentDetailResponse getScoped(Long moldId, Long docId) {
+        Document doc = findActiveOrThrowScoped(moldId, docId);
+        List<VersionView> versions = activeVersionsDesc(docId).stream()
+                .map(v -> VersionView.of(v, fileMapper.selectByPrimaryKey(v.getFileId())))
+                .collect(Collectors.toList());
+        return DocumentDetailResponse.of(doc, versions);
+    }
+
+    @Override
+    @Transactional
+    public void updateMetaScoped(Long moldId, UpdateDocumentDxo dxo) {
+        findActiveOrThrowScoped(moldId, dxo.getDocumentId());
+        Document patch = new Document();
+        patch.setId(dxo.getDocumentId());
+        patch.setName(dxo.getName());
+        patch.setCategory(dxo.getCategory());
+        documentMapper.updateByPrimaryKeySelective(patch);
+        log.info("MoldDocumentUpdated moldId={} docId={}", moldId, dxo.getDocumentId());
+    }
+
+    @Override
+    @Transactional
+    public void deleteScoped(Long moldId, Long docId) {
+        findActiveOrThrowScoped(moldId, docId);
+
+        Document dp = new Document();
+        dp.setId(docId);
+        dp.setDelFlag(EDeleteFlag.DELETED.getCode());
+        documentMapper.updateByPrimaryKeySelective(dp);
+
+        // Soft-delete toàn bộ version active của tài liệu khuôn cùng lúc.
+        DocumentVersionCriteria vc = new DocumentVersionCriteria();
+        vc.createCriteria()
+                .andDocumentIdEqualTo(docId)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        DocumentVersion vPatch = new DocumentVersion();
+        vPatch.setDelFlag(EDeleteFlag.DELETED.getCode());
+        versionMapper.updateByExampleSelective(vPatch, vc);
+
+        log.info("MoldDocumentDeleted moldId={} docId={}", moldId, docId);
+    }
+
+    @Override
+    @Transactional
+    public VersionView addVersionScoped(Long moldId, AddVersionDxo dxo) {
+        findActiveOrThrowScoped(moldId, dxo.getDocumentId());
+        int next = nextVersionNo(dxo.getDocumentId());
+        Long fileId = storeFile(dxo.getDocumentId(), dxo.getFile());
+        DocumentVersion v;
+        try {
+            v = createVersion(dxo.getDocumentId(), fileId, next, dxo.getNote());
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // Hai request đồng thời cùng tính được nextVersionNo → unique index ngăn trùng.
+            throw new ServiceException(HttpStatus.CONFLICT,
+                    "Phiên bản đang được tạo đồng thời, vui lòng thử lại", "ECONFLICT");
+        }
+
+        log.info("MoldDocumentVersionAdded moldId={} docId={} versionNo={}", moldId, dxo.getDocumentId(), next);
+        triggerProcessingAfterCommit(fileId);
+
+        return VersionView.of(v, fileMapper.selectByPrimaryKey(fileId));
+    }
+
+    @Override
+    public Resource downloadScoped(Long moldId, Long docId, Long versionId) {
+        findActiveOrThrowScoped(moldId, docId);
+        DocumentVersion v = findVersionOrThrow(docId, versionId);
+        FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
+        if (f == null) {
+            throw new ServiceException(HttpStatus.NOT_FOUND,
+                    "File của version không tồn tại: versionId=" + versionId);
+        }
+        return new PathResource(storage.resolve(f.getStoragePath()));
+    }
+
+    @Override
+    public String downloadNameScoped(Long moldId, Long docId, Long versionId) {
+        // Scope verify trước; trả originalName cho Content-Disposition đúng (không phải tên UUID trên đĩa).
+        findActiveOrThrowScoped(moldId, docId);
+        DocumentVersion v = findVersionOrThrow(docId, versionId);
+        FileEntity f = fileMapper.selectByPrimaryKey(v.getFileId());
+        if (f == null || f.getOriginalName() == null) {
+            return "document";
+        }
+        return f.getOriginalName();
+    }
+
+    @Override
+    public void reprocessScoped(Long moldId, Long docId, Long versionId) {
+        findActiveOrThrowScoped(moldId, docId);
+        DocumentVersion v = findVersionOrThrow(docId, versionId);
+        log.info("MoldDocumentReprocess moldId={} docId={} versionId={}", moldId, docId, versionId);
+        // Không trong transaction → gọi trực tiếp (không cần afterCommit).
+        processor.process(v.getFileId());
+    }
+
+    @Override
+    @Transactional
+    public void deleteVersionScoped(Long moldId, Long docId, Long versionId) {
+        findActiveOrThrowScoped(moldId, docId);
+        DocumentVersion v = findVersionOrThrow(docId, versionId);
+        DocumentVersion vPatch = new DocumentVersion();
+        vPatch.setId(v.getId());
+        vPatch.setDelFlag(EDeleteFlag.DELETED.getCode());
+        versionMapper.updateByPrimaryKeySelective(vPatch);
+        log.info("MoldDocumentVersionDeleted moldId={} docId={} versionId={}", moldId, docId, versionId);
     }
 
     // ---- helpers ----
@@ -280,11 +442,16 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         return versionMapper.selectByExample(c);
     }
 
-    /** Tìm tài liệu active; 404 nếu không tồn tại hoặc đã xóa mềm. */
+    /**
+     * Tìm tài liệu active và là tài liệu chung (global library, mold_id IS NULL).
+     * 404 nếu không tồn tại, đã xóa mềm, hoặc là tài liệu khuôn (mold_id != null).
+     * Dùng làm scope-gate đầu mọi thao tác global để ngăn truy cập tài liệu khuôn qua route chung.
+     */
     private Document findActiveOrThrow(Long id) {
         DocumentCriteria c = new DocumentCriteria();
         c.createCriteria()
                 .andIdEqualTo(id)
+                .andMoldIdIsNull()
                 .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
         Document d = documentMapper.selectOneByExample(c);
         if (d == null) {
@@ -306,6 +473,35 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
                     "Version not found: versionId=" + versionId + " docId=" + docId);
         }
         return v;
+    }
+
+    /**
+     * Tìm tài liệu active thuộc đúng khuôn; 404 nếu không tồn tại, đã xóa mềm, hoặc không thuộc khuôn.
+     * Dùng làm scope-gate đầu mọi thao tác *Scoped để ngăn truy cập chéo khuôn.
+     */
+    private Document findActiveOrThrowScoped(Long moldId, Long docId) {
+        DocumentCriteria c = new DocumentCriteria();
+        c.createCriteria()
+                .andIdEqualTo(docId)
+                .andMoldIdEqualTo(moldId)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        Document d = documentMapper.selectOneByExample(c);
+        if (d == null) {
+            throw new ServiceException(HttpStatus.NOT_FOUND,
+                    "Document not found in mold: docId=" + docId + " moldId=" + moldId);
+        }
+        return d;
+    }
+
+    /** Kiểm tra khuôn tồn tại và active; 404 nếu không có (giống CadFileServiceImpl). */
+    private void ensureMoldExists(Long moldId) {
+        MoldCriteria c = new MoldCriteria();
+        c.createCriteria()
+                .andMoldIdEqualTo(moldId)
+                .andDelFlagEqualTo(EDeleteFlag.NOT_DELETED.getCode());
+        if (moldMapper.countByExample(c) == 0) {
+            throw new ServiceException(HttpStatus.NOT_FOUND, "Mold not found: " + moldId);
+        }
     }
 
     /**

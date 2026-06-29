@@ -49,6 +49,41 @@
         )
                  LEFT JOIN files f ON f.id = v.file_id
         WHERE d.del_flag = 0
+          AND d.mold_id IS NULL
+        ORDER BY d.category NULLS LAST, d.name
+    </select>
+
+    <!--
+        Tài liệu active thuộc khuôn moldId + version hiện hành.
+        WHERE d.mold_id = #{moldId} AND d.del_flag = 0 (thay IS NULL của thư viện chung).
+        ORDER BY: category nulls last, rồi name để nhóm đẹp ở FE.
+    -->
+    <select id="findListWithCurrentVersionByMold" resultMap="DocumentListRowMap">
+        SELECT d.id              AS documentId,
+               d.name            AS name,
+               d.category        AS category,
+               v.id              AS currentVersionId,
+               v.version_no      AS currentVersionNo,
+               f.original_name   AS originalName,
+               f.ext             AS ext,
+               f.size_bytes      AS sizeBytes,
+               f.status          AS status,
+               v.created_at      AS currentCreatedAt,
+               v.created_by      AS currentCreatedBy,
+               (SELECT COUNT(*) FROM document_versions dv
+                WHERE dv.document_id = d.id AND dv.del_flag = 0) AS versionCount
+        FROM documents d
+                 LEFT JOIN document_versions v ON v.id = (
+            SELECT v2.id
+            FROM document_versions v2
+            WHERE v2.document_id = d.id
+              AND v2.del_flag = 0
+            ORDER BY v2.version_no DESC
+            LIMIT 1
+        )
+                 LEFT JOIN files f ON f.id = v.file_id
+        WHERE d.mold_id = #{moldId}
+          AND d.del_flag = 0
         ORDER BY d.category NULLS LAST, d.name
     </select>
 

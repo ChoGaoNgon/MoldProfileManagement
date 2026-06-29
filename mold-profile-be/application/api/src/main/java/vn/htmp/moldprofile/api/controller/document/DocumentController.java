@@ -15,23 +15,23 @@ import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 import vn.htmp.moldprofile.api.controller.AbstractBaseController;
 import vn.htmp.moldprofile.business.service.document.DocumentService;
 import vn.htmp.moldprofile.dto.document.dxo.AddVersionDxo;
 import vn.htmp.moldprofile.dto.document.dxo.CreateDocumentDxo;
+import vn.htmp.moldprofile.dto.document.request.AddVersionRequest;
+import vn.htmp.moldprofile.dto.document.request.CreateDocumentRequest;
 import vn.htmp.moldprofile.dto.document.request.UpdateDocumentRequest;
 import vn.htmp.moldprofile.dto.document.response.DocumentDetailResponse;
 import vn.htmp.moldprofile.dto.document.response.DocumentListResponse;
 import vn.htmp.moldprofile.dto.document.response.DocumentView;
 import vn.htmp.moldprofile.dto.document.response.VersionView;
-import vn.htmp.moldprofile.framework.exception.type.ServiceException;
 
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
@@ -58,23 +58,12 @@ public class DocumentController extends AbstractBaseController {
     @PreAuthorize("hasAuthority('document.create')")
     @PostMapping(value = "${endpoint.document.create}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<DocumentView> create(
-            @RequestParam("name") String name,
-            @RequestParam(value = "category", required = false) String category,
-            @RequestParam("file") MultipartFile file) {
-        if (name == null || name.isBlank()) {
-            throw new ServiceException(HttpStatus.BAD_REQUEST, "Tên tài liệu bắt buộc");
-        }
-        if (name.trim().length() > 255) {
-            throw new ServiceException(HttpStatus.BAD_REQUEST, "Tên tài liệu tối đa 255 ký tự");
-        }
-        if (category != null && category.length() > 100) {
-            throw new ServiceException(HttpStatus.BAD_REQUEST, "Category tối đa 100 ký tự");
-        }
-        CreateDocumentDxo dxo = new CreateDocumentDxo();
-        dxo.setName(name.trim());
-        dxo.setCategory(category);
-        dxo.setFile(file);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(service.create(dxo));
+            @Valid @ModelAttribute CreateDocumentRequest req,
+            BindingResult br)
+            throws BindException, InvocationTargetException, IllegalAccessException, InstantiationException {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(
+                (DocumentView) bindingResultWithValidate(br, req,
+                        (CreateDocumentDxo dxo) -> service.create(dxo)));
     }
 
     @Operation(summary = "Chi tiết tài liệu kèm toàn bộ version active")
@@ -115,13 +104,13 @@ public class DocumentController extends AbstractBaseController {
     @PostMapping(value = "${endpoint.document.version_add}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VersionView> addVersion(
             @PathVariable("id") Long id,
-            @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "note", required = false) String note) {
-        AddVersionDxo dxo = new AddVersionDxo();
-        dxo.setDocumentId(id);
-        dxo.setFile(file);
-        dxo.setNote(note);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(service.addVersion(dxo));
+            @Valid @ModelAttribute AddVersionRequest req,
+            BindingResult br)
+            throws BindException, InvocationTargetException, IllegalAccessException, InstantiationException {
+        req.setDocumentId(id);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(
+                (VersionView) bindingResultWithValidate(br, req,
+                        (AddVersionDxo dxo) -> service.addVersion(dxo)));
     }
 
     @Operation(summary = "Tải file của version về (Bearer token yêu cầu)")

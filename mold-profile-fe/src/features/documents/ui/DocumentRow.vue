@@ -18,20 +18,40 @@ import VersionUploadModal from './VersionUploadModal.vue'
 
 const log = createLogger('document-row')
 
-const props = defineProps<{ item: DocItem }>()
+const props = defineProps<{
+  item: DocItem
+  /**
+   * Ngữ cảnh khuôn.
+   * - Có giá trị → gọi endpoint `/molds/{moldId}/documents/*`, kiểm quyền `mold.document.*`.
+   * - Không có → endpoint `/documents/*`, kiểm quyền `document.*` (thư viện chung).
+   */
+  moldId?: number
+}>()
 
 const qc = useQueryClient()
 const { hasPermission } = useAuthSession()
 
-const canCreate = computed(() => hasPermission('document.create'))
-const canUpload = computed(() => hasPermission('document.upload'))
-const canDelete = computed(() => hasPermission('document.delete'))
+/**
+ * Phân quyền theo ngữ cảnh:
+ * - Khuôn (moldId có giá trị): tất cả thao tác ghi đều kiểm `mold.document.edit`.
+ * - Chung (không moldId): giữ nguyên 3 quyền độc lập của thư viện (#42).
+ */
+const canCreate = computed(() =>
+  props.moldId != null ? hasPermission('mold.document.edit') : hasPermission('document.create'),
+)
+const canUpload = computed(() =>
+  props.moldId != null ? hasPermission('mold.document.edit') : hasPermission('document.upload'),
+)
+const canDelete = computed(() =>
+  props.moldId != null ? hasPermission('mold.document.edit') : hasPermission('document.delete'),
+)
 
 // === Lịch sử phiên bản (lazy — chỉ fetch khi toggle mở) ===
 const showHistory = ref(false)
 const { data: detail, isLoading: isLoadingHistory } = useQuery({
-  queryKey: computed(() => ['document', props.item.documentId] as const),
-  queryFn: () => getDocument(props.item.documentId),
+  // Key phân biệt ngữ cảnh: 'global' hoặc moldId số.
+  queryKey: computed(() => ['document', props.moldId ?? 'global', props.item.documentId] as const),
+  queryFn: () => getDocument(props.item.documentId, props.moldId),
   enabled: showHistory,
 })
 
@@ -45,8 +65,8 @@ const isRetrying = computed(() => retryPhase.value === 'processing')
 
 async function handleRetry(): Promise<void> {
   if (!props.item.currentVersionId) return
-  log.info('retry', { docId: props.item.documentId, vId: props.item.currentVersionId })
-  await retryUpload(props.item.documentId, props.item.currentVersionId)
+  log.info('retry', { docId: props.item.documentId, vId: props.item.currentVersionId, moldId: props.moldId })
+  await retryUpload(props.item.documentId, props.item.currentVersionId, props.moldId)
 }
 
 // === Tải file ===
@@ -55,7 +75,7 @@ const downloadingVersionId = ref<number | null>(null)
 async function handleDownloadVersion(v: DocVersion): Promise<void> {
   downloadingVersionId.value = v.versionId
   try {
-    await downloadVersion(props.item.documentId, v.versionId, v.originalName)
+    await downloadVersion(props.item.documentId, v.versionId, v.originalName, props.moldId)
     log.info('download:ok', { docId: props.item.documentId, vId: v.versionId })
   } catch (err) {
     log.warn('download:failed', { vId: v.versionId, err })
@@ -72,6 +92,7 @@ async function handleDownloadCurrent(): Promise<void> {
       props.item.documentId,
       props.item.currentVersionId,
       props.item.originalName,
+      props.moldId,
     )
     log.info('downloadCurrent:ok', { docId: props.item.documentId })
   } catch (err) {
@@ -90,9 +111,9 @@ async function confirmDeleteDoc(): Promise<void> {
   isDeletingDoc.value = true
   deleteDocError.value = null
   try {
-    await deleteDocument(props.item.documentId)
-    log.info('deleteDoc:ok', { docId: props.item.documentId })
-    qc.invalidateQueries({ queryKey: ['documents'] })
+    await deleteDocument(props.item.documentId, props.moldId)
+    log.info('deleteDoc:ok', { docId: props.item.documentId, moldId: props.moldId })
+    qc.invalidateQueries({ queryKey: ['documents', props.moldId ?? 'global'] })
     showDeleteDocConfirm.value = false
   } catch (err) {
     deleteDocError.value = getApiErrorMessage(err, 'Xóa tài liệu thất bại')
@@ -112,10 +133,10 @@ async function confirmDeleteVersion(): Promise<void> {
   isDeletingVersion.value = true
   deleteVersionError.value = null
   try {
-    await deleteVersion(props.item.documentId, pendingDeleteVersion.value.versionId)
+    await deleteVersion(props.item.documentId, pendingDeleteVersion.value.versionId, props.moldId)
     log.info('deleteVersion:ok', { docId: props.item.documentId, vId: pendingDeleteVersion.value.versionId })
-    qc.invalidateQueries({ queryKey: ['documents'] })
-    qc.invalidateQueries({ queryKey: ['document', props.item.documentId] })
+    qc.invalidateQueries({ queryKey: ['documents', props.moldId ?? 'global'] })
+    qc.invalidateQueries({ queryKey: ['document', props.moldId ?? 'global', props.item.documentId] })
     pendingDeleteVersion.value = null
   } catch (err) {
     deleteVersionError.value = getApiErrorMessage(err, 'Xóa phiên bản thất bại')
@@ -131,7 +152,7 @@ const showVersionUpload = ref(false)
 
 function onEditDone(): void {
   showEditModal.value = false
-  qc.invalidateQueries({ queryKey: ['documents'] })
+  qc.invalidateQueries({ queryKey: ['documents', props.moldId ?? 'global'] })
 }
 
 function onVersionDone(): void {
@@ -249,7 +270,7 @@ function formatSize(bytes: number | null | undefined): string {
           Lịch sử ({{ item.versionCount }})
         </UButton>
 
-        <!-- Thêm phiên bản (document.upload) -->
+        <!-- Thêm phiên bản (document.upload hoặc mold.document.edit) -->
         <UButton
           v-if="canUpload"
           size="xs"
@@ -262,7 +283,7 @@ function formatSize(bytes: number | null | undefined): string {
           Phiên bản
         </UButton>
 
-        <!-- Sửa tên/danh mục (document.create) -->
+        <!-- Sửa tên/danh mục (document.create hoặc mold.document.edit) -->
         <UButton
           v-if="canCreate"
           size="xs"
@@ -275,7 +296,7 @@ function formatSize(bytes: number | null | undefined): string {
           Sửa
         </UButton>
 
-        <!-- Retry khi FAILED (document.upload) -->
+        <!-- Retry khi FAILED (document.upload hoặc mold.document.edit) -->
         <UButton
           v-if="item.status === 'FAILED' && canUpload && !isRetrying"
           size="xs"
@@ -288,7 +309,7 @@ function formatSize(bytes: number | null | undefined): string {
           Thử lại
         </UButton>
 
-        <!-- Xóa tài liệu (document.delete) -->
+        <!-- Xóa tài liệu (document.delete hoặc mold.document.edit) -->
         <UButton
           v-if="canDelete"
           size="xs"
@@ -366,7 +387,7 @@ function formatSize(bytes: number | null | undefined): string {
                     :aria-label="`Tải phiên bản v${v.versionNo}`"
                     @click="handleDownloadVersion(v)"
                   />
-                  <!-- Xóa phiên bản (document.delete) -->
+                  <!-- Xóa phiên bản (document.delete hoặc mold.document.edit) -->
                   <UButton
                     v-if="canDelete"
                     size="xs"
@@ -464,6 +485,7 @@ function formatSize(bytes: number | null | undefined): string {
       :document-id="item.documentId"
       :initial-name="item.name"
       :initial-category="item.category ?? ''"
+      :mold-id="moldId"
       @close="showEditModal = false"
       @done="onEditDone"
     />
@@ -474,6 +496,7 @@ function formatSize(bytes: number | null | undefined): string {
       :open="showVersionUpload"
       :document-id="item.documentId"
       :document-name="item.name"
+      :mold-id="moldId"
       @close="showVersionUpload = false"
       @done="onVersionDone"
     />

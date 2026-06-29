@@ -39,13 +39,22 @@ export interface DocDetail {
   versions: DocVersion[]
 }
 
-export async function listDocuments(): Promise<DocItem[]> {
-  const { data } = await httpClient.get<{ data: DocItem[] }>('/documents')
+/**
+ * Tính prefix đường dẫn theo ngữ cảnh.
+ * - Có moldId → tài liệu thuộc khuôn (`/molds/{moldId}/documents`).
+ * - Không có → thư viện chung (`/documents`).
+ */
+function base(moldId?: number): string {
+  return moldId != null ? `/molds/${moldId}/documents` : '/documents'
+}
+
+export async function listDocuments(moldId?: number): Promise<DocItem[]> {
+  const { data } = await httpClient.get<{ data: DocItem[] }>(base(moldId))
   return data.data
 }
 
-export async function getDocument(id: number): Promise<DocDetail> {
-  const { data } = await httpClient.get<{ data: DocDetail }>(`/documents/${id}`)
+export async function getDocument(id: number, moldId?: number): Promise<DocDetail> {
+  const { data } = await httpClient.get<{ data: DocDetail }>(`${base(moldId)}/${id}`)
   return data.data
 }
 
@@ -58,13 +67,14 @@ export async function createDocument(
   category: string,
   file: File,
   onProgress: (pct: number) => void,
+  moldId?: number,
 ): Promise<DocItem> {
   const form = new FormData()
   form.append('name', name)
   if (category) form.append('category', category)
   form.append('file', file)
   // BE create trả thẳng DocumentView (KHÔNG bọc {data}) — khác list/detail.
-  const { data } = await httpClient.post<DocItem>('/documents', form, {
+  const { data } = await httpClient.post<DocItem>(base(moldId), form, {
     headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: (e) => {
       if (e.total) onProgress(Math.round((e.loaded / e.total) * 100))
@@ -82,13 +92,14 @@ export async function addVersion(
   file: File,
   note: string,
   onProgress: (pct: number) => void,
+  moldId?: number,
 ): Promise<DocVersion> {
   const form = new FormData()
   form.append('file', file)
   if (note) form.append('note', note)
   // BE addVersion trả thẳng VersionView (KHÔNG bọc {data}).
   const { data } = await httpClient.post<DocVersion>(
-    `/documents/${id}/versions`,
+    `${base(moldId)}/${id}/versions`,
     form,
     {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -105,23 +116,24 @@ export async function updateDocument(
   id: number,
   name: string,
   category: string,
+  moldId?: number,
 ): Promise<void> {
-  await httpClient.put(`/documents/${id}`, { name, category })
+  await httpClient.put(`${base(moldId)}/${id}`, { name, category })
 }
 
 /** Xóa mềm tài liệu (và toàn bộ version). BE trả 204. */
-export async function deleteDocument(id: number): Promise<void> {
-  await httpClient.delete(`/documents/${id}`)
+export async function deleteDocument(id: number, moldId?: number): Promise<void> {
+  await httpClient.delete(`${base(moldId)}/${id}`)
 }
 
 /** Xóa mềm một phiên bản cụ thể. BE trả 204. */
-export async function deleteVersion(id: number, vId: number): Promise<void> {
-  await httpClient.delete(`/documents/${id}/versions/${vId}`)
+export async function deleteVersion(id: number, vId: number, moldId?: number): Promise<void> {
+  await httpClient.delete(`${base(moldId)}/${id}/versions/${vId}`)
 }
 
 /** Yêu cầu xử lý lại phiên bản bị FAILED. BE trả 202. */
-export async function reprocessVersion(id: number, vId: number): Promise<void> {
-  await httpClient.post(`/documents/${id}/versions/${vId}/reprocess`)
+export async function reprocessVersion(id: number, vId: number, moldId?: number): Promise<void> {
+  await httpClient.post(`${base(moldId)}/${id}/versions/${vId}/reprocess`)
 }
 
 /**
@@ -132,9 +144,10 @@ export async function downloadVersion(
   id: number,
   vId: number,
   filename: string,
+  moldId?: number,
 ): Promise<void> {
   const response = await httpClient.get<Blob>(
-    `/documents/${id}/versions/${vId}/download`,
+    `${base(moldId)}/${id}/versions/${vId}/download`,
     { responseType: 'blob' },
   )
   const url = URL.createObjectURL(response.data)

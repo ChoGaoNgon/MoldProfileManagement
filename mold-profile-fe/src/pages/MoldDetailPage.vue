@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useMoldDetail, OverviewTab } from '@/features/mold-detail'
+import { useMoldDetail, OverviewTab, DocsTab } from '@/features/mold-detail'
 import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
 import { ActivityTimelineModal } from '@/features/mold-activity'
 import { STAGE_LABEL } from '@/entities/mold'
@@ -79,6 +79,7 @@ const tabs = [
       <PageTabs v-model="activeTab" :tabs="tabs" class="mt-4" />
 
       <OverviewTab v-if="activeTab === 'overview'" :mold="mold" />
+      <DocsTab v-else-if="activeTab === 'docs'" :mold-id="mold.moldId" />
       <div v-else class="p-10 text-center text-muted">Tab này sẽ được build ở phase sau.</div>
 
       <MoldFormModal

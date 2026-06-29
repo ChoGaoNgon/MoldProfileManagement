@@ -26,6 +26,8 @@ public class Document implements Serializable {
 
     private Short delFlag;
 
+    private Long moldId;
+
     private static final long serialVersionUID = 1L;
 
     public enum Column {
@@ -36,7 +38,8 @@ public class Document implements Serializable {
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
         updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
-        delFlag("del_flag", "delFlag", "SMALLINT", false);
+        delFlag("del_flag", "delFlag", "SMALLINT", false),
+        moldId("mold_id", "moldId", "BIGINT", false);
 
         private static final String BEGINNING_DELIMITER = "\"";
 

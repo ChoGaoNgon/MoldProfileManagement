@@ -21,6 +21,10 @@ export type DocUploadPhase = 'idle' | 'uploading' | 'processing' | 'ready' | 'fa
  * - failed/ready → retry()          → processing  (poll lại sau reprocess)
  *
  * Interval poll dọn sạch khi: READY/FAILED, gọi start/create/retry mới, hoặc component unmount.
+ *
+ * Tất cả method nhận `moldId?`: nếu set → gọi endpoint khuôn; nếu không → endpoint chung.
+ * Query key cho danh sách: `['documents', moldId ?? 'global']`.
+ * Query key cho chi tiết:   `['document', moldId ?? 'global', docId]`.
  */
 export function useDocumentUpload() {
   const progress = ref(0)
@@ -40,13 +44,15 @@ export function useDocumentUpload() {
   /**
    * Poll trạng thái version hiện hành (versions[0]) của tài liệu mỗi 1 giây.
    * versions sắp xếp version_no DESC → [0] là hiện hành (mới nhất, vừa upload).
-   * Dừng khi READY hoặc FAILED → invalidate cache.
+   * Dừng khi READY hoặc FAILED → invalidate cache theo đúng scope (moldId).
    */
-  function poll(docId: number): void {
+  function poll(docId: number, moldId?: number): void {
+    const listKey = ['documents', moldId ?? 'global']
+    const detailKey = ['document', moldId ?? 'global', docId]
     phase.value = 'processing'
     timer = setInterval(async () => {
       try {
-        const detail = await getDocument(docId)
+        const detail = await getDocument(docId, moldId)
         const current = detail.versions[0]
         if (!current) return
         if (current.status === 'READY' || current.status === 'FAILED') {
@@ -55,9 +61,9 @@ export function useDocumentUpload() {
           if (current.status === 'FAILED') {
             uploadError.value = 'Xử lý file thất bại. Dùng nút Thử lại.'
           }
-          qc.invalidateQueries({ queryKey: ['documents'] })
-          qc.invalidateQueries({ queryKey: ['document', docId] })
-          log.info('pollDone', { docId, status: current.status })
+          qc.invalidateQueries({ queryKey: listKey })
+          qc.invalidateQueries({ queryKey: detailKey })
+          log.info('pollDone', { docId, status: current.status, moldId })
         }
       } catch (err) {
         // Poll lỗi mạng tạm thời — không thay đổi phase, thử lại vòng sau.
@@ -68,9 +74,10 @@ export function useDocumentUpload() {
 
   /**
    * Tạo tài liệu mới (pha 1: multipart upload) + bắt đầu poll (pha 2: async checksum).
-   * @returns DocItem nếu upload thành công (BE đã nhận file + tạo doc), null nếu lỗi.
+   * @param moldId Nếu có → tạo tài liệu gắn khuôn; nếu không → thư viện chung.
+   * @returns DocItem nếu upload thành công, null nếu lỗi.
    */
-  async function create(name: string, category: string, file: File): Promise<DocItem | null> {
+  async function create(name: string, category: string, file: File, moldId?: number): Promise<DocItem | null> {
     clearTimer()
     uploadError.value = null
     phase.value = 'uploading'
@@ -78,10 +85,10 @@ export function useDocumentUpload() {
     try {
       const item = await createDocument(name, category, file, (p) => {
         progress.value = p
-      })
-      log.info('created', { docId: item.documentId, name })
-      qc.invalidateQueries({ queryKey: ['documents'] })
-      poll(item.documentId)
+      }, moldId)
+      log.info('created', { docId: item.documentId, name, moldId })
+      qc.invalidateQueries({ queryKey: ['documents', moldId ?? 'global'] })
+      poll(item.documentId, moldId)
       return item
     } catch (err) {
       phase.value = 'failed'
@@ -93,8 +100,9 @@ export function useDocumentUpload() {
 
   /**
    * Upload phiên bản mới cho tài liệu đã có (addVersion) + poll.
+   * @param moldId Ngữ cảnh khuôn (nếu có) để gọi đúng endpoint và invalidate đúng key.
    */
-  async function start(docId: number, file: File, note: string): Promise<void> {
+  async function start(docId: number, file: File, note: string, moldId?: number): Promise<void> {
     clearTimer()
     uploadError.value = null
     phase.value = 'uploading'
@@ -102,10 +110,10 @@ export function useDocumentUpload() {
     try {
       await addVersion(docId, file, note, (p) => {
         progress.value = p
-      })
-      log.info('versionAdded', { docId })
-      qc.invalidateQueries({ queryKey: ['document', docId] })
-      poll(docId)
+      }, moldId)
+      log.info('versionAdded', { docId, moldId })
+      qc.invalidateQueries({ queryKey: ['document', moldId ?? 'global', docId] })
+      poll(docId, moldId)
     } catch (err) {
       phase.value = 'failed'
       uploadError.value = getApiErrorMessage(err, 'Tải phiên bản thất bại')
@@ -115,15 +123,16 @@ export function useDocumentUpload() {
 
   /**
    * Yêu cầu xử lý lại phiên bản bị FAILED (reprocess) + tiếp tục poll.
+   * @param moldId Ngữ cảnh khuôn để dùng đúng endpoint reprocess.
    */
-  async function retry(docId: number, vId: number): Promise<void> {
+  async function retry(docId: number, vId: number, moldId?: number): Promise<void> {
     clearTimer()
     uploadError.value = null
     phase.value = 'processing'
     try {
-      await reprocessVersion(docId, vId)
-      log.info('retryRequested', { docId, vId })
-      poll(docId)
+      await reprocessVersion(docId, vId, moldId)
+      log.info('retryRequested', { docId, vId, moldId })
+      poll(docId, moldId)
     } catch (err) {
       phase.value = 'failed'
       uploadError.value = getApiErrorMessage(err, 'Xử lý lại thất bại')

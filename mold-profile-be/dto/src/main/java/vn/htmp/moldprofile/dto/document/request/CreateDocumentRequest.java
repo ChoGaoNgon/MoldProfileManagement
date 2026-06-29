@@ -1,8 +1,10 @@
 package vn.htmp.moldprofile.dto.document.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
 import vn.htmp.moldprofile.dto.common.REQUEST;
 import vn.htmp.moldprofile.dto.document.dxo.CreateDocumentDxo;
 import vn.htmp.moldprofile.framework.validation.annotation.RequiredNotBlank;
@@ -10,8 +12,7 @@ import vn.htmp.moldprofile.framework.validation.annotation.RequiredNotBlank;
 import java.lang.reflect.InvocationTargetException;
 
 /**
- * Request tạo tài liệu mới — fields text (không bao gồm file vì multipart).
- * File được gắn vào DXO ở controller sau khi bind.
+ * Request tạo tài liệu mới (multipart) — bind name/category từ form field, file từ phần multipart cùng tên.
  */
 @Data
 public class CreateDocumentRequest extends REQUEST {
@@ -25,11 +26,17 @@ public class CreateDocumentRequest extends REQUEST {
     @Size(max = 100)
     private String category;
 
+    @Schema(description = "File tài liệu (multipart)")
+    @NotNull(message = "File bắt buộc")
+    private MultipartFile file;
+
     @Override
     public CreateDocumentDxo toDxo() throws IllegalAccessException, InstantiationException, InvocationTargetException {
         CreateDocumentDxo dxo = new CreateDocumentDxo();
-        dxo.setName(this.name);
+        // Trim tên giữ hành vi cũ (loại khoảng trắng thừa trước khi lưu).
+        dxo.setName(this.name == null ? null : this.name.trim());
         dxo.setCategory(this.category);
+        dxo.setFile(this.file);
         return dxo;
     }
 }
