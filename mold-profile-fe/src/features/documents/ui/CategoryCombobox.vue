@@ -25,7 +25,10 @@ const { data: categoriesData, isLoading } = useQuery({
   staleTime: 5 * 60 * 1000,
 })
 
-const options = computed<string[]>(() => categoriesData.value ?? [])
+// Lọc bỏ value rỗng/null — UInputMenu (Reka UI) ném lỗi nếu có SelectItem value="".
+const options = computed<string[]>(() =>
+  (categoriesData.value ?? []).filter((v): v is string => typeof v === 'string' && v.trim() !== ''),
+)
 
 /**
  * Xử lý khi user chọn 1 option có sẵn trong dropdown.
