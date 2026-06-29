@@ -91,7 +91,7 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
     public DocumentView create(CreateDocumentDxo dxo) {
         Document doc = new Document();
         doc.setName(dxo.getName());
-        doc.setCategory(dxo.getCategory());
+        // TODO(Task3): doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
         // Tài liệu thư viện chung (global): mold_id = null, không gắn theo khuôn nào.
         // Tường minh để tách biệt khỏi tài liệu khuôn (mold_id != null).
         doc.setMoldId(null);
@@ -142,7 +142,7 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document patch = new Document();
         patch.setId(dxo.getDocumentId());
         patch.setName(dxo.getName());
-        patch.setCategory(dxo.getCategory());
+        // TODO(Task3): patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
         documentMapper.updateByPrimaryKeySelective(patch);
         log.info("DocumentUpdated id={}", dxo.getDocumentId());
     }
@@ -235,7 +235,7 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         ensureMoldExists(moldId);
         Document doc = new Document();
         doc.setName(dxo.getName());
-        doc.setCategory(dxo.getCategory());
+        // TODO(Task3): doc.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
         // Gắn tài liệu vào khuôn — khác global library (mold_id IS NULL).
         doc.setMoldId(moldId);
         doc.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
@@ -271,7 +271,7 @@ public class DocumentServiceImpl extends AbstractBaseService implements Document
         Document patch = new Document();
         patch.setId(dxo.getDocumentId());
         patch.setName(dxo.getName());
-        patch.setCategory(dxo.getCategory());
+        // TODO(Task3): patch.setCategoryId(masterDataService.resolveOrCreate("documentCategory", dxo.getCategory()))
         documentMapper.updateByPrimaryKeySelective(patch);
         log.info("MoldDocumentUpdated moldId={} docId={}", moldId, dxo.getDocumentId());
     }
