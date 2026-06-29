@@ -10,6 +10,11 @@ const props = defineProps<{
   open: boolean
   documentId: number
   documentName: string
+  /**
+   * Ngữ cảnh khuôn: truyền để addVersion gọi đúng endpoint khuôn.
+   * Không truyền → endpoint thư viện chung.
+   */
+  moldId?: number
 }>()
 
 const emit = defineEmits<{
@@ -49,7 +54,7 @@ watch(
 // Tự đóng khi upload + poll thành công (READY)
 watch(phase, (p) => {
   if (p === 'ready') {
-    log.info('versionReady:close', { documentId: props.documentId })
+    log.info('versionReady:close', { documentId: props.documentId, moldId: props.moldId })
     emit('done')
   }
 })
@@ -80,8 +85,8 @@ async function handleSubmit(): Promise<void> {
     clientError.value = 'Vui lòng chọn file'
     return
   }
-  log.info('addVersion', { documentId: props.documentId, fileName: selectedFile.value.name })
-  await start(props.documentId, selectedFile.value, note.value.trim())
+  log.info('addVersion', { documentId: props.documentId, fileName: selectedFile.value.name, moldId: props.moldId })
+  await start(props.documentId, selectedFile.value, note.value.trim(), props.moldId)
 }
 
 function handleClose(): void {

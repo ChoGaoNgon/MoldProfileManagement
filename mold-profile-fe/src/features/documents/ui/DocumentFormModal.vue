@@ -15,6 +15,11 @@ const props = defineProps<{
   documentId?: number
   initialName?: string
   initialCategory?: string
+  /**
+   * Ngữ cảnh khuôn: truyền để create/update gọi đúng endpoint khuôn.
+   * Không truyền → endpoint thư viện chung.
+   */
+  moldId?: number
 }>()
 
 const emit = defineEmits<{
@@ -102,15 +107,15 @@ async function handleSubmit(): Promise<void> {
       clientError.value = 'Vui lòng chọn file tài liệu'
       return
     }
-    log.info('submitCreate', { name: name.value })
+    log.info('submitCreate', { name: name.value, moldId: props.moldId })
     // create() tự poll + emit done khi READY (qua watch phase)
-    await uploadCreate(name.value.trim(), category.value.trim(), selectedFile.value)
+    await uploadCreate(name.value.trim(), category.value.trim(), selectedFile.value, props.moldId)
   } else {
     if (!props.documentId) return
     isSaving.value = true
     try {
-      await updateDocument(props.documentId, name.value.trim(), category.value.trim())
-      log.info('submitEdit:ok', { documentId: props.documentId })
+      await updateDocument(props.documentId, name.value.trim(), category.value.trim(), props.moldId)
+      log.info('submitEdit:ok', { documentId: props.documentId, moldId: props.moldId })
       emit('done')
     } catch (err) {
       saveError.value = getApiErrorMessage(err, 'Cập nhật tài liệu thất bại')

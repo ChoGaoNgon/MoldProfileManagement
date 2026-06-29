@@ -5,6 +5,8 @@ import DocumentRow from './DocumentRow.vue'
 
 const props = defineProps<{
   documents: DocItem[]
+  /** Ngữ cảnh khuôn: truyền để DocumentRow dùng đúng endpoint + quyền mold.document.*. */
+  moldId?: number
 }>()
 
 /**
@@ -38,7 +40,12 @@ const grouped = computed<[string, DocItem[]][]>(() => {
       </h2>
       <!-- Danh sách tài liệu trong nhóm -->
       <div class="flex flex-col gap-2">
-        <DocumentRow v-for="doc in items" :key="doc.documentId" :item="doc" />
+        <DocumentRow
+          v-for="doc in items"
+          :key="doc.documentId"
+          :item="doc"
+          :mold-id="props.moldId"
+        />
       </div>
     </section>
   </div>
