@@ -29,6 +29,16 @@ endpoint:
     version_download:  /documents/{id}/versions/{vId}/download
     version_reprocess: /documents/{id}/versions/{vId}/reprocess
     version_delete:    /documents/{id}/versions/{vId}
+  mold_document:
+    list:              /molds/{moldId}/documents
+    create:            /molds/{moldId}/documents
+    detail:            /molds/{moldId}/documents/{docId}
+    update:            /molds/{moldId}/documents/{docId}
+    delete:            /molds/{moldId}/documents/{docId}
+    version_add:       /molds/{moldId}/documents/{docId}/versions
+    version_download:  /molds/{moldId}/documents/{docId}/versions/{vId}/download
+    version_reprocess: /molds/{moldId}/documents/{docId}/versions/{vId}/reprocess
+    version_delete:    /molds/{moldId}/documents/{docId}/versions/{vId}
   admin:
     route_permission:
       list:     /admin/route-permissions
