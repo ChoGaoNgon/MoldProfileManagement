@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '@/shared/api/apiError'
 import { updateDocument } from '../api/documentApi'
 import type { DocItem } from '../api/documentApi'
 import { useDocumentUpload } from '../model/useDocumentUpload'
+import CategoryCombobox from './CategoryCombobox.vue'
 
 const log = createLogger('doc-form-modal')
 
@@ -37,9 +38,6 @@ const isSaving = ref(false)
 
 const ALLOWED_EXT = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'dwg'])
 const MAX_SIZE_BYTES = 209_715_200 // 200 MB
-
-/** Gợi ý danh mục phổ biến (có thể mở rộng từ Master Data sau). */
-const CATEGORY_SUGGESTIONS = ['NMD', 'MOLD', 'HSK', 'QC', 'Bảo trì', 'Khác']
 
 // === Upload state machine (chỉ hoạt động khi mode=create) ===
 const { progress, phase, uploadError, create: uploadCreate } = useDocumentUpload()
@@ -155,20 +153,10 @@ function handleClose(): void {
         />
       </div>
 
-      <!-- Danh mục (datalist gợi ý) -->
+      <!-- Danh mục (combobox: chọn từ master data hoặc gõ giá trị mới) -->
       <div class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Danh mục</label>
-        <input
-          v-model="category"
-          list="doc-form-category-list"
-          placeholder="Nhập hoặc chọn danh mục"
-          :disabled="isBusy"
-          maxlength="100"
-          class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none disabled:opacity-50"
-        />
-        <datalist id="doc-form-category-list">
-          <option v-for="s in CATEGORY_SUGGESTIONS" :key="s" :value="s" />
-        </datalist>
+        <CategoryCombobox v-model="category" :disabled="isBusy" />
       </div>
 
       <!-- Chọn file (chỉ khi tạo mới) -->
