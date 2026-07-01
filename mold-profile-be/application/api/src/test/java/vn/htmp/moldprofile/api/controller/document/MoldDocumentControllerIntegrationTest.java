@@ -711,4 +711,101 @@ class MoldDocumentControllerIntegrationTest {
                 .andExpect(jsonPath("$.data").isArray())
                 .andExpect(jsonPath("$.data.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(3)));
     }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Ca 15: PUT metadata tài liệu khuôn với categoryId rác → 400
+    //         UPDATE cũng phải chặn FK rác như CREATE, danh mục chỉ-chọn
+    // ──────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void updateForMold_invalidCategoryId_returns400() throws Exception {
+        byte[] bytes = "mold-doc-update-invalid-cat-test".getBytes();
+        MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
+
+        // Setup: tạo tài liệu khuôn với categoryId hợp lệ
+        String createBody = mockMvc.perform(
+                        multipart("/molds/1/documents")
+                                .file(pdf)
+                                .param("name", "Tài liệu Khuôn UpdateBadCat")
+                                .param("categoryId", "1")
+                                .servletPath("/molds/1/documents")
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        long docId = om.readTree(createBody).get("documentId").asLong();
+
+        // PUT với categoryId rác → 400 (danh mục chỉ-chọn từ master_data, chặn FK rác)
+        String updateJson = "{\"name\":\"Tài liệu Khuôn UpdateBadCat\",\"categoryId\":999999}";
+        mockMvc.perform(
+                        put("/molds/1/documents/" + docId)
+                                .servletPath("/molds/1/documents/" + docId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(updateJson)
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Ca 16: PUT metadata tài liệu khuôn KHÔNG gửi categoryId → category cũ GIỮ NGUYÊN
+    //         semantics "null = không đổi" nhờ updateByPrimaryKeySelective skip null
+    // ──────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void updateForMold_nullCategoryId_preservesExistingCategory() throws Exception {
+        byte[] bytes = "mold-doc-update-null-cat-test".getBytes();
+        MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", bytes);
+
+        // Setup: tạo tài liệu khuôn với categoryId=1 (MOLD)
+        String createBody = mockMvc.perform(
+                        multipart("/molds/1/documents")
+                                .file(pdf)
+                                .param("name", "Tài liệu Khuôn CatPreserve")
+                                .param("categoryId", "1")
+                                .servletPath("/molds/1/documents")
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        long docId = om.readTree(createBody).get("documentId").asLong();
+
+        // PUT không gửi categoryId (null = không đổi) → 204
+        String updateJson = "{\"name\":\"Tài liệu Khuôn CatPreserved\"}";
+        mockMvc.perform(
+                        put("/molds/1/documents/" + docId)
+                                .servletPath("/molds/1/documents/" + docId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(updateJson)
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isNoContent());
+
+        // GET list → tìm doc, assert categoryId và category(label) vẫn = 1/MOLD
+        String listBody = mockMvc.perform(
+                        get("/molds/1/documents")
+                                .servletPath("/molds/1/documents")
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        JsonNode listData = om.readTree(listBody).get("data");
+        JsonNode found = null;
+        for (JsonNode item : listData) {
+            if (item.get("documentId").asLong() == docId) {
+                found = item;
+                break;
+            }
+        }
+        assertThat(found).describedAs("list tài liệu khuôn phải chứa tài liệu vừa cập nhật").isNotNull();
+        assertThat(found.get("categoryId").asLong())
+                .describedAs("categoryId phải giữ nguyên = 1 (MOLD) khi PUT không gửi categoryId").isEqualTo(1L);
+        assertThat(found.get("category").asText())
+                .describedAs("category label phải giữ nguyên = MOLD khi PUT không gửi categoryId").isEqualTo("MOLD");
+
+        // GET detail → xác nhận thêm ở detail endpoint
+        mockMvc.perform(
+                        get("/molds/1/documents/" + docId)
+                                .servletPath("/molds/1/documents/" + docId)
+                                .header("Authorization", "Bearer " + editor()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.categoryId").value(1))
+                .andExpect(jsonPath("$.data.category").value("MOLD"));
+    }
 }

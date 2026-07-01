@@ -23,7 +23,7 @@ INSERT INTO master_data (category_code, label, created_by, updated_by)
 SELECT DISTINCT 'documentCategory', d.category, 'system', 'system'
 FROM documents d
 WHERE d.del_flag = 0 AND d.category IS NOT NULL AND d.category <> ''
-  AND NOT EXISTS (SELECT 1 FROM master_data m WHERE m.category_code='documentCategory' AND m.label = d.category);
+  AND NOT EXISTS (SELECT 1 FROM master_data m WHERE m.category_code='documentCategory' AND m.label = d.category AND m.del_flag = 0);
 
 UPDATE documents d SET category_id = (
     SELECT m.id FROM master_data m WHERE m.category_code='documentCategory' AND m.label = d.category AND m.del_flag=0
