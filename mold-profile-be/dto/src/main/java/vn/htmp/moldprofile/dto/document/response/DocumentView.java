@@ -13,6 +13,9 @@ import java.util.Date;
 public class DocumentView {
     private Long documentId;
     private String name;
+    /** FK master_data.id của danh mục (null nếu chưa gắn) — cho FE pre-select combobox. */
+    private Long categoryId;
+    /** Label danh mục hiển thị (resolve từ master_data). */
     private String category;
     /** Tổng số version active. */
     private Integer versionCount;
@@ -35,6 +38,7 @@ public class DocumentView {
         DocumentView v = new DocumentView();
         v.setDocumentId(row.getDocumentId());
         v.setName(row.getName());
+        v.setCategoryId(row.getCategoryId());
         v.setCategory(row.getCategory());
         v.setVersionCount(versionCount);
         v.setCurrentVersionId(row.getCurrentVersionId());

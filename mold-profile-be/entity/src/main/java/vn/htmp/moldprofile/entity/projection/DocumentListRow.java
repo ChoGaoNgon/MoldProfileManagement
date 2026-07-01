@@ -13,6 +13,9 @@ import java.util.Date;
 public class DocumentListRow {
     private Long documentId;
     private String name;
+    /** FK master_data.id của danh mục (null nếu chưa gắn). */
+    private Long categoryId;
+    /** Label danh mục đã resolve từ master_data (null nếu chưa gắn / đã xóa). */
     private String category;
     /** ID của version hiện hành (có thể null nếu chưa có version active). */
     private Long currentVersionId;

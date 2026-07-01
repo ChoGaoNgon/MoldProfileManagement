@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6). Còn lại (thử khuôn, bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (thử khuôn, bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -82,6 +82,7 @@ erDiagram
 | `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm | `id` |
 | `documents` | **Tài liệu** logic (thư viện chung, có nhiều version) | `id` |
 | `document_versions` | Phiên bản của tài liệu (trỏ `files`); hiện hành = `version_no` max active | `id` |
+| `master_data` | **Danh mục dùng chung** (§3.8) theo `category_code`; hiện dùng `documentCategory` cho category tài liệu | `id` |
 
 > Ngoài ra có bảng `changelog` do **mybatis-migrations** tự tạo để theo dõi migration đã chạy — là metadata công cụ, không thuộc schema ứng dụng.
 
@@ -239,13 +240,31 @@ Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: ser
 ### `documents` + `document_versions` — thư viện tài liệu (versioning)
 Thư viện tài liệu chung (route FE `documents`) có **nhiều phiên bản** mỗi tài liệu. Tái dùng bảng `files` + `FileStorageService` + upload **async 2 pha** (`FileChecksumProcessor` dùng chung với CAD). File lưu `documents/{documentId}/{uuid}.{ext}`. Whitelist ext `pdf/doc/docx/xls/xlsx/dwg` (`framework/constants/DocFile`), ≤200MB.
 
-**`documents`:** `id` PK · `name` VARCHAR(255) NOT NULL · `category` VARCHAR(100) (free-text, nhóm hiển thị) · **`mold_id` BIGINT NULL** (FK→`molds`; `NULL` = thư viện chung route `documents`, có giá trị = tài liệu **của khuôn đó** — tab Tài liệu trong chi tiết khuôn) · audit + `del_flag`. Index `(mold_id) WHERE del_flag=0`.
+**`documents`:** `id` PK · `name` VARCHAR(255) NOT NULL · **`category_id` BIGINT NULL** (FK→`master_data`, danh mục `documentCategory` — thay cột `category` free-text cũ) · **`mold_id` BIGINT NULL** (FK→`molds`; `NULL` = thư viện chung route `documents`, có giá trị = tài liệu **của khuôn đó** — tab Tài liệu trong chi tiết khuôn) · audit + `del_flag`. Index `(mold_id) WHERE del_flag=0`.
 
 > **Tài liệu theo khuôn:** API song song `/molds/{moldId}/documents*` (RBAC riêng `mold.document.view`/`mold.document.edit`), service verify tài liệu thuộc đúng khuôn (404 nếu lệch). Thư viện chung lọc `mold_id IS NULL`. Cùng cơ chế version/upload async/FileChecksumProcessor.
 
 **`document_versions`:** `id` PK · `document_id` FK→`documents` · `file_id` FK→`files` · `version_no` INT · `note` TEXT · audit + `del_flag`. **Index** `(document_id) WHERE del_flag=0`. **Version hiện hành = `version_no` lớn nhất trong version active** (không cờ is_current → xóa version hiện hành tự lùi version trước; version mới = max+1).
 
 **API** (RBAC): `GET/POST /documents`, `GET/PUT /documents/{id}` (`document.view`/`create`), `DELETE /documents/{id}` (`document.delete`), `POST /documents/{id}/versions` (`document.upload`), `GET …/versions/{vId}/download` (`document.view`, Content-Disposition UTF-8 dùng original_name), `POST …/versions/{vId}/reprocess` (`document.upload`, chạy lại pha 2 cho nút Retry), `DELETE …/versions/{vId}` (`document.delete`).
+
+### `master_data` — danh mục dùng chung (§3.8)
+Danh mục cấu hình dùng chung, phân theo `category_code`. Hiện chỉ dùng **`documentCategory`** (category của tài liệu); 11 danh mục còn lại của §3.8 (severity/stage/moldType/…) thêm sau (P1a).
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | PK | |
+| `category_code` | VARCHAR(50) | NOT NULL | Mã danh mục (vd `documentCategory`) — **do dev seed, người dùng không nhập** |
+| `label` | VARCHAR(255) | NOT NULL | Nhãn hiển thị + khóa nhận diện (vd `Bản vẽ`); `id` là khóa lưu/định danh |
+| `sort_order` | INT | NOT NULL default 0 | Thứ tự |
+| `active` | SMALLINT | NOT NULL default 1 | 1=hiện trong dropdown; 0=ẩn |
+| audit + `del_flag` | | | |
+
+> **Không có cột `value`** (bỏ ở 2026-06-30): `id` định danh + lưu (documents FK theo `id`), `label` hiển thị — hai cột text là thừa. Cột `code` máy (ổn định, tham chiếu nơi khác) **chưa thêm** — bổ sung nullable khi danh mục §3.8 nào đó thực sự cần (YAGNI).
+
+**Index:** `UNIQUE (category_code, label) WHERE del_flag=0`; `INDEX (category_code) WHERE del_flag=0`.
+
+**API:** CRUD `/master-data/{categoryCode}` + `/{id}` (quyền **`master.manage`**) — **nơi duy nhất tạo/sửa danh mục**; `GET /document-categories` (quyền `document.view`) trả `{id, label}` cho combobox. Combobox ở form tài liệu **chỉ chọn** (read-only, không tạo-mới tại chỗ); tạo/sửa tài liệu gửi **`categoryId`** → `documents.category_id` (BE validate `categoryId` active thuộc `documentCategory`, sai → **400**). Màn quản lý FE: route `master`.
 
 ---
 
@@ -305,6 +324,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260628140000_create_files_and_mold_cad.sql` | Bảng **`files`** + **`mold_cad_files`** (upload CAD 2 pha) + seed routes `/molds/{id}/cad-files*` & `/cad-files/{fileId}*` → `mold.view/edit` |
 | `20260628150000_create_documents.sql` | Bảng **`documents`** + **`document_versions`** (thư viện tài liệu, versioning) + quyền mới **`document.delete`** (gán ADMIN) + seed routes `/documents*` → `document.view/upload/create/delete` |
 | `20260629000000_mold_documents.sql` | Thêm **`documents.mold_id`** (tài liệu theo khuôn) + quyền **`mold.document.view/edit`** (gán ADMIN) + seed routes `/molds/{moldId}/documents*` |
+| `20260629120000_master_data_doc_category.sql` | Bảng **`master_data`** (danh mục dùng chung) + đổi `documents.category` → **`category_id` FK** (backfill) + seed routes `/master-data/*` (`master.manage`) & `/document-categories` (`document.view`) |
 
 ## Ghi chú / việc còn lại
 

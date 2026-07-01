@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '@/shared/api/apiError'
 import { updateDocument } from '../api/documentApi'
 import type { DocItem } from '../api/documentApi'
 import { useDocumentUpload } from '../model/useDocumentUpload'
+import CategoryCombobox from './CategoryCombobox.vue'
 
 const log = createLogger('doc-form-modal')
 
@@ -14,7 +15,8 @@ const props = defineProps<{
   mode: 'create' | 'edit'
   documentId?: number
   initialName?: string
-  initialCategory?: string
+  /** ID danh mục (master_data.id) để pre-fill combobox trong chế độ sửa. */
+  initialCategoryId?: number | null
   /**
    * Ngữ cảnh khuôn: truyền để create/update gọi đúng endpoint khuôn.
    * Không truyền → endpoint thư viện chung.
@@ -29,7 +31,7 @@ const emit = defineEmits<{
 
 // === Form state ===
 const name = ref('')
-const category = ref('')
+const categoryId = ref<number | null>(null)
 const selectedFile = ref<File | null>(null)
 const clientError = ref<string | null>(null)
 const saveError = ref<string | null>(null)
@@ -37,9 +39,6 @@ const isSaving = ref(false)
 
 const ALLOWED_EXT = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'dwg'])
 const MAX_SIZE_BYTES = 209_715_200 // 200 MB
-
-/** Gợi ý danh mục phổ biến (có thể mở rộng từ Master Data sau). */
-const CATEGORY_SUGGESTIONS = ['NMD', 'MOLD', 'HSK', 'QC', 'Bảo trì', 'Khác']
 
 // === Upload state machine (chỉ hoạt động khi mode=create) ===
 const { progress, phase, uploadError, create: uploadCreate } = useDocumentUpload()
@@ -54,7 +53,7 @@ watch(
   (isOpen) => {
     if (isOpen) {
       name.value = props.initialName ?? ''
-      category.value = props.initialCategory ?? ''
+      categoryId.value = props.initialCategoryId ?? null
       selectedFile.value = null
       clientError.value = null
       saveError.value = null
@@ -107,14 +106,14 @@ async function handleSubmit(): Promise<void> {
       clientError.value = 'Vui lòng chọn file tài liệu'
       return
     }
-    log.info('submitCreate', { name: name.value, moldId: props.moldId })
+    log.info('submitCreate', { name: name.value, categoryId: categoryId.value, moldId: props.moldId })
     // create() tự poll + emit done khi READY (qua watch phase)
-    await uploadCreate(name.value.trim(), category.value.trim(), selectedFile.value, props.moldId)
+    await uploadCreate(name.value.trim(), categoryId.value, selectedFile.value, props.moldId)
   } else {
     if (!props.documentId) return
     isSaving.value = true
     try {
-      await updateDocument(props.documentId, name.value.trim(), category.value.trim(), props.moldId)
+      await updateDocument(props.documentId, name.value.trim(), categoryId.value, props.moldId)
       log.info('submitEdit:ok', { documentId: props.documentId, moldId: props.moldId })
       emit('done')
     } catch (err) {
@@ -155,20 +154,10 @@ function handleClose(): void {
         />
       </div>
 
-      <!-- Danh mục (datalist gợi ý) -->
+      <!-- Danh mục (combobox chỉ-chọn từ master data; quản lý danh mục ở màn Master Data) -->
       <div class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Danh mục</label>
-        <input
-          v-model="category"
-          list="doc-form-category-list"
-          placeholder="Nhập hoặc chọn danh mục"
-          :disabled="isBusy"
-          maxlength="100"
-          class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none disabled:opacity-50"
-        />
-        <datalist id="doc-form-category-list">
-          <option v-for="s in CATEGORY_SUGGESTIONS" :key="s" :value="s" />
-        </datalist>
+        <CategoryCombobox v-model="categoryId" :disabled="isBusy" />
       </div>
 
       <!-- Chọn file (chỉ khi tạo mới) -->

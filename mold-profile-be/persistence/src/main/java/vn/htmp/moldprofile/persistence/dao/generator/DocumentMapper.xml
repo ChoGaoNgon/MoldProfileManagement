@@ -4,13 +4,13 @@
   <resultMap id="BaseResultMap" type="vn.htmp.moldprofile.entity.generator.Document">
     <id column="id" jdbcType="BIGINT" property="id" />
     <result column="name" jdbcType="VARCHAR" property="name" />
-    <result column="category" jdbcType="VARCHAR" property="category" />
     <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
     <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
     <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
     <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
     <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
     <result column="mold_id" jdbcType="BIGINT" property="moldId" />
+    <result column="category_id" jdbcType="BIGINT" property="categoryId" />
   </resultMap>
   <sql id="Example_Where_Clause">
     <where>
@@ -71,7 +71,7 @@
     </where>
   </sql>
   <sql id="Base_Column_List">
-    id, name, category, created_by, created_at, updated_by, updated_at, del_flag, mold_id
+    id, name, created_by, created_at, updated_by, updated_at, del_flag, mold_id, category_id
   </sql>
   <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.DocumentCriteria" resultMap="BaseResultMap">
     select
@@ -104,21 +104,18 @@
     </if>
   </delete>
   <insert id="insert" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.Document" useGeneratedKeys="true">
-    insert into documents (name, category, created_by, 
-      created_at, updated_by, updated_at, 
-      del_flag, mold_id)
-    values (#{name,jdbcType=VARCHAR}, #{category,jdbcType=VARCHAR}, #{createdBy,jdbcType=VARCHAR}, 
-      #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, 
-      #{delFlag,jdbcType=SMALLINT}, #{moldId,jdbcType=BIGINT})
+    insert into documents (name, created_by, created_at, 
+      updated_by, updated_at, del_flag, 
+      mold_id, category_id)
+    values (#{name,jdbcType=VARCHAR}, #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, 
+      #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}, 
+      #{moldId,jdbcType=BIGINT}, #{categoryId,jdbcType=BIGINT})
   </insert>
   <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.Document" useGeneratedKeys="true">
     insert into documents
     <trim prefix="(" suffix=")" suffixOverrides=",">
       <if test="name != null">
         name,
-      </if>
-      <if test="category != null">
-        category,
       </if>
       <if test="createdBy != null">
         created_by,
@@ -138,13 +135,13 @@
       <if test="moldId != null">
         mold_id,
       </if>
+      <if test="categoryId != null">
+        category_id,
+      </if>
     </trim>
     <trim prefix="values (" suffix=")" suffixOverrides=",">
       <if test="name != null">
         #{name,jdbcType=VARCHAR},
-      </if>
-      <if test="category != null">
-        #{category,jdbcType=VARCHAR},
       </if>
       <if test="createdBy != null">
         #{createdBy,jdbcType=VARCHAR},
@@ -164,6 +161,9 @@
       <if test="moldId != null">
         #{moldId,jdbcType=BIGINT},
       </if>
+      <if test="categoryId != null">
+        #{categoryId,jdbcType=BIGINT},
+      </if>
     </trim>
   </insert>
   <select id="countByExample" parameterType="vn.htmp.moldprofile.entity.generator.DocumentCriteria" resultType="java.lang.Long">
@@ -180,9 +180,6 @@
       </if>
       <if test="record.name != null">
         name = #{record.name,jdbcType=VARCHAR},
-      </if>
-      <if test="record.category != null">
-        category = #{record.category,jdbcType=VARCHAR},
       </if>
       <if test="record.createdBy != null">
         created_by = #{record.createdBy,jdbcType=VARCHAR},
@@ -202,6 +199,9 @@
       <if test="record.moldId != null">
         mold_id = #{record.moldId,jdbcType=BIGINT},
       </if>
+      <if test="record.categoryId != null">
+        category_id = #{record.categoryId,jdbcType=BIGINT},
+      </if>
     </set>
     <if test="_parameter != null">
       <include refid="Update_By_Example_Where_Clause" />
@@ -211,13 +211,13 @@
     update documents
     set id = #{record.id,jdbcType=BIGINT},
       name = #{record.name,jdbcType=VARCHAR},
-      category = #{record.category,jdbcType=VARCHAR},
       created_by = #{record.createdBy,jdbcType=VARCHAR},
       created_at = #{record.createdAt,jdbcType=TIMESTAMP},
       updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{record.delFlag,jdbcType=SMALLINT},
-      mold_id = #{record.moldId,jdbcType=BIGINT}
+      mold_id = #{record.moldId,jdbcType=BIGINT},
+      category_id = #{record.categoryId,jdbcType=BIGINT}
     <if test="_parameter != null">
       <include refid="Update_By_Example_Where_Clause" />
     </if>
@@ -227,9 +227,6 @@
     <set>
       <if test="name != null">
         name = #{name,jdbcType=VARCHAR},
-      </if>
-      <if test="category != null">
-        category = #{category,jdbcType=VARCHAR},
       </if>
       <if test="createdBy != null">
         created_by = #{createdBy,jdbcType=VARCHAR},
@@ -249,19 +246,22 @@
       <if test="moldId != null">
         mold_id = #{moldId,jdbcType=BIGINT},
       </if>
+      <if test="categoryId != null">
+        category_id = #{categoryId,jdbcType=BIGINT},
+      </if>
     </set>
     where id = #{id,jdbcType=BIGINT}
   </update>
   <update id="updateByPrimaryKey" parameterType="vn.htmp.moldprofile.entity.generator.Document">
     update documents
     set name = #{name,jdbcType=VARCHAR},
-      category = #{category,jdbcType=VARCHAR},
       created_by = #{createdBy,jdbcType=VARCHAR},
       created_at = #{createdAt,jdbcType=TIMESTAMP},
       updated_by = #{updatedBy,jdbcType=VARCHAR},
       updated_at = #{updatedAt,jdbcType=TIMESTAMP},
       del_flag = #{delFlag,jdbcType=SMALLINT},
-      mold_id = #{moldId,jdbcType=BIGINT}
+      mold_id = #{moldId,jdbcType=BIGINT},
+      category_id = #{categoryId,jdbcType=BIGINT}
     where id = #{id,jdbcType=BIGINT}
   </update>
   <select id="selectByExampleWithRowbounds" parameterType="vn.htmp.moldprofile.entity.generator.DocumentCriteria" resultMap="BaseResultMap">

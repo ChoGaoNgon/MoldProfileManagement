@@ -20,6 +20,8 @@ export interface DocItem {
   documentId: number
   name: string
   category?: string | null
+  /** ID danh mục (master_data.id); dùng để pre-fill combobox khi sửa tài liệu. */
+  categoryId?: number | null
   versionCount: number
   currentVersionId?: number | null
   currentVersionNo?: number | null
@@ -35,6 +37,8 @@ export interface DocDetail {
   documentId: number
   name: string
   category?: string | null
+  /** ID danh mục (master_data.id). */
+  categoryId?: number | null
   /** Sắp xếp version_no DESC — versions[0] là hiện hành. */
   versions: DocVersion[]
 }
@@ -59,19 +63,20 @@ export async function getDocument(id: number, moldId?: number): Promise<DocDetai
 }
 
 /**
- * Tạo tài liệu mới (multipart: name + category? + file).
+ * Tạo tài liệu mới (multipart: name + categoryId? + file).
  * BE trả 202 + DocItem trạng thái STORED; xử lý checksum async diễn ra sau đó.
  */
 export async function createDocument(
   name: string,
-  category: string,
+  categoryId: number | null,
   file: File,
   onProgress: (pct: number) => void,
   moldId?: number,
 ): Promise<DocItem> {
   const form = new FormData()
   form.append('name', name)
-  if (category) form.append('category', category)
+  // categoryId null = không chọn danh mục; không gửi field để BE giữ null.
+  if (categoryId != null) form.append('categoryId', String(categoryId))
   form.append('file', file)
   // BE create trả thẳng DocumentView (KHÔNG bọc {data}) — khác list/detail.
   const { data } = await httpClient.post<DocItem>(base(moldId), form, {
@@ -111,14 +116,14 @@ export async function addVersion(
   return data
 }
 
-/** Cập nhật metadata tài liệu (name + category). BE trả 204. */
+/** Cập nhật metadata tài liệu (name + categoryId). BE trả 204. */
 export async function updateDocument(
   id: number,
   name: string,
-  category: string,
+  categoryId: number | null,
   moldId?: number,
 ): Promise<void> {
-  await httpClient.put(`${base(moldId)}/${id}`, { name, category })
+  await httpClient.put(`${base(moldId)}/${id}`, { name, categoryId })
 }
 
 /** Xóa mềm tài liệu (và toàn bộ version). BE trả 204. */

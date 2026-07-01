@@ -29,6 +29,7 @@ endpoint:
     version_download:  /documents/{id}/versions/{vId}/download
     version_reprocess: /documents/{id}/versions/{vId}/reprocess
     version_delete:    /documents/{id}/versions/{vId}
+    categories:        /document-categories
   mold_document:
     list:              /molds/{moldId}/documents
     create:            /molds/{moldId}/documents
@@ -39,6 +40,11 @@ endpoint:
     version_download:  /molds/{moldId}/documents/{docId}/versions/{vId}/download
     version_reprocess: /molds/{moldId}/documents/{docId}/versions/{vId}/reprocess
     version_delete:    /molds/{moldId}/documents/{docId}/versions/{vId}
+  master_data:
+    list:   /master-data/{categoryCode}
+    create: /master-data/{categoryCode}
+    update: /master-data/{categoryCode}/{id}
+    delete: /master-data/{categoryCode}/{id}
   admin:
     route_permission:
       list:     /admin/route-permissions
