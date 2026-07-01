@@ -3,12 +3,12 @@ import { httpClient } from '@/shared/api/httpClient'
 /**
  * Shape của 1 item master_data trả về từ BE.
  * Export để các module khác (model, ui) dùng chung.
+ * Lưu ý: cột `value` đã bỏ (#46 refactor); `label` là field hiển thị duy nhất.
  */
 export interface MasterDataItem {
   id: number
   categoryCode: string
-  value: string
-  label: string | null
+  label: string
   sortOrder: number
   active: number
 }
@@ -19,24 +19,29 @@ interface MasterDataListResponse {
 }
 
 /**
- * Lấy danh sách giá trị danh mục tài liệu active (documentCategory).
+ * Option cho combobox chọn danh mục tài liệu.
+ * Định danh bằng `id` (number); hiển thị `label`.
+ * Cột `value` đã bỏ — BE chỉ còn `{id, label}`.
+ */
+export interface DocumentCategoryOption {
+  id: number
+  label: string
+}
+
+/**
+ * Lấy danh sách danh mục tài liệu active (documentCategory).
  *
  * Endpoint GET /document-categories gated quyền {@code document.view}:
  * người soạn tài liệu (không cần {@code master.manage}) vẫn đọc được.
  * CRUD quản lý danh mục → /master-data/documentCategory (gated master.manage).
  *
- * @returns Option {label, value}: hiển thị label, lưu/submit value.
+ * @returns Option {id, label}: định danh theo id, hiển thị label.
  */
-export interface DocumentCategoryOption {
-  label: string
-  value: string
-}
-
 export async function fetchDocumentCategories(): Promise<DocumentCategoryOption[]> {
   const { data } = await httpClient.get<MasterDataListResponse>('/document-categories')
   return data.data
-    .filter((item) => item.value && item.value.trim() !== '')
-    .map((item) => ({ value: item.value, label: item.label?.trim() || item.value }))
+    .filter((item) => item.label && item.label.trim() !== '')
+    .map((item) => ({ id: item.id, label: item.label.trim() }))
 }
 
 /**
@@ -49,8 +54,7 @@ export async function listMasterData(categoryCode: string): Promise<MasterDataIt
 }
 
 export interface CreateMasterDataBody {
-  value: string
-  label?: string
+  label: string
   sortOrder?: number
 }
 
@@ -67,7 +71,6 @@ export async function createMasterData(
 }
 
 export interface UpdateMasterDataBody {
-  value?: string
   label?: string
   sortOrder?: number
   active?: number

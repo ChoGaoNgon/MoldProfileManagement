@@ -29,7 +29,6 @@ const { items, isLoading, isError, create, update, remove, isCreating, isUpdatin
 type ModalMode = 'add' | 'edit'
 const modalMode = ref<ModalMode | null>(null)
 const editingId = ref<number | null>(null)
-const formValue = ref('')
 const formLabel = ref('')
 const formSortOrder = ref(0)
 const formError = ref<string | null>(null)
@@ -37,7 +36,6 @@ const formError = ref<string | null>(null)
 function openAdd(): void {
   modalMode.value = 'add'
   editingId.value = null
-  formValue.value = ''
   formLabel.value = ''
   formSortOrder.value = 0
   formError.value = null
@@ -47,8 +45,7 @@ function openAdd(): void {
 function openEdit(item: MasterDataItem): void {
   modalMode.value = 'edit'
   editingId.value = item.id
-  formValue.value = item.value
-  formLabel.value = item.label ?? ''
+  formLabel.value = item.label
   formSortOrder.value = item.sortOrder
   formError.value = null
   log.info('openEdit', { id: item.id, categoryCode: props.categoryCode })
@@ -62,22 +59,20 @@ function closeModal(): void {
 
 async function handleSave(): Promise<void> {
   formError.value = null
-  if (!formValue.value.trim()) {
-    formError.value = 'Giá trị không được để trống'
+  if (!formLabel.value.trim()) {
+    formError.value = 'Nhãn hiển thị không được để trống'
     return
   }
   try {
     if (modalMode.value === 'add') {
       await create({
-        value: formValue.value.trim(),
-        label: formLabel.value.trim() || undefined,
+        label: formLabel.value.trim(),
         sortOrder: formSortOrder.value,
       })
       log.info('save:create:ok', { categoryCode: props.categoryCode })
     } else if (modalMode.value === 'edit' && editingId.value !== null) {
       await update(editingId.value, {
-        value: formValue.value.trim(),
-        label: formLabel.value.trim() || undefined,
+        label: formLabel.value.trim(),
         sortOrder: formSortOrder.value,
       })
       log.info('save:edit:ok', { id: editingId.value, categoryCode: props.categoryCode })
@@ -148,7 +143,6 @@ watch(
 // === Cột bảng ===
 const columns = computed<TableColumn<MasterDataItem>[]>(() => {
   const base: TableColumn<MasterDataItem>[] = [
-    { accessorKey: 'value', header: 'Giá trị' },
     { accessorKey: 'label', header: 'Nhãn hiển thị' },
     { accessorKey: 'sortOrder', header: 'Thứ tự' },
     { id: 'active', header: 'Trạng thái' },
@@ -245,13 +239,6 @@ const isSaving = computed(() => isCreating.value || isUpdating.value)
       :loading="isLoading"
       class="rounded-lg border border-default"
     >
-      <!-- Cột Nhãn hiển thị: hiện "—" khi null -->
-      <template #label-cell="{ row }">
-        <span :class="(row.original as MasterDataItem).label ? 'text-ink' : 'text-muted'">
-          {{ (row.original as MasterDataItem).label ?? '—' }}
-        </span>
-      </template>
-
       <!-- Cột Trạng thái: badge active / inactive -->
       <template #active-cell="{ row }">
         <span
@@ -325,35 +312,23 @@ const isSaving = computed(() => isCreating.value || isUpdating.value)
   <!-- Modal thêm / sửa -->
   <ModalShell
     :open="modalMode !== null"
-    :title="modalMode === 'add' ? 'Thêm giá trị mới' : 'Sửa giá trị'"
+    :title="modalMode === 'add' ? 'Thêm danh mục mới' : 'Sửa danh mục'"
     :width="440"
     @close="closeModal"
   >
     <form class="flex flex-col gap-4" @submit.prevent="handleSave">
-      <!-- Giá trị (bắt buộc) -->
+      <!-- Nhãn hiển thị (bắt buộc) — label là field duy nhất kể từ khi bỏ cột value -->
       <div class="flex flex-col gap-1">
-        <label for="md-value" class="text-xs font-semibold text-ink-soft">
-          Giá trị <span class="text-error">*</span>
+        <label for="md-label" class="text-xs font-semibold text-ink-soft">
+          Nhãn hiển thị <span class="text-error">*</span>
         </label>
         <UInput
-          id="md-value"
-          v-model="formValue"
+          id="md-label"
+          v-model="formLabel"
           placeholder="vd: Bản vẽ thiết kế"
           :disabled="isSaving"
           maxlength="255"
           aria-required="true"
-        />
-      </div>
-
-      <!-- Nhãn hiển thị (tuỳ chọn) -->
-      <div class="flex flex-col gap-1">
-        <label for="md-label" class="text-xs font-semibold text-ink-soft">Nhãn hiển thị</label>
-        <UInput
-          id="md-label"
-          v-model="formLabel"
-          placeholder="Tên thân thiện (bỏ trống = dùng giá trị)"
-          :disabled="isSaving"
-          maxlength="255"
         />
       </div>
 

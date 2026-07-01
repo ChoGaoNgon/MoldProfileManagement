@@ -74,16 +74,17 @@ export function useDocumentUpload() {
 
   /**
    * Tạo tài liệu mới (pha 1: multipart upload) + bắt đầu poll (pha 2: async checksum).
+   * @param categoryId ID danh mục (master_data.id); null = không chọn danh mục.
    * @param moldId Nếu có → tạo tài liệu gắn khuôn; nếu không → thư viện chung.
    * @returns DocItem nếu upload thành công, null nếu lỗi.
    */
-  async function create(name: string, category: string, file: File, moldId?: number): Promise<DocItem | null> {
+  async function create(name: string, categoryId: number | null, file: File, moldId?: number): Promise<DocItem | null> {
     clearTimer()
     uploadError.value = null
     phase.value = 'uploading'
     progress.value = 0
     try {
-      const item = await createDocument(name, category, file, (p) => {
+      const item = await createDocument(name, categoryId, file, (p) => {
         progress.value = p
       }, moldId)
       log.info('created', { docId: item.documentId, name, moldId })

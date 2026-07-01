@@ -484,7 +484,7 @@ function formatSize(bytes: number | null | undefined): string {
       mode="edit"
       :document-id="item.documentId"
       :initial-name="item.name"
-      :initial-category="item.category ?? ''"
+      :initial-category-id="item.categoryId ?? null"
       :mold-id="moldId"
       @close="showEditModal = false"
       @done="onEditDone"

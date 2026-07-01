@@ -15,7 +15,8 @@ const props = defineProps<{
   mode: 'create' | 'edit'
   documentId?: number
   initialName?: string
-  initialCategory?: string
+  /** ID danh mục (master_data.id) để pre-fill combobox trong chế độ sửa. */
+  initialCategoryId?: number | null
   /**
    * Ngữ cảnh khuôn: truyền để create/update gọi đúng endpoint khuôn.
    * Không truyền → endpoint thư viện chung.
@@ -30,7 +31,7 @@ const emit = defineEmits<{
 
 // === Form state ===
 const name = ref('')
-const category = ref('')
+const categoryId = ref<number | null>(null)
 const selectedFile = ref<File | null>(null)
 const clientError = ref<string | null>(null)
 const saveError = ref<string | null>(null)
@@ -52,7 +53,7 @@ watch(
   (isOpen) => {
     if (isOpen) {
       name.value = props.initialName ?? ''
-      category.value = props.initialCategory ?? ''
+      categoryId.value = props.initialCategoryId ?? null
       selectedFile.value = null
       clientError.value = null
       saveError.value = null
@@ -105,14 +106,14 @@ async function handleSubmit(): Promise<void> {
       clientError.value = 'Vui lòng chọn file tài liệu'
       return
     }
-    log.info('submitCreate', { name: name.value, moldId: props.moldId })
+    log.info('submitCreate', { name: name.value, categoryId: categoryId.value, moldId: props.moldId })
     // create() tự poll + emit done khi READY (qua watch phase)
-    await uploadCreate(name.value.trim(), category.value.trim(), selectedFile.value, props.moldId)
+    await uploadCreate(name.value.trim(), categoryId.value, selectedFile.value, props.moldId)
   } else {
     if (!props.documentId) return
     isSaving.value = true
     try {
-      await updateDocument(props.documentId, name.value.trim(), category.value.trim(), props.moldId)
+      await updateDocument(props.documentId, name.value.trim(), categoryId.value, props.moldId)
       log.info('submitEdit:ok', { documentId: props.documentId, moldId: props.moldId })
       emit('done')
     } catch (err) {
@@ -153,10 +154,10 @@ function handleClose(): void {
         />
       </div>
 
-      <!-- Danh mục (combobox: chọn từ master data hoặc gõ giá trị mới) -->
+      <!-- Danh mục (combobox chỉ-chọn từ master data; quản lý danh mục ở màn Master Data) -->
       <div class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Danh mục</label>
-        <CategoryCombobox v-model="category" :disabled="isBusy" />
+        <CategoryCombobox v-model="categoryId" :disabled="isBusy" />
       </div>
 
       <!-- Chọn file (chỉ khi tạo mới) -->

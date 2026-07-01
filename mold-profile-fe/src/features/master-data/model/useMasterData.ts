@@ -39,7 +39,7 @@ export function useMasterData(categoryCode: MaybeRefOrGetter<string>) {
   const createMutation = useMutation({
     mutationFn: (body: CreateMasterDataBody) => createMasterData(codeRef.value, body),
     onSuccess: (_data, body) => {
-      log.info('create:ok', { categoryCode: codeRef.value, value: body.value })
+      log.info('create:ok', { categoryCode: codeRef.value, label: body.label })
       invalidate()
     },
     onError: (err) => {
