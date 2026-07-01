@@ -1,5 +1,7 @@
 # Master Data — Danh mục category tài liệu — Thiết kế
 
+> ⚠️ **Đã tinh chỉnh (2026-06-30):** phần cột `value` + combobox tạo-mới (`resolveOrCreate`) trong spec này **đã bị thay thế** bởi [`2026-06-29-master-data-drop-value-design.md`](2026-06-29-master-data-drop-value-design.md) — bỏ `value` (chỉ `id`+`label`), danh mục **read-only** (chỉ tạo/sửa ở màn Master Data), document lưu `categoryId`. Đọc spec đó cho hiện trạng.
+
 > **Trạng thái:** spec đã chốt qua brainstorm 2026-06-29. Khởi đầu Master Data (§3.8, vốn P1a) ở phạm vi hẹp: chỉ danh mục **category của tài liệu**. Đổi `documents.category` (free-text) → có quản lý.
 > **Nguồn:** CONTEXT §3.7/§3.8 (màn Master Data, quyền `master.manage`), feature documents #42/#44.
 

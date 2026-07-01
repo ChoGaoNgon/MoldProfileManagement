@@ -254,16 +254,17 @@ Danh mục cấu hình dùng chung, phân theo `category_code`. Hiện chỉ dù
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
 | `id` | BIGINT | PK | |
-| `category_code` | VARCHAR(50) | NOT NULL | Mã danh mục (vd `documentCategory`) |
-| `value` | VARCHAR(255) | NOT NULL | Giá trị (vd `NMD`) |
-| `label` | VARCHAR(255) | null | Nhãn hiển thị (mặc định = value) |
+| `category_code` | VARCHAR(50) | NOT NULL | Mã danh mục (vd `documentCategory`) — **do dev seed, người dùng không nhập** |
+| `label` | VARCHAR(255) | NOT NULL | Nhãn hiển thị + khóa nhận diện (vd `Bản vẽ`); `id` là khóa lưu/định danh |
 | `sort_order` | INT | NOT NULL default 0 | Thứ tự |
 | `active` | SMALLINT | NOT NULL default 1 | 1=hiện trong dropdown; 0=ẩn |
 | audit + `del_flag` | | | |
 
-**Index:** `UNIQUE (category_code, value) WHERE del_flag=0`; `INDEX (category_code) WHERE del_flag=0`. ⚠️ Cột `value` là **reserved keyword** trong H2 2.x → test datasource thêm `NON_KEYWORDS=VALUE` (PostgreSQL prod chấp nhận `value` không cần thoát).
+> **Không có cột `value`** (bỏ ở 2026-06-30): `id` định danh + lưu (documents FK theo `id`), `label` hiển thị — hai cột text là thừa. Cột `code` máy (ổn định, tham chiếu nơi khác) **chưa thêm** — bổ sung nullable khi danh mục §3.8 nào đó thực sự cần (YAGNI).
 
-**API:** CRUD `/master-data/{categoryCode}` + `/{id}` (quyền **`master.manage`**); `GET /document-categories` (quyền `document.view`) cho combobox form tài liệu. Tạo/sửa tài liệu gửi `category` = value string → service **`resolveOrCreate`**(documentCategory, value) → `category_id` (gõ mới tự tạo entry dưới quyền ghi tài liệu, không cần master.manage). Màn quản lý FE: route `master`.
+**Index:** `UNIQUE (category_code, label) WHERE del_flag=0`; `INDEX (category_code) WHERE del_flag=0`.
+
+**API:** CRUD `/master-data/{categoryCode}` + `/{id}` (quyền **`master.manage`**) — **nơi duy nhất tạo/sửa danh mục**; `GET /document-categories` (quyền `document.view`) trả `{id, label}` cho combobox. Combobox ở form tài liệu **chỉ chọn** (read-only, không tạo-mới tại chỗ); tạo/sửa tài liệu gửi **`categoryId`** → `documents.category_id` (BE validate `categoryId` active thuộc `documentCategory`, sai → **400**). Màn quản lý FE: route `master`.
 
 ---
 
