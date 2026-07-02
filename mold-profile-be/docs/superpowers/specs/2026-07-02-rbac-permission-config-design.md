@@ -31,7 +31,8 @@ Màn **`/permissions`** cho admin (quyền `permission.manage`) gán quyền cho
 
 ### 2. Danh bạ nhân viên (panel trái)
 
-- Nguồn: `HrDirectoryCache.all()`, lọc `trangThai` còn hiệu lực (loại NV nghỉ nếu cần — v1 hiển thị tất cả, đánh dấu trạng thái).
+- Nguồn: `HrDirectoryCache.all()`. **Lọc bỏ NV đã nghỉ**: chỉ giữ NV `trangThai = "Bình thường"`, loại `trangThai = "Đã nghỉ việc"` (đây là 2 giá trị duy nhất trong HR; blacklist "Đã nghỉ việc" để status khác — nếu HR thêm sau — vẫn hiện). Lọc tại `EmployeeDirectoryService` khi dựng cây; hằng giá trị đặt trong constant.
+  - Ghi chú edge: NV đã nghỉ nhưng còn `user_permissions` cũ → không hiện trong màn (không revoke qua UI được), nhưng vô hại vì NV nghỉ không login được.
 - Cây 2 cấp: `PhongBan` (cấp 1) → `BoPhan` (cấp 2) → NV. Click `PhongBan` → hiện tất cả NV thuộc phòng ban đó.
 - Search: ô global (lọc toàn bộ theo tên/`MaNV`) + search trong từng phòng ban.
 - Checkbox chọn nhiều NV; footer "X NV đã chọn".
@@ -108,7 +109,7 @@ request → DynamicAuthorizationFilter
 
 - **BE integration** (H2, stub HR):
   - Catalog: trả đủ quyền group theo category; `RBAC_MANAGE` có category.
-  - Directory: cây PhongBan→BoPhan→NV từ stub HR.
+  - Directory: cây PhongBan→BoPhan→NV từ stub HR; stub có ≥1 NV `"Đã nghỉ việc"` → assert NV đó **không** xuất hiện trong cây.
   - State: breakdown đúng cho 1 NV (grant/deny/inherited/effective) + tập nhiều NV.
   - Bulk-toggle: desired=true thêm GRANT / gỡ DENY; desired=false gỡ GRANT / thêm DENY khi do role; self-lock 409; provision-on-assign tạo users row; skip empCode lạ.
   - **Cache evict**: sau bulk-toggle, `resolve(empCode)` phản ánh ngay (không chờ TTL).
