@@ -1807,6 +1807,7 @@ package vn.htmp.moldprofile.business.service.impl.admin;
 import vn.htmp.moldprofile.business.service.admin.PermissionMatrixService;
 import vn.htmp.moldprofile.dto.admin.permission.dxo.PermissionStateDxo;
 import vn.htmp.moldprofile.entity.projection.EmpPermissionRow;
+import vn.htmp.moldprofile.framework.enums.EUserPermissionEffect;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomUserPermissionMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -1835,7 +1836,8 @@ public class PermissionMatrixServiceImpl implements PermissionMatrixService {
         Map<String, Set<String>> grants = new HashMap<>();
         Map<String, Set<String>> denies = new HashMap<>();
         for (EmpPermissionRow r : customUserPermissionMapper.findDirectByEmpCodes(empCodes)) {
-            Map<String, Set<String>> target = "GRANT".equals(r.getEffect()) ? grants : denies;
+            Map<String, Set<String>> target =
+                    EUserPermissionEffect.GRANT.getCode().equals(r.getEffect()) ? grants : denies;
             target.computeIfAbsent(r.getEmpCode(), k -> new HashSet<>()).add(r.getPermissionCode());
         }
         List<EmpState> result = new ArrayList<>();
@@ -1857,7 +1859,7 @@ public class PermissionMatrixServiceImpl implements PermissionMatrixService {
 }
 ```
 
-> Literal `"GRANT"`: dùng `EUserPermissionEffect.GRANT.getCode()` (framework/enums — đã tồn tại, grep xác nhận tên method).
+> Quy tắc cứng (CLAUDE.md #8): KHÔNG literal `"GRANT"`/`"DENY"` trong Java — luôn `EUserPermissionEffect.*.getCode()`. Literal trong SQL của mapper XML và data.sql thì chấp nhận (convention sẵn có).
 
 - [ ] **Step 5: Controller**
 
@@ -1979,7 +1981,8 @@ Thêm `@Import(TestHrDirectoryConfig.class)` lên class + `@Autowired HrDirector
                 .andExpect(status().isOk());
         String effect = jdbc.queryForObject(
                 "SELECT effect FROM user_permissions WHERE emp_code='HP0002' AND del_flag=0", String.class);
-        org.assertj.core.api.Assertions.assertThat(effect).isEqualTo("DENY");
+        org.assertj.core.api.Assertions.assertThat(effect)
+                .isEqualTo(vn.htmp.moldprofile.framework.enums.EUserPermissionEffect.DENY.getCode());
         // Tắt quyền đang GRANT trực tiếp → gỡ GRANT
         jdbc.update("INSERT INTO user_permissions (emp_code, permission_id, effect, created_by, updated_by) "
                 + "VALUES ('HP0002', 4, 'GRANT', 'test', 'test')");
