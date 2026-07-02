@@ -6,10 +6,17 @@
 
 -- 1. Dọn row permission.manage mồ côi (phòng hờ có tham chiếu thủ công thì gỡ luôn —
 --    row này chưa từng được seed vào role/route nào).
-DELETE FROM role_permissions  WHERE permission_id = (SELECT permission_id FROM permissions WHERE permission_code='permission.manage');
-DELETE FROM user_permissions  WHERE permission_id = (SELECT permission_id FROM permissions WHERE permission_code='permission.manage');
-DELETE FROM route_permissions WHERE permission_id = (SELECT permission_id FROM permissions WHERE permission_code='permission.manage');
-DELETE FROM permissions WHERE permission_code='permission.manage';
+--    Guard re-run: các DELETE chỉ chạy khi CÒN row RBAC_MANAGE — nếu UP bị chạy lại trên DB
+--    đã migrate (changelog reset / retry thủ công), row permission.manage lúc đó là row THẬT
+--    đang gate route admin; thiếu guard sẽ xóa sạch gán ADMIN + 8 route admin (mất dữ liệu thầm lặng).
+DELETE FROM role_permissions  WHERE permission_id = (SELECT permission_id FROM permissions WHERE permission_code='permission.manage')
+                                AND EXISTS (SELECT 1 FROM permissions WHERE permission_code = 'RBAC_MANAGE');
+DELETE FROM user_permissions  WHERE permission_id = (SELECT permission_id FROM permissions WHERE permission_code='permission.manage')
+                                AND EXISTS (SELECT 1 FROM permissions WHERE permission_code = 'RBAC_MANAGE');
+DELETE FROM route_permissions WHERE permission_id = (SELECT permission_id FROM permissions WHERE permission_code='permission.manage')
+                                AND EXISTS (SELECT 1 FROM permissions WHERE permission_code = 'RBAC_MANAGE');
+DELETE FROM permissions WHERE permission_code='permission.manage'
+                          AND EXISTS (SELECT 1 FROM permissions WHERE permission_code = 'RBAC_MANAGE');
 
 -- 2. Rename RBAC_MANAGE → permission.manage (route/role/grant cũ giữ nguyên qua permission_id).
 UPDATE permissions
