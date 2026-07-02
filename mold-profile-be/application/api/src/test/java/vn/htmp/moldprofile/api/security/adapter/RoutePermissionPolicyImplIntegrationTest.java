@@ -22,7 +22,7 @@ class RoutePermissionPolicyImplIntegrationTest {
     @Test
     void seededRoute_returnsPermission() {
         Optional<String> perm = policy.requiredPermission(HttpMethod.GET, "/admin/route-permissions");
-        assertThat(perm).contains("RBAC_MANAGE");
+        assertThat(perm).contains("permission.manage");
     }
 
     @Test
@@ -34,7 +34,7 @@ class RoutePermissionPolicyImplIntegrationTest {
     @Test
     void pathVariableMatchedByAntPattern() {
         Optional<String> perm = policy.requiredPermission(HttpMethod.GET, "/admin/route-permissions/42");
-        assertThat(perm).contains("RBAC_MANAGE");
+        assertThat(perm).contains("permission.manage");
     }
 
     @Test

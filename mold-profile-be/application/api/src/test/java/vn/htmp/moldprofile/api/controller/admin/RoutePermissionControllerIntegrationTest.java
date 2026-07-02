@@ -31,7 +31,7 @@ class RoutePermissionControllerIntegrationTest {
         jdbc.update("DELETE FROM route_permissions WHERE path_pattern LIKE '/test/%'");
     }
 
-    // admin HP0001 (role ADMIN) holds RBAC_MANAGE; normal HP0002 (role USER) does not.
+    // admin HP0001 (role ADMIN) holds permission.manage; normal HP0002 (role USER) does not.
     private String adminToken() {
         return tokenService.issue("HP0001", "Admin Test", false);
     }

@@ -1,7 +1,7 @@
 INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
 VALUES (1, 'USER_READ', 'Read users', 'system', 'system'),
        (2, 'USER_WRITE', 'Write users', 'system', 'system'),
-       (3, 'RBAC_MANAGE', 'Manage RBAC', 'system', 'system');
+       (3, 'permission.manage', 'Cấu hình quyền người dùng', 'system', 'system');
 
 INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
 VALUES (1, 'ADMIN', 'Administrator', 'system', 'system'),

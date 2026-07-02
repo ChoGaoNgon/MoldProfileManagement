@@ -6,7 +6,7 @@ import lombok.Getter;
 public enum EPermissionCode {
     USER_READ("USER_READ"),
     USER_WRITE("USER_WRITE"),
-    RBAC_MANAGE("RBAC_MANAGE"),
+    PERMISSION_MANAGE("permission.manage"),
     MOLD_VIEW("mold.view"),
     MOLD_CREATE("mold.create"),
     MOLD_EDIT("mold.edit"),
