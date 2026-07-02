@@ -13,6 +13,8 @@ import java.util.Set;
 @Component
 public class EffectiveAuthorityResolverImpl implements EffectiveAuthorityResolver {
 
+    private static final String ALL_CODES_KEY = "*";
+
     private final CustomUserPermissionMapper mapper;
     private final Cache<String, Set<String>> cache;
 
@@ -40,5 +42,10 @@ public class EffectiveAuthorityResolverImpl implements EffectiveAuthorityResolve
     @Override
     public void invalidateAll() {
         cache.invalidateAll();
+    }
+
+    @Override
+    public Set<String> allPermissionCodes() {
+        return cache.get(ALL_CODES_KEY, k -> Set.copyOf(mapper.findAllActivePermissionCodes()));
     }
 }

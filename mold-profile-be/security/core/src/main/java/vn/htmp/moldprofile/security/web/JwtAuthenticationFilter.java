@@ -35,7 +35,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 JwtPrincipal principal = tokenService.parse(token);
 
                 // Authorities intentionally empty here; DynamicAuthorizationFilter resolves
-                // effective authorities per-request from EffectiveAuthorityResolver (P2T7).
+                // effective authorities per-request and re-sets the Authentication so
+                // method security (@PreAuthorize) sees real GrantedAuthorities.
                 // Principal is the JwtPrincipal object so DynamicAuthorizationFilter can read uid.
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(principal, null, Collections.emptyList());
