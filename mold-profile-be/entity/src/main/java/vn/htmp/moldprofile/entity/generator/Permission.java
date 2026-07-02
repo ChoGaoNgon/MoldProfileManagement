@@ -16,6 +16,8 @@ public class Permission implements Serializable {
 
     private String permissionName;
 
+    private String category;
+
     private String createdBy;
 
     private Date createdAt;
@@ -32,6 +34,7 @@ public class Permission implements Serializable {
         permissionId("permission_id", "permissionId", "BIGINT", false),
         permissionCode("permission_code", "permissionCode", "VARCHAR", false),
         permissionName("permission_name", "permissionName", "VARCHAR", false),
+        category("category", "category", "VARCHAR", false),
         createdBy("created_by", "createdBy", "VARCHAR", false),
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
         updatedBy("updated_by", "updatedBy", "VARCHAR", false),
