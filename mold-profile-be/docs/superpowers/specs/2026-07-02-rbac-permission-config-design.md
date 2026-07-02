@@ -18,6 +18,29 @@ Màn **`/permissions`** cho admin (quyền `permission.manage`) gán quyền cho
 
 ## Quyết định thiết kế
 
+### 0. Gate quyền: hợp nhất `RBAC_MANAGE` → `permission.manage` (chốt 2026-07-02)
+
+Hiện DB tồn tại **2 key trùng ý nghĩa**: `RBAC_MANAGE` (cũ, đã gán role ADMIN + gate 8 route `/admin/route-permissions*` + `/admin/users/*/permissions*`) và `permission.manage` (seed từ `20260626000000` theo CONTEXT §12.3, **mồ côi** — chưa gán role/route nào). Nếu giữ cả 2, ma trận §3.7 sẽ hiển thị ô `permission.manage` không có tác dụng thật → bẫy cho admin.
+
+**Quyết định: hợp nhất về `permission.manage` bằng migration rename** (rẻ vì `route_permissions`/`role_permissions`/`user_permissions` tham chiếu `permission_id`, không phải chuỗi code):
+
+1. Xoá row `permission.manage` mồ côi (chưa ai tham chiếu).
+2. `UPDATE permissions SET permission_code='permission.manage', permission_name='Cấu hình quyền người dùng', category='Hệ thống' WHERE permission_code='RBAC_MANAGE'` → mọi route/role-assignment/grant-deny cũ **tự đi theo id**, ADMIN giữ nguyên quyền.
+3. Code đổi theo: giá trị chuỗi trong `EPermissionCode` (self-lock dùng enum nên ăn theo), seed `data.sql` test + các test assert chuỗi `RBAC_MANAGE`, FE nếu có check code này.
+
+> `USER_READ`/`USER_WRITE` (legacy, gate `/admin/users*`) giữ nguyên — ngoài phạm vi.
+
+### 0b. Bật method security thật (`@PreAuthorize`) — chốt 2026-07-02
+
+**Phát hiện:** toàn bộ `@PreAuthorize` hiện **không có hiệu lực** — không có `@EnableMethodSecurity` ở đâu, và `JwtAuthenticationFilter` set authorities rỗng có chủ đích (bằng chứng chéo: nếu method security đang bật thì mọi request đã 403 vì authorities rỗng). Lớp gate thật duy nhất là `DynamicAuthorizationFilter`. Note trong plan `2026-06-27-mold-backbone.md` ("test 403 dựa vào @PreAuthorize") là sai — test pass nhờ seed `route_permissions` trong `data.sql`.
+
+**Quyết định: làm cho `@PreAuthorize` chạy thật** (defense in depth — `route_permissions` sửa được lúc runtime qua CRUD API nên có rủi ro fail-open khi dữ liệu sai; annotation là sàn cứng code-level):
+
+- Thêm `@EnableMethodSecurity` (application/api hoặc security-core auto-config).
+- `DynamicAuthorizationFilter` sau khi `resolver.resolve(empCode)` → **set lại `Authentication` với effective authorities** (kết quả đã cache, chi phí ~0).
+- **SUPERADMIN**: bypass filter nên không có authorities → nạp **toàn bộ permission codes** làm authorities (đọc từ catalog, cacheable) để `hasAuthority(...)` pass; không sửa annotation từng chỗ.
+- Public/whitelist path không qua filter → không có authorities: hiện không có controller whitelist nào gắn `@PreAuthorize` (giữ nguyên tắc này).
+
 ### 1. Kiến trúc cache (2 cache riêng biệt trong luồng kiểm quyền)
 
 - **Cache A — route→quyền** (`RoutePermissionPolicy`): giữ nguyên (list in-memory + `@Scheduled` 60s). Không đổi.
@@ -73,7 +96,7 @@ Lưu sẵn **tập nhân viên** để chọn lại nhanh (KHÔNG phải bó quy
 
 ### 6. Prefactor: map `permissions.category`
 
-- Migration: đảm bảo mọi permission có `category` hợp lý — set `category` cho `RBAC_MANAGE` (vd `Hệ thống`) nếu null (các code khác đã có category từ `20260626000000`). Không đổi dữ liệu khác.
+- Migration category: sau rename (§0), `permission.manage` đã có category `Hệ thống`; các code nghiệp vụ khác đã có category từ `20260626000000`. Chỉ cần đảm bảo không còn permission active thiếu `category` (legacy `USER_READ`/`USER_WRITE` → set category `Hệ thống` hoặc chấp nhận nhóm "Khác").
 - Regenerate entity **an toàn** (chỉ `permissions` + bảng mới `permission_groups`/`permission_group_members`): `Permission.java` + `PermissionMapper.xml` (+ `Column` enum + `Base_Column_List`) có `category`. Verify mỗi mapper 1 `BaseResultMap`, không corrupt mapper khác.
 
 ### 7. Frontend
@@ -108,7 +131,9 @@ request → DynamicAuthorizationFilter
 ## Testing
 
 - **BE integration** (H2, stub HR):
-  - Catalog: trả đủ quyền group theo category; `RBAC_MANAGE` có category.
+  - Rename `permission.manage`: route cũ `/admin/route-permissions*` vẫn gate đúng, ADMIN vẫn truy cập được, user thường 403; self-lock theo code mới.
+  - Method security: `@PreAuthorize` chặn thật (user có quyền qua filter nhưng thiếu authority annotation → 403); SUPERADMIN pass mọi `@PreAuthorize`.
+  - Catalog: trả đủ quyền group theo category; `permission.manage` thuộc category `Hệ thống`.
   - Directory: cây PhongBan→BoPhan→NV từ stub HR; stub có ≥1 NV `"Đã nghỉ việc"` → assert NV đó **không** xuất hiện trong cây.
   - State: breakdown đúng cho 1 NV (grant/deny/inherited/effective) + tập nhiều NV.
   - Bulk-toggle: desired=true thêm GRANT / gỡ DENY; desired=false gỡ GRANT / thêm DENY khi do role; self-lock 409; provision-on-assign tạo users row; skip empCode lạ.
@@ -118,7 +143,7 @@ request → DynamicAuthorizationFilter
 
 ## Vertical slices (để `to-issues` chẻ sau)
 
-0. **Prefactor**: map `permissions.category` + Spring Cache (`effectiveAuthorities` @Cacheable/@CacheEvict) + `GET /admin/permissions` catalog.
+0. **Prefactor**: hợp nhất `RBAC_MANAGE`→`permission.manage` (§0) + bật method security thật (§0b) + map `permissions.category` + Spring Cache (`effectiveAuthorities` @Cacheable/@CacheEvict) + `GET /admin/permissions` catalog.
 1. **Danh bạ**: `GET /admin/employees` + FE panel trái (cây + search + multi-select).
 2. **Ma trận + apply** (lõi): `POST /admin/permissions/state` + `POST /admin/permissions/bulk-toggle` (reconcile + provision + self-lock + evict) + FE panel phải.
 3. **Nhóm quyền nhanh**: bảng + CRUD + FE section.
