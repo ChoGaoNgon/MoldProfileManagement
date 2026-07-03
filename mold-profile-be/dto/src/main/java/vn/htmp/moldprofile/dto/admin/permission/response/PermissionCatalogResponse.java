@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import vn.htmp.moldprofile.dto.common.RESPONSE;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.util.List;
 
@@ -14,6 +15,7 @@ import java.util.List;
  * {@code UserPermissionViewResponse.of(...)} nhận field rời thay vì domain object).
  */
 @Data
+@EqualsAndHashCode(callSuper = false)
 public class PermissionCatalogResponse extends RESPONSE {
 
     @JsonProperty("data")
