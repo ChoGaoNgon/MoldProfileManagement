@@ -56,3 +56,13 @@ endpoint:
       view:   /admin/users/{empCode}/permissions
       add:    /admin/users/{empCode}/permissions
       delete: /admin/users/{empCode}/permissions/{userPermissionId}
+    permission:
+      catalog:     /admin/permissions
+      state:       /admin/permissions/state
+      bulk_toggle: /admin/permissions/bulk-toggle
+    employee:
+      directory: /admin/employees
+    permission_group:
+      list:   /admin/permission-groups
+      create: /admin/permission-groups
+      delete: /admin/permission-groups/{groupId}

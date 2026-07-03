@@ -192,3 +192,13 @@ VALUES (1, 'documentCategory', 'MOLD',     0, 1, 'system', 'system'),
        (2, 'documentCategory', 'QC',       1, 1, 'system', 'system'),
        (3, 'documentCategory', 'STANDARD', 2, 1, 'system', 'system');
 ALTER TABLE master_data ALTER COLUMN id RESTART WITH 100;
+
+-- route_permissions cho màn Cấu hình quyền §3.7 (permission.manage = id 3)
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',    '/admin/permissions',                 3, 'system', 'system'),
+    ('POST',   '/admin/permissions/state',           3, 'system', 'system'),
+    ('POST',   '/admin/permissions/bulk-toggle',     3, 'system', 'system'),
+    ('GET',    '/admin/employees',                   3, 'system', 'system'),
+    ('GET',    '/admin/permission-groups',           3, 'system', 'system'),
+    ('POST',   '/admin/permission-groups',           3, 'system', 'system'),
+    ('DELETE', '/admin/permission-groups/{groupId}', 3, 'system', 'system');
