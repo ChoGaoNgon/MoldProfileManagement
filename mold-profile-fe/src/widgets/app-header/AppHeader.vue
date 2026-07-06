@@ -27,8 +27,8 @@ function isActive(name: string): boolean {
       </div>
     </div>
 
-    <!-- Hàng 2: tab (2 dòng vi/en) -->
-    <div class="flex px-6">
+    <!-- Hàng 2: tab (2 dòng vi/en). <nav> = landmark a11y; overflow-x-auto tránh đẩy body scroll ngang khi viewport hẹp. -->
+    <nav class="flex gap-6 overflow-x-auto px-6" aria-label="Điều hướng chính">
       <div class="flex flex-1 gap-1">
         <RouterLink
           v-for="item in TAB_GROUPS[0]!.items"
@@ -57,6 +57,6 @@ function isActive(name: string): boolean {
           <span class="mt-px block text-[11px] font-normal opacity-75">{{ item.en }}</span>
         </RouterLink>
       </div>
-    </div>
+    </nav>
   </header>
 </template>
