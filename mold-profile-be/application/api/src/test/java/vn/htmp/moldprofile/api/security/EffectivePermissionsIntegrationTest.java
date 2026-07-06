@@ -20,7 +20,7 @@ class EffectivePermissionsIntegrationTest {
     @Autowired private CustomUserPermissionMapper mapper;
     @Autowired private JdbcTemplate jdbc;
 
-    // From data.sql: HP0001=admin role ADMIN (perms USER_READ,USER_WRITE,RBAC_MANAGE),
+    // From data.sql: HP0001=admin role ADMIN (perms USER_READ,USER_WRITE,permission.manage),
     //                HP0002=normal role USER (perm USER_READ).
     private static final String ADMIN = "HP0001";
     private static final String NORMAL = "HP0002";
@@ -40,7 +40,7 @@ class EffectivePermissionsIntegrationTest {
     @Test
     void adminUser_roleOnly_returnsAllRolePermissions() {
         List<String> perms = mapper.findEffectivePermissions(ADMIN);
-        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "USER_WRITE", "RBAC_MANAGE");
+        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "USER_WRITE", "permission.manage");
     }
 
     @Test
@@ -62,7 +62,7 @@ class EffectivePermissionsIntegrationTest {
             "VALUES (?, ?, 'GRANT', 'system', 'system')", ADMIN, PERM_USER_WRITE);
 
         List<String> perms = mapper.findEffectivePermissions(ADMIN);
-        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "USER_WRITE", "RBAC_MANAGE");
+        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "USER_WRITE", "permission.manage");
         assertThat(perms.size()).isEqualTo(3);  // SELECT DISTINCT in mapper
     }
 
@@ -74,7 +74,7 @@ class EffectivePermissionsIntegrationTest {
             "VALUES (?, ?, 'DENY', 'system', 'system')", ADMIN, PERM_USER_WRITE);
 
         List<String> perms = mapper.findEffectivePermissions(ADMIN);
-        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "RBAC_MANAGE");
+        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "permission.manage");
         assertThat(perms).doesNotContain("USER_WRITE");
     }
 
@@ -111,6 +111,6 @@ class EffectivePermissionsIntegrationTest {
             "VALUES (?, ?, 'DENY', 1, 'system', 'system')", ADMIN, PERM_USER_WRITE);
 
         List<String> perms = mapper.findEffectivePermissions(ADMIN);
-        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "USER_WRITE", "RBAC_MANAGE");
+        assertThat(Set.copyOf(perms)).containsExactlyInAnyOrder("USER_READ", "USER_WRITE", "permission.manage");
     }
 }

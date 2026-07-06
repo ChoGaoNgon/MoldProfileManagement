@@ -12,7 +12,7 @@ public final class MessageKeys {
     public static final String ERROR_ROUTE_PATTERN_INVALID = "error.route.pattern_invalid";
     public static final String ERROR_USER_NOT_FOUND = "error.user.not_found";
     public static final String ERROR_PERMISSION_ALREADY_PRESENT = "error.permission.already_present";
-    public static final String ERROR_SELF_LOCK_RBAC_MANAGE = "error.permission.self_lock";
+    public static final String ERROR_SELF_LOCK_PERMISSION_MANAGE = "error.permission.self_lock";
 
     private MessageKeys() {}
 }

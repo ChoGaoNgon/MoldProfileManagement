@@ -11,8 +11,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -22,6 +24,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Per-request authorization gate driven by {@link RoutePermissionPolicy} (route → required permission)
@@ -72,9 +75,11 @@ public class DynamicAuthorizationFilter extends OncePerRequestFilter {
             return;
         }
 
-        // SUPERADMIN (portal role) bypasses local RBAC entirely; no route/permission lookup needed.
+        // SUPERADMIN (portal role) bypasses route lookup; still needs authorities so
+        // @PreAuthorize passes -> grant every active permission code.
         boolean superadmin = (auth.getPrincipal() instanceof JwtPrincipal sp) && sp.isSuperadmin();
         if (superadmin) {
+            applyAuthorities(auth, resolver.allPermissionCodes());
             chain.doFilter(req, res);
             return;
         }
@@ -111,6 +116,18 @@ public class DynamicAuthorizationFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Nạp effective codes làm GrantedAuthority để method security (@PreAuthorize)
+        // hoạt động như lớp sàn cứng thứ 2 (defense in depth với route_permissions).
+        applyAuthorities(auth, effective);
         chain.doFilter(req, res);
+    }
+
+    private void applyAuthorities(Authentication auth, Set<String> codes) {
+        var granted = codes.stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toUnmodifiableSet());
+        var enriched = new UsernamePasswordAuthenticationToken(
+                auth.getPrincipal(), auth.getCredentials(), granted);
+        SecurityContextHolder.getContext().setAuthentication(enriched);
     }
 }

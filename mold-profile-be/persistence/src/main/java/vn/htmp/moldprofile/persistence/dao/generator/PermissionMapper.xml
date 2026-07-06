@@ -5,6 +5,7 @@
     <id column="permission_id" jdbcType="BIGINT" property="permissionId" />
     <result column="permission_code" jdbcType="VARCHAR" property="permissionCode" />
     <result column="permission_name" jdbcType="VARCHAR" property="permissionName" />
+    <result column="category" jdbcType="VARCHAR" property="category" />
     <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
     <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
     <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
@@ -70,7 +71,7 @@
     </where>
   </sql>
   <sql id="Base_Column_List">
-    permission_id, permission_code, permission_name, created_by, created_at, updated_by, 
+    permission_id, permission_code, permission_name, category, created_by, created_at, updated_by,
     updated_at, del_flag
   </sql>
   <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.PermissionCriteria" resultMap="BaseResultMap">

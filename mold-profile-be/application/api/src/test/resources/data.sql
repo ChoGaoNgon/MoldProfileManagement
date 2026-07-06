@@ -1,7 +1,7 @@
-INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
-VALUES (1, 'USER_READ', 'Read users', 'system', 'system'),
-       (2, 'USER_WRITE', 'Write users', 'system', 'system'),
-       (3, 'RBAC_MANAGE', 'Manage RBAC', 'system', 'system');
+INSERT INTO permissions (permission_id, permission_code, permission_name, category, created_by, updated_by)
+VALUES (1, 'USER_READ', 'Read users', 'Hệ thống', 'system', 'system'),
+       (2, 'USER_WRITE', 'Write users', 'Hệ thống', 'system', 'system'),
+       (3, 'permission.manage', 'Cấu hình quyền người dùng', 'Hệ thống', 'system', 'system');
 
 INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
 VALUES (1, 'ADMIN', 'Administrator', 'system', 'system'),
@@ -26,11 +26,11 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('DELETE', '/admin/users/{empCode}/permissions/{userPermissionId}', 3, 'system', 'system');
 
 -- Mold permissions (ids 4..7 nối tiếp 1..3)
-INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
-VALUES (4, 'mold.view',   'Xem khuôn',  'system', 'system'),
-       (5, 'mold.create', 'Thêm khuôn', 'system', 'system'),
-       (6, 'mold.edit',   'Sửa khuôn',  'system', 'system'),
-       (7, 'mold.delete', 'Xóa khuôn',  'system', 'system');
+INSERT INTO permissions (permission_id, permission_code, permission_name, category, created_by, updated_by)
+VALUES (4, 'mold.view',   'Xem khuôn',  'Quản lý khuôn', 'system', 'system'),
+       (5, 'mold.create', 'Thêm khuôn', 'Quản lý khuôn', 'system', 'system'),
+       (6, 'mold.edit',   'Sửa khuôn',  'Quản lý khuôn', 'system', 'system'),
+       (7, 'mold.delete', 'Xóa khuôn',  'Quản lý khuôn', 'system', 'system');
 
 -- Role/user mold RIÊNG cho test mold — KHÔNG cấp mold.* cho ADMIN/USER để giữ nguyên
 -- assertion tập quyền của các test bảo mật foundation (Effective*PermissionsIntegrationTest).
@@ -77,11 +77,11 @@ VALUES ('GET',    '/molds/{id}/overview',        4, 'system', 'system'),
        ('GET',    '/molds/{id}/activities',      4, 'system', 'system');
 
 -- Document permissions (ids 8..11 nối tiếp)
-INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
-VALUES (8,  'document.view',   'Xem tài liệu',            'system', 'system'),
-       (9,  'document.upload', 'Tải lên tài liệu/version','system', 'system'),
-       (10, 'document.create', 'Thêm tài liệu mới',       'system', 'system'),
-       (11, 'document.delete', 'Xóa tài liệu/version',    'system', 'system');
+INSERT INTO permissions (permission_id, permission_code, permission_name, category, created_by, updated_by)
+VALUES (8,  'document.view',   'Xem tài liệu',            'Tài liệu', 'system', 'system'),
+       (9,  'document.upload', 'Tải lên tài liệu/version','Tài liệu', 'system', 'system'),
+       (10, 'document.create', 'Thêm tài liệu mới',       'Tài liệu', 'system', 'system'),
+       (11, 'document.delete', 'Xóa tài liệu/version',    'Tài liệu', 'system', 'system');
 
 -- Roles/users RIÊNG cho test tài liệu:
 --  DOC_ADMIN  (full document.*), DOC_EDITOR (view/upload/create, KHÔNG delete), DOC_VIEWER (chỉ view)
@@ -115,9 +115,9 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('DELETE', '/documents/{id}/versions/{vId}',          11, 'system', 'system');
 
 -- Quyền tài liệu khuôn (ids 12,13 nối tiếp; hiện có 1..11)
-INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
-VALUES (12, 'mold.document.view', 'Xem tài liệu khuôn',    'system','system'),
-       (13, 'mold.document.edit', 'Quản lý tài liệu khuôn', 'system','system');
+INSERT INTO permissions (permission_id, permission_code, permission_name, category, created_by, updated_by)
+VALUES (12, 'mold.document.view', 'Xem tài liệu khuôn',    'Tài liệu theo khuôn', 'system','system'),
+       (13, 'mold.document.edit', 'Quản lý tài liệu khuôn', 'Tài liệu theo khuôn', 'system','system');
 -- Roles riêng: MDOC_EDITOR (view+edit), MDOC_VIEWER (chỉ view). users HPMD01/HPMD02.
 -- KHÔNG cấp mold.document.* cho ADMIN/USER (tránh vỡ Effective*PermissionsIntegrationTest).
 INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
@@ -161,8 +161,8 @@ WHERE NOT EXISTS (
 
 -- Master Data permission (id=14) + role MASTER_MGR (id=10) + user HPMM01.
 -- KHÔNG cấp master.manage cho ADMIN/USER để giữ Effective*PermissionsIntegrationTest.
-INSERT INTO permissions (permission_id, permission_code, permission_name, created_by, updated_by)
-VALUES (14, 'master.manage', 'Quản lý Master Data', 'system', 'system');
+INSERT INTO permissions (permission_id, permission_code, permission_name, category, created_by, updated_by)
+VALUES (14, 'master.manage', 'Quản lý Master Data', 'Hệ thống', 'system', 'system');
 
 INSERT INTO roles (role_id, role_code, role_name, created_by, updated_by)
 VALUES (10, 'MASTER_MGR', 'Master Data manager', 'system', 'system');
@@ -192,3 +192,13 @@ VALUES (1, 'documentCategory', 'MOLD',     0, 1, 'system', 'system'),
        (2, 'documentCategory', 'QC',       1, 1, 'system', 'system'),
        (3, 'documentCategory', 'STANDARD', 2, 1, 'system', 'system');
 ALTER TABLE master_data ALTER COLUMN id RESTART WITH 100;
+
+-- route_permissions cho màn Cấu hình quyền §3.7 (permission.manage = id 3)
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',    '/admin/permissions',                 3, 'system', 'system'),
+    ('POST',   '/admin/permissions/state',           3, 'system', 'system'),
+    ('POST',   '/admin/permissions/bulk-toggle',     3, 'system', 'system'),
+    ('GET',    '/admin/employees',                   3, 'system', 'system'),
+    ('GET',    '/admin/permission-groups',           3, 'system', 'system'),
+    ('POST',   '/admin/permission-groups',           3, 'system', 'system'),
+    ('DELETE', '/admin/permission-groups/{groupId}', 3, 'system', 'system');

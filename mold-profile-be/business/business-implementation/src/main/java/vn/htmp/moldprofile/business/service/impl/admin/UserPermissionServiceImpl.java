@@ -59,12 +59,12 @@ public class UserPermissionServiceImpl extends AbstractBaseService implements Us
     public UserPermission addUserPermission(UserPermissionAddDxo dxo) {
         String currentEmpCode = LoginInfo.fromContext().getEmpCode();
 
-        // Self-lock guard: cannot DENY RBAC_MANAGE on yourself
+        // Self-lock guard: cannot DENY permission.manage on yourself
         if (dxo.getEmpCode().equals(currentEmpCode)
-                && EPermissionCode.RBAC_MANAGE.getCode().equals(dxo.getPermissionCode())
+                && EPermissionCode.PERMISSION_MANAGE.getCode().equals(dxo.getPermissionCode())
                 && EUserPermissionEffect.DENY.getCode().equals(dxo.getEffect())) {
             throw new ServiceException(HttpStatus.BAD_REQUEST,
-                    "Cannot DENY RBAC_MANAGE on yourself");
+                    "Cannot DENY permission.manage on yourself");
         }
 
         findActiveUser(dxo.getEmpCode());

@@ -16,4 +16,10 @@ public interface EffectiveAuthorityResolver {
 
     /** Invalidate the full cache (called after role_permissions changes). */
     void invalidateAll();
+
+    /**
+     * Toàn bộ permission codes active trong hệ thống — dùng cấp authorities cho
+     * SUPERADMIN (bypass RBAC cục bộ nhưng vẫn phải qua @PreAuthorize).
+     */
+    Set<String> allPermissionCodes();
 }

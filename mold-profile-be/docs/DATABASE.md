@@ -118,7 +118,7 @@ Provision tự động mỗi lần SSO bootstrap (`UserProvisioningServiceImpl`)
 | `permission_id` | BIGINT | **PK**, identity | |
 | `permission_code` | VARCHAR(100) | **UNIQUE**, NOT NULL | Mã quyền (vd `mold.view`) = authority string |
 | `permission_name` | VARCHAR(255) | NOT NULL | Tên hiển thị |
-| `category` | VARCHAR(50) | null | Nhóm hiển thị ở UI phân quyền (§3.7). ⚠️ **Chỉ tồn tại ở DB (migration + test schema), CHƯA map trong entity `Permission`/`PermissionMapper`** — chủ ý hoãn vì Milestone A chưa có consumer; thêm field vào entity khi build UI §3.7 (xem "Ghi chú"). |
+| `category` | VARCHAR(50) | null | Nhóm hiển thị ở UI phân quyền (§3.7). Đã map **đọc-only** vào entity `Permission` (field `category` + `Column` enum) và `PermissionMapper` (`BaseResultMap` + `Base_Column_List`); các statement `insert`/`update` generated KHÔNG có cột này — API hiện tại không ghi bảng `permissions`. |
 | audit + `del_flag` | | | như trên |
 
 ### `user_roles` — N–N user ↔ role (bảng nối)
@@ -289,7 +289,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 ## Seed data (tóm tắt)
 
 - **roles**: `ADMIN`, `USER`.
-- **permissions (hệ thống/cũ)**: `USER_READ`, `USER_WRITE`, `RBAC_MANAGE`.
+- **permissions (hệ thống/cũ)**: `USER_READ`, `USER_WRITE`; `RBAC_MANAGE` đã được **rename** thành `permission.manage` bởi migration `20260702000000` (mọi gán role/route cũ theo `permission_id` giữ nguyên). `USER_READ`/`USER_WRITE` được backfill `category` = `'Hệ thống'` bởi migration `20260702100000`.
 - **permissions (24 quyền nghiệp vụ, có `category`)** — seed ở migration `20260626000000_sso_identity_refactor.sql`:
 
 | Category | Codes |
@@ -325,6 +325,8 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260628150000_create_documents.sql` | Bảng **`documents`** + **`document_versions`** (thư viện tài liệu, versioning) + quyền mới **`document.delete`** (gán ADMIN) + seed routes `/documents*` → `document.view/upload/create/delete` |
 | `20260629000000_mold_documents.sql` | Thêm **`documents.mold_id`** (tài liệu theo khuôn) + quyền **`mold.document.view/edit`** (gán ADMIN) + seed routes `/molds/{moldId}/documents*` |
 | `20260629120000_master_data_doc_category.sql` | Bảng **`master_data`** (danh mục dùng chung) + đổi `documents.category` → **`category_id` FK** (backfill) + seed routes `/master-data/*` (`master.manage`) & `/document-categories` (`document.view`) |
+| `20260702000000_permission_manage_rename.sql` | Hợp nhất `RBAC_MANAGE` → `permission.manage` (rename tại chỗ qua `permission_id`, có guard idempotent chống chạy lại làm mất gán ADMIN/route admin) |
+| `20260702100000_rbac_permission_config_routes.sql` | Seed `route_permissions` cho các endpoint màn Cấu hình quyền §3.7 (`/admin/permissions*`, `/admin/employees`, `/admin/permission-groups*`) gate `permission.manage` + backfill `category='Hệ thống'` cho `USER_READ`/`USER_WRITE` |
 
 ## Ghi chú / việc còn lại
 
@@ -332,4 +334,3 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 - **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1` → **đã sửa bằng migration `20260628000000`** (strip prefix); migration `molds` đúng từ đầu (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó. Khi bật (`app.codien.enabled=true`) sẽ có **2 DataSource** → DataSource Postgres nghiệp vụ khai **`@Primary`** + `sqlSessionFactory` chính `@Primary` (`MyBatisConfig`); codien dùng `codienSqlSessionFactory` scan riêng `persistence.dao.codien` (`CodienDataSourceConfig`). Thiếu `@Primary` → lỗi "expected single matching bean ... found 2 SqlSessionFactory".
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.
-- **Lệch code↔DB đã biết:** cột `permissions.category` có trong DB nhưng **chưa được map** vào entity `Permission` + `PermissionMapper` (generated). Hệ quả: API hiện tại không đọc/ghi/sắp xếp theo `category`. Khi làm UI phân quyền §3.7, cần thêm field `category` (String) vào `Permission.java` (+ `Column` enum) và `PermissionMapper.xml` BaseResultMap — hoặc regenerate entity qua `mybatis-generator`.

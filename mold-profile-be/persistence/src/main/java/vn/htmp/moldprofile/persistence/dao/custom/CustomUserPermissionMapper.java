@@ -24,4 +24,7 @@ public interface CustomUserPermissionMapper {
 
     /** Direct DENY rows for this user, with joined permission_code. */
     List<UserPermissionEntryRow> findDeniesByEmpCode(String empCode);
+
+    /** Toàn bộ permission_code active — cấp cho SUPERADMIN làm authorities. */
+    List<String> findAllActivePermissionCodes();
 }

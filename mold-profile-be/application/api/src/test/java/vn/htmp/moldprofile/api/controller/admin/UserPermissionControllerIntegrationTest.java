@@ -33,7 +33,7 @@ class UserPermissionControllerIntegrationTest {
         resolver.invalidateAll();
     }
 
-    // admin HP0001 holds RBAC_MANAGE (role ADMIN).
+    // admin HP0001 holds permission.manage (role ADMIN).
     private String adminToken() {
         return tokenService.issue("HP0001", "Admin Test", false);
     }
@@ -77,12 +77,12 @@ class UserPermissionControllerIntegrationTest {
     }
 
     @Test
-    void selfDeny_RBAC_MANAGE_returns400() throws Exception {
+    void selfDeny_permissionManage_returns400() throws Exception {
         String token = adminToken();
         mockMvc.perform(post("/admin/users/HP0001/permissions").servletPath("/admin/users/HP0001/permissions")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"permissionCode\":\"RBAC_MANAGE\",\"effect\":\"DENY\"}"))
+                        .content("{\"permissionCode\":\"permission.manage\",\"effect\":\"DENY\"}"))
                 .andExpect(status().isBadRequest());
     }
 

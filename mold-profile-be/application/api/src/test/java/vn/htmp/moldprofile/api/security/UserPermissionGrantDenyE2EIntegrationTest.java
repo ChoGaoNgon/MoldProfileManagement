@@ -34,9 +34,9 @@ class UserPermissionGrantDenyE2EIntegrationTest {
 
     @Test
     void grant_normalUser_canNowAccess() throws Exception {
-        // normal HP0002 (role USER) normally lacks RBAC_MANAGE → cannot GET /admin/route-permissions.
+        // normal HP0002 (role USER) normally lacks permission.manage → cannot GET /admin/route-permissions.
         Long rbacPermId = jdbc.queryForObject(
-                "SELECT permission_id FROM permissions WHERE permission_code='RBAC_MANAGE'", Long.class);
+                "SELECT permission_id FROM permissions WHERE permission_code='permission.manage'", Long.class);
         jdbc.update("INSERT INTO user_permissions (emp_code, permission_id, effect, created_by, updated_by) " +
                     "VALUES ('HP0002', ?, 'GRANT', 'system', 'system')", rbacPermId);
         authorityResolver.invalidate("HP0002");
@@ -51,7 +51,7 @@ class UserPermissionGrantDenyE2EIntegrationTest {
     @Test
     void deny_adminUser_cannotAccess() throws Exception {
         Long rbacPermId = jdbc.queryForObject(
-                "SELECT permission_id FROM permissions WHERE permission_code='RBAC_MANAGE'", Long.class);
+                "SELECT permission_id FROM permissions WHERE permission_code='permission.manage'", Long.class);
         jdbc.update("INSERT INTO user_permissions (emp_code, permission_id, effect, created_by, updated_by) " +
                     "VALUES ('HP0001', ?, 'DENY', 'system', 'system')", rbacPermId);
         authorityResolver.invalidate("HP0001");
