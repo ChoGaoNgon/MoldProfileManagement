@@ -20,7 +20,7 @@ export const NEUTRAL_BADGE: BadgeStyle = { c: '#555555', bg: '#f0f1ec' }
 
 /**
  * Bảng màu trạng thái theo prototype ToolingHub (design/Quan Ly Khuon - Standalone.html).
- * status: nhãn trạng thái chung (badge). maint: mức bảo dưỡng (dot lái màu GaugeBar).
+ * status: nhãn trạng thái chung (badge). maint: mức bảo dưỡng (dot lái màu chỉ báo).
  */
 export const BADGE: Record<BadgeKind, Record<string, BadgeStyle>> = {
   status: {
@@ -49,36 +49,40 @@ export function badgeStyle(kind: BadgeKind, key: string): BadgeStyle {
 
 export interface TabItem {
   key: string
+  /** Nhãn tiếng Việt (dòng trên trong tab). */
   label: string
+  /** Nhãn tiếng Anh (dòng dưới, mờ). */
+  en: string
+  /** Router route name — khớp định nghĩa route. */
   route: string
 }
 
 export interface TabGroup {
-  /** Nhãn nhóm hiển thị trên header. */
+  /** Tên nhóm đầy đủ hiển thị trên header (theo prototype). */
   label: string
-  /** Nhóm "dev" được highlight vàng (Khuôn mới). */
+  /** Nhóm "Khuôn mới" được highlight vàng. */
   highlight?: boolean
   items: readonly TabItem[]
 }
 
-/** 2 nhóm tab header theo prototype ToolingHub (blueprint §2, §3). */
+/** 2 nhóm tab header khớp prototype ToolingHub (design/Quan Ly Khuon - Standalone.html). */
 export const TAB_GROUPS: readonly TabGroup[] = [
   {
-    label: 'Khuôn MP',
+    label: 'Khuôn MP – Mass production tooling',
     items: [
-      { key: 'dashboard', label: 'Màn hình tổng', route: 'dashboard' },
-      { key: 'list', label: 'Danh sách', route: 'mold-list' },
-      { key: 'maintenance', label: 'Bảo dưỡng', route: 'maintenance' },
-      { key: 'repair', label: 'Sửa chữa', route: 'repair' },
-      { key: 'location', label: 'Vị trí', route: 'location' },
+      { key: 'dashboard', label: 'Màn hình tổng', en: 'Dashboard', route: 'dashboard' },
+      { key: 'list', label: 'Danh sách', en: 'Tooling list', route: 'mold-list' },
+      { key: 'maintenance', label: 'Bảo dưỡng', en: 'Maintain', route: 'maintenance' },
+      { key: 'repair', label: 'Sửa chữa', en: 'Repair', route: 'repair' },
+      { key: 'location', label: 'Vị trí', en: 'Location', route: 'location' },
     ],
   },
   {
-    label: 'Khuôn mới',
+    label: 'Khuôn mới – New tooling',
     highlight: true,
     items: [
-      { key: 'dev-list', label: 'Danh sách', route: 'dev-molds' },
-      { key: 'dev-problem', label: 'Vấn đề', route: 'dev-problems' },
+      { key: 'dev-list', label: 'Danh sách', en: 'Tooling list', route: 'dev-molds' },
+      { key: 'dev-problem', label: 'Vấn đề', en: 'Problem', route: 'dev-problems' },
     ],
   },
 ]

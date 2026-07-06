@@ -41,7 +41,7 @@ const showPagination = (): boolean =>
   <div class="overflow-hidden rounded-lg border border-line bg-card">
     <table class="w-full border-collapse text-[13px]">
       <thead>
-        <tr class="border-b-2 border-line">
+        <tr class="border-b-2 border-line bg-[#f0f1ec]">
           <th
             v-for="col in columns"
             :key="col.key"
@@ -63,7 +63,7 @@ const showPagination = (): boolean =>
           <tr
             v-for="(row, rowIndex) in rows"
             :key="rowIndex"
-            class="border-b border-line-soft last:border-0 hover:bg-[rgba(107,111,191,0.08)]"
+            class="border-b border-line-soft last:border-0 hover:bg-[#f9f9f7]"
           >
             <td
               v-for="col in columns"

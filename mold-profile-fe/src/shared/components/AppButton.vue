@@ -30,17 +30,17 @@ function onClick(e: MouseEvent) {
   <button
     :type="type"
     :disabled="blocked"
-    class="inline-flex items-center justify-center gap-1.5 rounded-md font-semibold outline-none transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+    class="inline-flex items-center justify-center gap-1.5 rounded-md outline-none transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
     :class="[
       sizeCls,
       variant === 'primary'
-        ? 'bg-brand-500 text-white hover:bg-brand-600'
-        : 'border border-[#cccccc] bg-white text-ink hover:bg-surface',
+        ? 'bg-brand-500 font-semibold text-white hover:bg-brand-600'
+        : 'border border-[#cccccc] bg-white font-medium text-[#555555] hover:bg-[#f5f5f5]',
     ]"
     @click="onClick"
   >
-    <AppIcon v-if="loading" name="progress_activity" :size="16" class="animate-spin" />
-    <AppIcon v-else-if="icon" :name="icon" :size="16" />
+    <AppIcon v-if="loading" name="progress_activity" :size="17" class="animate-spin" />
+    <AppIcon v-else-if="icon" :name="icon" :size="17" />
     <slot />
   </button>
 </template>
