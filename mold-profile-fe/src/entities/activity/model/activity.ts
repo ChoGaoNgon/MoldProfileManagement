@@ -29,7 +29,10 @@ export interface ActivityChange {
 export function parseActivityDetail(detail: string | null): Record<string, unknown> {
   if (!detail) return {}
   try {
-    return JSON.parse(detail) as Record<string, unknown>
+    const parsed: unknown = JSON.parse(detail)
+    // JSON hợp lệ nhưng không phải object (vd literal "null", mảng, số) — tránh Object.entries throw ở nơi gọi.
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
+    return parsed as Record<string, unknown>
   } catch {
     return {}
   }
