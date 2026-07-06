@@ -330,6 +330,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260702000000_permission_manage_rename.sql` | Hợp nhất `RBAC_MANAGE` → `permission.manage` (rename tại chỗ qua `permission_id`, có guard idempotent chống chạy lại làm mất gán ADMIN/route admin) |
 | `20260702100000_rbac_permission_config_routes.sql` | Seed `route_permissions` cho các endpoint màn Cấu hình quyền §3.7 (`/admin/permissions*`, `/admin/employees`, `/admin/permission-groups*`) gate `permission.manage` + backfill `category='Hệ thống'` cho `USER_READ`/`USER_WRITE` |
 | `20260706120000_expand_molds_runner_status.sql` | Thêm **`molds.runner_type VARCHAR(20)`** (kiểu runner Hot/Cold, slice 1 #57) + backfill `status='active'` cho khuôn chưa có trạng thái + seed route `GET /molds/export` → `mold.view` |
+| `20260707000000_route_mold_summary.sql` | Seed route `GET /molds/summary` → `mold.view` (thống kê đếm khuôn, dashboard v1); không đổi schema |
 
 ## Ghi chú / việc còn lại
 
