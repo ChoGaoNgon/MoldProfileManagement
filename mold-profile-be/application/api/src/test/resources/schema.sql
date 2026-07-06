@@ -110,6 +110,7 @@ CREATE TABLE molds (
     mold_pos             VARCHAR(100),
     condition            VARCHAR(100),
     status               VARCHAR(100),
+    runner_type          VARCHAR(20),
     stage                VARCHAR(20) NOT NULL DEFAULT 'develop',
     warranty_shots       BIGINT,
     total_shots          BIGINT NOT NULL DEFAULT 0,

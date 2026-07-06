@@ -86,6 +86,14 @@ class MoldControllerIntegrationTest {
     }
 
     @Test
+    void detailReturnsRunnerType() throws Exception {
+        mockMvc.perform(get("/molds/1").servletPath("/molds/1")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.runnerType").value("Hot"));
+    }
+
+    @Test
     void viewer_with_mold_view_can_read() throws Exception {
         mockMvc.perform(get("/molds").servletPath("/molds")
                         .header("Authorization", "Bearer " + viewer()))
