@@ -1,82 +1,90 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
 import type { MoldListItem } from '@/entities/mold'
-import { STAGE_LABEL } from '@/entities/mold'
+import { MOLD_STATUS_LABEL, moldStatusToBadgeCode, type MoldStatus } from '@/entities/mold'
+import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
 
-defineProps<{
+const props = defineProps<{
   rows: MoldListItem[]
   loading: boolean
+  /** Số thứ tự bắt đầu (cho cột No) = (pageNum-1)*pageSize. */
+  startIndex: number
+  /** 'list' = Danh sách (9 cột) · 'location' = Vị trí (5 cột). */
+  variant: 'list' | 'location'
+  /** Phân trang tùy chọn — forward xuống DataTable (chỉ hiện khi đủ cả 3). */
+  page?: number
+  pageSize?: number
+  total?: number
 }>()
 
-const columns: TableColumn<MoldListItem>[] = [
-  { accessorKey: 'code', header: 'Mã khuôn' },
-  { accessorKey: 'name', header: 'Tên / Khách hàng' },
-  { accessorKey: 'stage', header: 'Giai đoạn' },
-  { accessorKey: 'condition', header: 'Tình trạng' },
-  { accessorKey: 'totalShots', header: 'Tổng shot' },
-  { id: 'maint', header: 'Bảo trì' },
+const emit = defineEmits<{ 'row-click': [MoldListItem]; 'update:page': [number] }>()
+
+const LIST_COLUMNS: DataTableColumn[] = [
+  { key: 'no', label: 'No', align: 'center' },
+  { key: 'code', label: 'Mã khuôn', mono: true },
+  { key: 'productCodes', label: 'Mã sản phẩm' },
+  { key: 'coreMaterial', label: 'Vật liệu' },
+  { key: 'cavity', label: 'Số cavity', align: 'center' },
+  { key: 'runnerType', label: 'Runner', align: 'center' },
+  { key: 'locatingRing', label: 'Vòng ring', align: 'center' },
+  { key: 'size', label: 'Kích thước' },
+  { key: 'status', label: 'Tình trạng', align: 'center' },
 ]
 
-function formatShot(n: number | null): string {
-  return (n ?? 0).toLocaleString('vi-VN')
-}
+const LOCATION_COLUMNS: DataTableColumn[] = [
+  { key: 'no', label: 'No', align: 'center' },
+  { key: 'code', label: 'Mã khuôn', mono: true },
+  { key: 'productCodes', label: 'Mã sản phẩm' },
+  { key: 'moldPos', label: 'Vị trí hiện tại' },
+  { key: 'status', label: 'Trạng thái', align: 'center' },
+]
 
-function maintPct(m: MoldListItem): number {
-  if (!m.maintShotThreshold) return 0
-  return Math.round(((m.shotsAfterMaint ?? 0) / m.maintShotThreshold) * 100)
-}
+const columns = (): DataTableColumn[] => (props.variant === 'location' ? LOCATION_COLUMNS : LIST_COLUMNS)
 
-/** Trạng thái bảo trì rút gọn theo % shot (CONTEXT §7); 'na' khi chưa SX / chưa có ngưỡng. */
-function maintCode(m: MoldListItem): string {
-  if (!m.maintShotThreshold || !m.totalShots) return 'na'
-  const p = maintPct(m)
-  return p >= 110 ? 'over' : p >= 100 ? 'due' : p >= 85 ? 'near' : 'ok'
+function statusLabel(status: string | null): string {
+  return status ? (MOLD_STATUS_LABEL[status as MoldStatus] ?? status) : '—'
+}
+function joinCodes(codes: string[] | null): string {
+  return codes && codes.length ? codes.join(', ') : '—'
 }
 </script>
 
 <template>
-  <UTable :data="rows" :columns="columns" :loading="loading" class="rounded-lg border border-default">
-    <template #code-cell="{ row }">
-      <!-- TODO(slice-1): điều hướng chi tiết khuôn sẽ định nghĩa lại theo thiết kế ToolingHub -->
-      <span class="font-mono font-semibold text-ink">
-        {{ (row.original as MoldListItem).code }}
-      </span>
+  <DataTable
+    :columns="columns()"
+    :rows="rows"
+    :loading="loading"
+    :page="page"
+    :page-size="pageSize"
+    :total="total"
+    @update:page="(p: number) => emit('update:page', p)"
+    @row-click="(row) => emit('row-click', row as MoldListItem)"
+  >
+    <template #cell-no="{ row }">
+      {{ startIndex + rows.indexOf(row as MoldListItem) + 1 }}
     </template>
-
-    <template #name-cell="{ row }">
-      <div class="font-medium text-ink">{{ (row.original as MoldListItem).name }}</div>
-      <div class="text-xs text-muted">
-        {{ (row.original as MoldListItem).customer ?? '—' }} · {{ (row.original as MoldListItem).model ?? '—' }}
-      </div>
+    <template #cell-code="{ row }">
+      <!-- Không gắn @click riêng: click bubble lên <tr> (DataTable phát row-click),
+           giữ style link brand để đúng ngữ nghĩa điều hướng của prototype. -->
+      <button type="button" class="font-semibold text-[#6b6fbf] hover:underline">
+        {{ (row as MoldListItem).code }}
+      </button>
     </template>
-
-    <template #stage-cell="{ row }">
-      <!-- TODO(slice-1): taxonomy 'stage' cũ đã gộp vào BadgeKind 'status' (re-base token task-1);
-           chưa map stage→status key riêng nên tạm degrade neutral, xử lý màu theo thiết kế mới ở slice 1. -->
+    <template #cell-productCodes="{ row }">
+      {{ joinCodes((row as MoldListItem).productCodes) }}
+    </template>
+    <template #cell-coreMaterial="{ row }">{{ (row as MoldListItem).coreMaterial ?? '—' }}</template>
+    <template #cell-cavity="{ row }">{{ (row as MoldListItem).cavity ?? '—' }}</template>
+    <template #cell-runnerType="{ row }">{{ (row as MoldListItem).runnerType ?? '—' }}</template>
+    <template #cell-locatingRing="{ row }">{{ (row as MoldListItem).locatingRing ?? '—' }}</template>
+    <template #cell-size="{ row }">{{ (row as MoldListItem).size ?? '—' }}</template>
+    <template #cell-moldPos="{ row }">{{ (row as MoldListItem).moldPos ?? '—' }}</template>
+    <template #cell-status="{ row }">
       <StatusBadge
         kind="status"
-        :code="(row.original as MoldListItem).stage"
-        :label="STAGE_LABEL[(row.original as MoldListItem).stage]"
+        :code="moldStatusToBadgeCode((row as MoldListItem).status)"
+        :label="statusLabel((row as MoldListItem).status)"
       />
     </template>
-
-    <template #condition-cell="{ row }">
-      {{ (row.original as MoldListItem).condition ?? '—' }}
-    </template>
-
-    <template #totalShots-cell="{ row }">
-      <span class="block text-right font-mono tabular-nums">
-        {{ formatShot((row.original as MoldListItem).totalShots) }}
-      </span>
-    </template>
-
-    <template #maint-cell="{ row }">
-      <StatusBadge kind="maint" :code="maintCode(row.original as MoldListItem)" :label="`${maintPct(row.original as MoldListItem)}%`" />
-    </template>
-
-    <template #empty>
-      <div class="py-8 text-center text-muted">Chưa có khuôn nào.</div>
-    </template>
-  </UTable>
+  </DataTable>
 </template>
