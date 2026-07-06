@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useMoldList, MoldListTable, MOLD_PAGE_SIZE, exportMolds, fetchMoldDetail } from '@/features/mold-list'
 import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
@@ -10,6 +10,7 @@ import { createLogger } from '@/shared/utils/logger'
 
 const props = defineProps<{ stage: string; title: string }>()
 const log = createLogger('mold-list-page')
+const toast = useToast()
 
 const pageNum = ref(1)
 const keyword = ref('')
@@ -17,13 +18,24 @@ const { molds, page, isLoading, isFetching } = useMoldList(pageNum, keyword, () 
 
 const startIndex = computed(() => (pageNum.value - 1) * MOLD_PAGE_SIZE)
 
+// Đổi từ khóa tìm kiếm phải quay về trang 1 — tránh trang hiện tại vượt quá tổng số trang mới.
+watch(keyword, () => {
+  pageNum.value = 1
+})
+
 // Modal Thêm/Sửa
 const modalOpen = ref(false)
 const modalMode = ref<'create' | 'edit'>('create')
 const editMoldId = ref<number | undefined>(undefined)
 const editInitial = ref<Partial<MoldFormState> | undefined>(undefined)
 
+// Sequence token chống race: fetch chi tiết khuôn là async, user có thể mở hàng khác
+// hoặc bấm "Thêm mới" trong lúc chờ, hoặc 2 request resolve không đúng thứ tự bấm.
+// Không có token này, modal có thể mang nhầm dữ liệu khuôn → Lưu update nhầm khuôn.
+let openSeq = 0
+
 function openCreate(): void {
+  openSeq++
   modalMode.value = 'create'
   editMoldId.value = undefined
   editInitial.value = undefined
@@ -31,13 +43,16 @@ function openCreate(): void {
 }
 
 async function openEdit(moldId: number): Promise<void> {
+  const seq = ++openSeq
   try {
     const detail = await fetchMoldDetail(moldId)
+    if (seq !== openSeq) return // stale: user đã mở modal khác trong lúc chờ fetch
     editMoldId.value = moldId
     editInitial.value = mapMoldToForm(detail)
     modalMode.value = 'edit'
     modalOpen.value = true
   } catch (err) {
+    if (seq === openSeq) toast.add({ title: 'Không tải được chi tiết khuôn', color: 'error' })
     log.warn('openEditFailed', { moldId, err })
   }
 }
@@ -51,10 +66,14 @@ async function onExport(): Promise<void> {
     const a = document.createElement('a')
     a.href = url
     a.download = 'danh-sach-khuon.xlsx'
+    // Cần append vào DOM trước khi click để Firefox kích hoạt download đúng cách.
+    document.body.appendChild(a)
     a.click()
+    a.remove()
     URL.revokeObjectURL(url)
   } catch (err) {
     log.warn('exportFailed', { err })
+    toast.add({ title: 'Xuất Excel thất bại', color: 'error' })
   } finally {
     isExporting.value = false
   }
