@@ -6,6 +6,7 @@ import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
+import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.util.Collection;
@@ -46,4 +47,7 @@ public interface MoldService {
 
     /** Xuất Excel danh sách khuôn khớp filter (KHÔNG phân trang) → byte[] .xlsx. */
     byte[] exportMolds(vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo dxo);
+
+    /** Thống kê đếm khuôn theo stage/status (Dashboard). */
+    MoldSummaryResponse getSummary();
 }

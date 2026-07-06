@@ -128,7 +128,7 @@ App đã redesign theo blueprint `mold-profile-be/docs/superpowers/specs/2026-07
 
 | Name | Path | Nhóm | Trạng thái |
 |---|---|---|---|
-| `dashboard` | `/` | Khuôn MP | Placeholder — build ở slice 4 (#60) |
+| `dashboard` | `/` | Khuôn MP | ✅ Dashboard v1 (đếm khuôn) — `DashboardPage`; phần NG/lỗi/thử khuôn còn "Chưa có dữ liệu", chờ slice 4 (#60) |
 | `mold-list` | `/molds` | Khuôn MP | ✅ Slice 1 (#57) — `MoldListPage` (`stage='production'`, title "Danh mục khuôn MP") |
 | `maintenance` | `/maintenance` | Khuôn MP | Placeholder — build ở slice 3 (#59) |
 | `repair` | `/repair` | Khuôn MP | Placeholder — build ở slice 2 (#58) |
@@ -145,10 +145,11 @@ Không khai catch-all route — URL cũ (`/documents`, `/master`, `/molds/1`…)
 * `features/mold-form` — modal "Thêm khuôn mới"/"Sửa khuôn" (đã bỏ phần CAD). Slice 1: thêm field **Runner** + **Trạng thái** (`AppSelect`, map theo `EMoldStatus`/`entities/mold/model/moldStatus.ts`); modal Sửa nhúng thêm `MoldHistoryTimeline` (feature `mold-history`) để xem lịch sử thay đổi.
 * `features/mold-history` — **(mới, slice 1 #57)** xem lịch sử thay đổi khuôn (`MoldHistoryTimeline`), gọi `GET /molds/{id}/activities`; dùng `entities/activity` (kiểu `ActivityLogItem` + parse `detail` JSON) cho model timeline. Hiện chỉ nhúng trong modal Sửa của `mold-form`.
 * `features/mold-products` — chip mã sản phẩm (`ProductChips`), dùng trong `mold-form`.
+* `features/mold-summary` — **(mới, Dashboard v1)** đếm khuôn cho route `dashboard`. `api/moldSummaryApi.ts` gọi `GET /molds/summary`; `model/useMoldSummary.ts` (TanStack Query, key `['mold-summary']`) trả `{total, byStage, byStatus}`; `ui/ChartPlaceholder.vue` placeholder khối biểu đồ (chưa có data thật, chờ #60).
 
-**Trang** (slice 1 #57, dùng chung 1 component cho 2 route): `pages/MoldListPage.vue` nhận prop `stage`/`title`, được route `mold-list` (`stage='production'`, "Danh mục khuôn MP") và `dev-molds` (`stage='develop'`, "Danh mục khuôn mới") tái sử dụng; `pages/LocationPage.vue` cho route `location` (dùng `MoldListTable variant='location'`).
+**Trang** (slice 1 #57, dùng chung 1 component cho 2 route): `pages/MoldListPage.vue` nhận prop `stage`/`title`, được route `mold-list` (`stage='production'`, "Danh mục khuôn MP") và `dev-molds` (`stage='develop'`, "Danh mục khuôn mới") tái sử dụng; `pages/LocationPage.vue` cho route `location` (dùng `MoldListTable variant='location'`). `pages/DashboardPage.vue` **(Dashboard v1, mới)** cho route `dashboard` — 2 khối "Khuôn MP"/"Khuôn mới" theo prototype, dùng `StatCard` (`shared/components`, thêm prop `sub` = nhãn phụ tiếng Anh) hiển thị `byStage.production`/`byStage.develop` thật từ `mold-summary`; các ô NG/lỗi/thử khuôn còn để "—"/"Chưa có dữ liệu" (chờ #60).
 
-**Sắp thêm** theo slice 2–4 (EPIC #55): `features/dashboard-ng` (#60), `features/maintenance` (#59), `features/repair` (#58) — mỗi feature theo khuôn FSD sẵn có (`api/` + `model/` + `ui/`).
+**Sắp thêm** theo slice 2–4 (EPIC #55): `features/dashboard-ng` (#60, thay `mold-summary`/`ChartPlaceholder` bằng data thật), `features/maintenance` (#59), `features/repair` (#58) — mỗi feature theo khuôn FSD sẵn có (`api/` + `model/` + `ui/`).
 
 **Đã gỡ khỏi `main`** (slice 0, còn nguyên ở branch `legacy/mold-profile-v1`, KHÔNG import lại):
 

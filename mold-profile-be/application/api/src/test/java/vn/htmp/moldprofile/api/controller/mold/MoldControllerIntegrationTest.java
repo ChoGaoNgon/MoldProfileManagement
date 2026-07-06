@@ -270,4 +270,26 @@ class MoldControllerIntegrationTest {
                         .header("Authorization", "Bearer " + noMoldPermission()))
                 .andExpect(status().isForbidden());
     }
+
+    // ---------- Thống kê tổng hợp khuôn (Dashboard v1, task 1) ----------
+
+    @Test
+    void summaryReturnsStageAndStatusCounts() throws Exception {
+        mockMvc.perform(get("/molds/summary").servletPath("/molds/summary")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.byStage.production").value(1))
+                .andExpect(jsonPath("$.data.byStage.develop").value(1))
+                .andExpect(jsonPath("$.data.byStage.storage").value(0))
+                .andExpect(jsonPath("$.data.byStatus.active").value(2))
+                .andExpect(jsonPath("$.data.byStatus.repair").value(0));
+    }
+
+    @Test
+    void summaryDeniedWithoutPermission() throws Exception {
+        mockMvc.perform(get("/molds/summary").servletPath("/molds/summary")
+                        .header("Authorization", "Bearer " + noMoldPermission()))
+                .andExpect(status().isForbidden());
+    }
 }

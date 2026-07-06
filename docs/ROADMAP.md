@@ -45,6 +45,8 @@ Slice 2 — Sửa chữa   Slice 3 — Bảo dưỡng
 > Slice 0 đang triển khai theo plan [`2026-07-06-toolinghub-shell.md`](../mold-profile-be/docs/superpowers/plans/2026-07-06-toolinghub-shell.md) — Task 1–3 (router/header/gỡ feature cũ) đã xong, Task 4 (docs — file này) đang chạy.
 >
 > Slice 1 triển khai theo plan [`2026-07-06-toolinghub-slice1-molds-list-location.md`](../mold-profile-be/docs/superpowers/plans/2026-07-06-toolinghub-slice1-molds-list-location.md) — Task 1–10 (BE: `runner_type`+`EMoldStatus`+list `productCodes` gộp+create/update+xuất Excel POI; FE: `MoldListPage`/`LocationPage`/form field mới/lịch sử khuôn) đã xong; đang cập nhật tài liệu (bước cuối trước khi mở PR).
+>
+> **Dashboard v1** (branch `feat/dashboard-summary`, ngoài chu kỳ slice đánh số) đã làm trước phần đếm khuôn: BE `GET /molds/summary` (quyền `mold.view`, `{total, byStage, byStatus}` qua 2 query `GROUP BY`) + FE route `dashboard` (`/`) có `DashboardPage` thật (2 khối Khuôn MP/Khuôn mới, hiển thị Tổng khuôn MP/khuôn mới từ `byStage`). **Dashboard NG đầy đủ** (5 KPI + 2 top-10 NG từ `repairs`+`molds`, slice 4 #60) **vẫn ⬜**, chờ #58/#59 — các ô NG/lỗi/thử khuôn trên `DashboardPage` hiện để "Chưa có dữ liệu".
 
 ---
 

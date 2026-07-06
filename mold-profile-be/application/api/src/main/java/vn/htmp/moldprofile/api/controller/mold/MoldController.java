@@ -30,6 +30,7 @@ import vn.htmp.moldprofile.dto.mold.request.MoldUpdateRequest;
 import vn.htmp.moldprofile.dto.mold.response.MoldListResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldResponse;
+import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.lang.reflect.InvocationTargetException;
@@ -116,5 +117,12 @@ public class MoldController extends AbstractBaseController {
                 .contentType(MediaType.parseMediaType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(body);
+    }
+
+    @Operation(summary = "Thống kê tổng hợp khuôn (đếm theo stage/status) — Dashboard")
+    @PreAuthorize("hasAuthority('mold.view')")
+    @GetMapping(value = "${endpoint.mold.summary}")
+    public ResponseEntity<MoldSummaryResponse> summary() {
+        return ResponseEntity.ok(moldService.getSummary());
     }
 }

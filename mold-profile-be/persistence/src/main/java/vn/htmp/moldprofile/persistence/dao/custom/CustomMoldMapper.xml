@@ -22,4 +22,24 @@
         </if>
         ORDER BY updated_at DESC
     </select>
+
+    <!-- Alias grp/cnt vì "key" là từ khoá SQL, không dùng làm tên cột được. -->
+    <resultMap id="CountByKey" type="vn.htmp.moldprofile.entity.projection.MoldCountByKey">
+        <result column="grp" property="key" jdbcType="VARCHAR"/>
+        <result column="cnt" property="count" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <select id="countByStage" resultMap="CountByKey">
+        SELECT stage AS grp, COUNT(*) AS cnt
+        FROM molds
+        WHERE del_flag = 0
+        GROUP BY stage
+    </select>
+
+    <select id="countByStatus" resultMap="CountByKey">
+        SELECT status AS grp, COUNT(*) AS cnt
+        FROM molds
+        WHERE del_flag = 0 AND status IS NOT NULL
+        GROUP BY status
+    </select>
 </mapper>

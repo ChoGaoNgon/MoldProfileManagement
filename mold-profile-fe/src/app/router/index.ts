@@ -17,7 +17,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'dashboard',
-    component: () => import('@/pages/PlaceholderPage.vue'),
+    component: () => import('@/pages/DashboardPage.vue'),
     meta: { title: 'Màn hình tổng', requiresAuth: true },
   },
   {

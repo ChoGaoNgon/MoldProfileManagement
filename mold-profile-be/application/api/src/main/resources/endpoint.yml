@@ -8,6 +8,7 @@ endpoint:
     overview:   /molds/{id}/overview
     activities: /molds/{id}/activities
     export:     /molds/export
+    summary:    /molds/summary
     products:
       list:   /molds/{id}/products
       add:    /molds/{id}/products
