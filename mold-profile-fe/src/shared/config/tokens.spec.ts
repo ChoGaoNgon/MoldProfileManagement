@@ -1,28 +1,30 @@
 import { describe, it, expect } from 'vitest'
-import { badgeStyle, BADGE, TAB_GROUPS } from './tokens'
+import { BADGE, badgeStyle, NEUTRAL_BADGE, TAB_GROUPS } from './tokens'
 
 describe('badgeStyle', () => {
-  it('maps a known stage key to its prototype colors', () => {
-    expect(badgeStyle('stage', 'production')).toEqual({ c: '#15803d', bg: '#dcfce7' })
+  it('trả màu trạng thái theo prototype', () => {
+    expect(badgeStyle('status', 'ok')).toEqual({ c: '#27ae60', bg: '#eafaf1' })
+    expect(badgeStyle('status', 'warn')).toEqual({ c: '#e67e22', bg: '#fef5e7' })
+    expect(badgeStyle('status', 'danger')).toEqual({ c: '#c0392b', bg: '#fdecea' })
+    expect(badgeStyle('status', 'neutral')).toEqual({ c: '#555555', bg: '#f0f1ec' })
   })
-
-  it('falls back to a neutral style for an unknown key', () => {
-    expect(badgeStyle('severity', 'NG-9')).toEqual({ c: '#475569', bg: '#f1f5f9' })
+  it('maint có dot cho gauge', () => {
+    expect(badgeStyle('maint', 'over').dot).toBe('#c0392b')
+    expect(badgeStyle('maint', 'ok').dot).toBe('#27ae60')
   })
-
-  it('exposes the maint dot color used by gauges/dots', () => {
-    expect(badgeStyle('maint', 'over').dot).toBe('#ef4444')
+  it('key lạ trả NEUTRAL_BADGE', () => {
+    expect(badgeStyle('status', 'khong-ton-tai')).toEqual(NEUTRAL_BADGE)
   })
 })
 
 describe('BADGE maps', () => {
-  it('defines all four semantic kinds', () => {
-    expect(Object.keys(BADGE)).toEqual(['dept', 'stage', 'maint', 'severity'])
+  it('defines both semantic kinds', () => {
+    expect(Object.keys(BADGE)).toEqual(['status', 'maint'])
   })
 })
 
 describe('TAB_GROUPS', () => {
-  it('lists 2 groups with 7 items total, in order', () => {
+  it('7 route, chỉ nhóm Khuôn mới highlight', () => {
     const routes = TAB_GROUPS.flatMap((g) => g.items.map((i) => i.route))
     expect(routes).toEqual([
       'dashboard',
@@ -33,12 +35,6 @@ describe('TAB_GROUPS', () => {
       'dev-molds',
       'dev-problems',
     ])
-  })
-
-  it('highlights only the "Khuôn mới" group', () => {
-    expect(TAB_GROUPS.map((g) => [g.label, Boolean(g.highlight)])).toEqual([
-      ['Khuôn MP', false],
-      ['Khuôn mới', true],
-    ])
+    expect(TAB_GROUPS.filter((g) => g.highlight).map((g) => g.label)).toEqual(['Khuôn mới'])
   })
 })

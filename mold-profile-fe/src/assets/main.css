@@ -2,18 +2,49 @@
 @import "@nuxt/ui";
 
 /**
- * Semantic theme tokens from the prototype (design/mold-profile.html).
- * Tailwind v4 is CSS-first: `@theme` registers these as utilities
- * (bg-surface, text-ink, border-line, font-mono, …). Keep in sync with
- * the hex values in src/shared/config/tokens.ts.
+ * Design tokens bám prototype ToolingHub (design/Quan Ly Khuon - Standalone.html).
+ * Tailwind v4 CSS-first: @theme sinh utilities (bg-app, text-ink, border-line, bg-brand-500…).
+ * Đồng bộ hex với src/shared/config/tokens.ts.
  */
 @theme {
-  --color-surface: #f1f5f9; /* page background */
-  --color-sidebar: #0f172a; /* dark sidebar background */
-  --color-ink: #0f172a; /* primary text */
-  --color-ink-soft: #475569; /* secondary text */
-  --color-muted: #94a3b8; /* muted text */
-  --color-line: #e2e8f0; /* borders */
+  --color-app: #eef0f4; /* nền trang tổng */
+  --color-card: #ffffff; /* nền card */
+  --color-surface: #f9f9f7; /* nền nhạt/hover mảng */
+  --color-ink: #2d2d2d; /* chữ đậm/heading */
+  --color-ink-soft: #555555; /* chữ phụ */
+  --color-muted: #888888; /* chữ mờ */
+  --color-line: #d4d6ce; /* viền chính (olive) */
+  --color-line-soft: #eeeeee; /* viền/phân cách nhạt */
+  --color-olive: #7a9e6e; /* accent olive */
 
+  /* Warning box */
+  --color-warn: #fff8e6;
+  --color-warn-line: #f0d060;
+  --color-warn-ink: #8a6d00;
+
+  /* Brand (indigo-periwinkle) — 500 = primary, 600 = hover. Nuxt UI primary = 'brand'. */
+  --color-brand-50: #f0f0f9;
+  --color-brand-100: #e3e4f3;
+  --color-brand-200: #cbccea;
+  --color-brand-300: #adaedd;
+  --color-brand-400: #8b8ecd;
+  --color-brand-500: #6b6fbf;
+  --color-brand-600: #5a5eae;
+  --color-brand-700: #4c4f93;
+  --color-brand-800: #414476;
+  --color-brand-900: #3a3c60;
+  --color-brand-950: #232338;
+
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Nuxt UI radius 6px (nút/input prototype) + nền app + bỏ focus-ring mặc định lộ liễu. */
+:root {
+  --ui-radius: 0.375rem;
+}
+body {
+  background: var(--color-app);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }

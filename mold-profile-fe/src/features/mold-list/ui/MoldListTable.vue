@@ -52,8 +52,10 @@ function maintCode(m: MoldListItem): string {
     </template>
 
     <template #stage-cell="{ row }">
+      <!-- TODO(slice-1): taxonomy 'stage' cũ đã gộp vào BadgeKind 'status' (re-base token task-1);
+           chưa map stage→status key riêng nên tạm degrade neutral, xử lý màu theo thiết kế mới ở slice 1. -->
       <StatusBadge
-        kind="stage"
+        kind="status"
         :code="(row.original as MoldListItem).stage"
         :label="STAGE_LABEL[(row.original as MoldListItem).stage]"
       />

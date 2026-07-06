@@ -1,13 +1,12 @@
 /**
- * Design tokens extracted from the clickable prototype (`design/mold-profile.html`).
+ * Design tokens re-based lên prototype ToolingHub (`design/Quan Ly Khuon - Standalone.html`).
  *
- * The prototype hard-codes per-label colors inline; this module is the single typed
- * source of truth so badges/gauges/header nav render consistently without copying inline
- * styles. Hex values mirror the prototype's DEPT/STAGE/MAINT/SEVERITY palettes — keep
- * them in sync if the prototype's color language changes.
+ * Prototype hard-code màu inline theo từng nhãn; module này là nguồn typed duy nhất để
+ * badge/gauge/header nav render nhất quán mà không copy inline style. Hex values bám
+ * bảng màu STATUS/MAINT của prototype — giữ đồng bộ nếu prototype đổi ngôn ngữ màu.
  */
 
-export type BadgeKind = 'dept' | 'stage' | 'maint' | 'severity'
+export type BadgeKind = 'status' | 'maint'
 
 /** `c` = text color, `bg` = pill background, `dot` = optional indicator/bar color. */
 export interface BadgeStyle {
@@ -16,40 +15,26 @@ export interface BadgeStyle {
   dot?: string
 }
 
-/** Neutral style returned when a (kind, key) pair is unknown — never throws. */
-export const NEUTRAL_BADGE: BadgeStyle = { c: '#475569', bg: '#f1f5f9' }
+/** Trung tính khi (kind,key) lạ — không ném. */
+export const NEUTRAL_BADGE: BadgeStyle = { c: '#555555', bg: '#f0f1ec' }
 
+/**
+ * Bảng màu trạng thái theo prototype ToolingHub (design/Quan Ly Khuon - Standalone.html).
+ * status: nhãn trạng thái chung (badge). maint: mức bảo dưỡng (dot lái màu GaugeBar).
+ */
 export const BADGE: Record<BadgeKind, Record<string, BadgeStyle>> = {
-  // Phòng ban / bộ phận sở hữu khuôn
-  dept: {
-    NMD: { c: '#1d4ed8', bg: '#dbeafe' },
-    MOLD: { c: '#0f766e', bg: '#ccfbf1' }, // Bộ phận khuôn
-    FACTORY: { c: '#475569', bg: '#e2e8f0' },
-    PROD: { c: '#6d28d9', bg: '#ede9fe' }, // Sản xuất
-    PC: { c: '#be185d', bg: '#fce7f3' },
+  status: {
+    ok: { c: '#27ae60', bg: '#eafaf1' }, // xanh — bình thường/hoàn thành
+    warn: { c: '#e67e22', bg: '#fef5e7' }, // cam — cần chú ý/đang xử lý
+    danger: { c: '#c0392b', bg: '#fdecea' }, // đỏ — lỗi/dừng
+    neutral: { c: '#555555', bg: '#f0f1ec' }, // xám — trung tính
   },
-  // Giai đoạn vòng đời khuôn
-  stage: {
-    develop: { c: '#1d4ed8', bg: '#dbeafe' },
-    handover: { c: '#b45309', bg: '#fef3c7' },
-    production: { c: '#15803d', bg: '#dcfce7' },
-    maintenance: { c: '#0f766e', bg: '#ccfbf1' },
-    storage: { c: '#64748b', bg: '#f1f5f9' },
-  },
-  // Trạng thái bảo trì (maintenance status) — `dot` drives the gauge bar color
   maint: {
-    ok: { c: '#15803d', bg: '#dcfce7', dot: '#22c55e' },
-    near: { c: '#b45309', bg: '#fef3c7', dot: '#f59e0b' },
-    due: { c: '#c2410c', bg: '#ffedd5', dot: '#f97316' },
-    over: { c: '#b91c1c', bg: '#fee2e2', dot: '#ef4444' },
-    na: { c: '#64748b', bg: '#f1f5f9', dot: '#cbd5e1' },
-  },
-  // Mức độ lỗi NG (severity) — backgrounds paired to each level's text color family
-  severity: {
-    'NG-1': { c: '#1d4ed8', bg: '#dbeafe' },
-    'NG-2': { c: '#b45309', bg: '#fef3c7' },
-    'NG-3': { c: '#c2410c', bg: '#ffedd5' },
-    'NG-4': { c: '#b91c1c', bg: '#fee2e2' },
+    ok: { c: '#27ae60', bg: '#eafaf1', dot: '#27ae60' },
+    near: { c: '#e67e22', bg: '#fef5e7', dot: '#e67e22' },
+    due: { c: '#e67e22', bg: '#fef5e7', dot: '#f39c12' },
+    over: { c: '#c0392b', bg: '#fdecea', dot: '#c0392b' },
+    na: { c: '#888888', bg: '#f0f1ec', dot: '#cccccc' },
   },
 }
 
