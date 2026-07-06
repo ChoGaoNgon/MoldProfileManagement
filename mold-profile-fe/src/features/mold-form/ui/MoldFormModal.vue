@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { reactive, ref, computed, watch } from 'vue'
 import ModalShell from '@/shared/components/ModalShell.vue'
+import AppSelect from '@/shared/components/AppSelect.vue'
 import { MOLD_OPTIONS } from '@/shared/constants/moldOptions'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
 import type { MoldDetail } from '@/entities/mold'
+import { MOLD_STATUS_OPTIONS } from '@/entities/mold'
 import { createLogger } from '@/shared/utils/logger'
 import { useMoldForm } from '../model/useMoldForm'
 import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
@@ -106,6 +108,7 @@ type FieldDef = {
   date?: boolean
   textarea?: boolean
   dim?: boolean
+  select?: { value: string; label: string }[]
 }
 
 /** Section "Thông tin khuôn". */
@@ -168,7 +171,8 @@ const MOLD_INFO_SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'hskPos', label: 'Vị trí HSK' },
       { key: 'moldPos', label: 'Vị trí khuôn', list: 'moldPos' },
       { key: 'condition', label: 'Tình trạng' },
-      { key: 'status', label: 'Trạng thái' },
+      { key: 'runnerType', label: 'Runner', select: [{ value: 'Hot', label: 'Hot' }, { value: 'Cold', label: 'Cold' }] },
+      { key: 'status', label: 'Trạng thái', select: MOLD_STATUS_OPTIONS },
     ],
   },
 ]
@@ -247,6 +251,12 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
               v-model="values[f.key]"
               rows="2"
               class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <AppSelect
+              v-else-if="f.select"
+              v-model="values[f.key]"
+              :items="f.select"
+              placeholder="Chọn…"
             />
             <input
               v-else
