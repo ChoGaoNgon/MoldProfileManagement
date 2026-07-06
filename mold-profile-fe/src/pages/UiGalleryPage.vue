@@ -10,7 +10,6 @@ import StatCard from '@/shared/components/StatCard.vue'
 import SectionCard from '@/shared/components/SectionCard.vue'
 import WarningBox from '@/shared/components/WarningBox.vue'
 import BarChart from '@/shared/components/BarChart.vue'
-import GaugeBar from '@/shared/components/GaugeBar.vue'
 import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
 import ModalShell from '@/shared/components/ModalShell.vue'
 
@@ -80,11 +79,8 @@ const bars = [
       <StatCard label="Tỉ lệ NG" value="9.3%" value-color="#c0392b" />
     </div>
 
-    <SectionCard title="Charts & Gauge">
-      <div class="flex flex-col gap-4">
-        <BarChart :data="bars" color="#7a9e6e" />
-        <GaugeBar title="Số shot từ lần bảo dưỡng" :current="85000" :limit="100000" />
-      </div>
+    <SectionCard title="Bar chart (Top lỗi)">
+      <BarChart :data="bars" color="#7a9e6e" />
     </SectionCard>
 
     <SectionCard title="Table"><DataTable :columns="cols" :rows="rows">

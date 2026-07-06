@@ -20,7 +20,7 @@ export const NEUTRAL_BADGE: BadgeStyle = { c: '#555555', bg: '#f0f1ec' }
 
 /**
  * Bảng màu trạng thái theo prototype ToolingHub (design/Quan Ly Khuon - Standalone.html).
- * status: nhãn trạng thái chung (badge). maint: mức bảo dưỡng (dot lái màu GaugeBar).
+ * status: nhãn trạng thái chung (badge). maint: mức bảo dưỡng (dot lái màu chỉ báo).
  */
 export const BADGE: Record<BadgeKind, Record<string, BadgeStyle>> = {
   status: {
