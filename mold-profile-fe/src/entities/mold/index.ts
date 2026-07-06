@@ -1,3 +1,5 @@
 export type { MoldListItem, MoldDetail } from './model/mold'
 export type { MoldStage } from './model/moldStage'
 export { STAGE_LABEL, STAGE_OPTIONS } from './model/moldStage'
+export type { MoldStatus } from './model/moldStatus'
+export { MOLD_STATUS_LABEL, MOLD_STATUS_OPTIONS, moldStatusToBadgeCode } from './model/moldStatus'

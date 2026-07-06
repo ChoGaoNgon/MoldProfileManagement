@@ -14,6 +14,14 @@ export interface MoldListItem {
   maintShotThreshold: number | null
   lastMaintDate: string | null
   maxMaintDays: number | null
+  status: string | null
+  productCodes: string[]
+  coreMaterial: string | null
+  cavity: number | null
+  runnerType: string | null
+  locatingRing: number | null
+  size: string | null
+  moldPos: string | null
 }
 
 /** Chi tiết khuôn đầy đủ (khớp BE MoldResponse.MoldData). */
@@ -57,6 +65,7 @@ export interface MoldDetail {
   moldPos?: string | null
   condition?: string | null
   status?: string | null
+  runnerType?: string | null
   warrantyShots?: number | null
   totalShots?: number | null
   lastProdDate?: string | null
