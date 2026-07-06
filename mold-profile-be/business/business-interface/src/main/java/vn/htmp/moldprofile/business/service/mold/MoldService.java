@@ -8,6 +8,10 @@ import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
 public interface MoldService {
 
     Page<Mold> listMolds(MoldListDxo dxo);
@@ -36,4 +40,7 @@ public interface MoldService {
      * Ném 404 nếu khuôn không tồn tại / đã xóa mềm.
      */
     MoldActivityListResponse listActivities(Long moldId);
+
+    /** Batch mã SP theo tập moldId (Map moldId -> codes) — dùng dựng cột "Mã sản phẩm" ở danh sách. */
+    Map<Long, List<String>> productCodesByMoldIds(Collection<Long> moldIds);
 }

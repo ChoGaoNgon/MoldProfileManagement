@@ -31,7 +31,9 @@ import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.ActivityLogMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -137,6 +139,11 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         Mold mold = findActiveOrThrow(moldId);
         List<String> products = moldProductService.listCodes(moldId);
         return MoldOverviewResponse.of(mold, products);
+    }
+
+    @Override
+    public Map<Long, List<String>> productCodesByMoldIds(Collection<Long> moldIds) {
+        return moldProductService.listCodesByMoldIds(moldIds);
     }
 
     /** Lấy khuôn active theo id; 404 nếu không tồn tại / đã xóa mềm. */

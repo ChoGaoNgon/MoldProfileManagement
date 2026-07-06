@@ -29,6 +29,8 @@ import vn.htmp.moldprofile.dto.mold.response.MoldResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Tag(name = "MoldController", description = "Quản lý khuôn (xem danh sách + chi tiết)")
 @RestController
@@ -44,7 +46,8 @@ public class MoldController extends AbstractBaseController {
     public ResponseEntity<MoldListResponse> list(@Valid MoldListRequest request, BindingResult bindingResult)
             throws BindException, InvocationTargetException, IllegalAccessException, InstantiationException {
         Page<Mold> page = (Page<Mold>) bindingResultWithValidate(bindingResult, request, moldService::listMolds);
-        return ResponseEntity.ok(MoldListResponse.of(page));
+        List<Long> ids = page.getResult().stream().map(Mold::getMoldId).collect(Collectors.toList());
+        return ResponseEntity.ok(MoldListResponse.of(page, moldService.productCodesByMoldIds(ids)));
     }
 
     @Operation(summary = "Chi tiết khuôn")

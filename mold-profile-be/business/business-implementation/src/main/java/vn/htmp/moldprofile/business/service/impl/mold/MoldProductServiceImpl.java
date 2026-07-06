@@ -15,13 +15,17 @@ import vn.htmp.moldprofile.entity.generator.Mold;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.entity.generator.MoldProduct;
 import vn.htmp.moldprofile.entity.generator.MoldProductCriteria;
+import vn.htmp.moldprofile.entity.projection.MoldProductCode;
 import vn.htmp.moldprofile.framework.enums.EActivityAction;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
+import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldProductMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldProductMapper;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -31,6 +35,7 @@ public class MoldProductServiceImpl extends AbstractBaseService implements MoldP
 
     private final MoldProductMapper moldProductMapper;
     private final MoldMapper moldMapper;
+    private final CustomMoldProductMapper customMoldProductMapper;
     private final ApplicationEventPublisher events;
 
     @Override
@@ -103,6 +108,17 @@ public class MoldProductServiceImpl extends AbstractBaseService implements MoldP
         events.publishEvent(MoldActivityEvent.forProduct(
                 EActivityAction.DELETE.getCode(), mp.getId(), moldId, code,
                 "Xóa sản phẩm " + code + " khỏi khuôn " + moldCode));
+    }
+
+    @Override
+    public Map<Long, List<String>> listCodesByMoldIds(Collection<Long> moldIds) {
+        if (moldIds == null || moldIds.isEmpty()) {
+            return Map.of();
+        }
+        return customMoldProductMapper.findCodesByMoldIds(moldIds).stream()
+                .collect(Collectors.groupingBy(
+                        MoldProductCode::getMoldId,
+                        Collectors.mapping(MoldProductCode::getCode, Collectors.toList())));
     }
 
     /** Lấy khuôn active theo id; 404 nếu không tồn tại / đã xóa mềm. */

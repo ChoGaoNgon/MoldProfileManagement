@@ -94,6 +94,24 @@ class MoldControllerIntegrationTest {
     }
 
     @Test
+    void listReturnsPrototypeColumnsAndGroupedProductCodes() throws Exception {
+        mockMvc.perform(get("/molds").servletPath("/molds")
+                        .param("stage", "production")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].code").value("K_TEST-001"))
+                .andExpect(jsonPath("$.data[0].coreMaterial").value("SKD61"))
+                .andExpect(jsonPath("$.data[0].cavity").value(4))
+                .andExpect(jsonPath("$.data[0].runnerType").value("Hot"))
+                .andExpect(jsonPath("$.data[0].locatingRing").value(6))
+                .andExpect(jsonPath("$.data[0].size").value("400×500"))
+                .andExpect(jsonPath("$.data[0].status").value("active"))
+                .andExpect(jsonPath("$.data[0].productCodes").isArray())
+                .andExpect(jsonPath("$.data[0].productCodes[0]").value("SP-001"))
+                .andExpect(jsonPath("$.data[0].productCodes[1]").value("SP-002"));
+    }
+
+    @Test
     void viewer_with_mold_view_can_read() throws Exception {
         mockMvc.perform(get("/molds").servletPath("/molds")
                         .header("Authorization", "Bearer " + viewer()))
