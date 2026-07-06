@@ -23,7 +23,8 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/molds',
     name: 'mold-list',
-    component: () => import('@/pages/PlaceholderPage.vue'),
+    component: () => import('@/pages/MoldListPage.vue'),
+    props: { stage: 'production', title: 'Danh mục khuôn MP' },
     meta: { title: 'Danh sách khuôn', requiresAuth: true },
   },
   {
@@ -41,13 +42,14 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/location',
     name: 'location',
-    component: () => import('@/pages/PlaceholderPage.vue'),
+    component: () => import('@/pages/LocationPage.vue'),
     meta: { title: 'Vị trí khuôn', requiresAuth: true },
   },
   {
     path: '/dev/molds',
     name: 'dev-molds',
-    component: () => import('@/pages/PlaceholderPage.vue'),
+    component: () => import('@/pages/MoldListPage.vue'),
+    props: { stage: 'develop', title: 'Danh mục khuôn mới' },
     meta: { title: 'Khuôn mới — Danh sách', requiresAuth: true },
   },
   {
