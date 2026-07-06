@@ -13,7 +13,7 @@ const props = withDefaults(
     accent?: string
     to?: RouteLocationRaw
   }>(),
-  { accent: '#1d4ed8' },
+  { accent: '#6b6fbf' },
 )
 
 const tag = computed(() => (props.to ? RouterLink : 'div'))
@@ -23,11 +23,11 @@ const tag = computed(() => (props.to ? RouterLink : 'div'))
   <component
     :is="tag"
     :to="to"
-    class="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-4 text-left"
-    :class="to ? 'cursor-pointer transition-shadow hover:shadow-sm' : ''"
+    class="flex min-h-[92px] flex-col justify-center gap-1.5 rounded-lg border border-line bg-card p-4 text-left"
+    :class="to ? 'cursor-pointer transition-colors hover:bg-surface' : ''"
     :style="{ borderLeftWidth: '3px', borderLeftColor: accent }"
   >
-    <span class="text-xs font-semibold text-ink-soft">{{ label }}</span>
-    <span class="text-2xl font-extrabold tabular-nums text-ink">{{ value }}</span>
+    <span class="text-[12px] font-semibold text-ink-soft">{{ label }}</span>
+    <span class="text-[28px] font-extrabold leading-none tabular-nums text-ink">{{ value }}</span>
   </component>
 </template>

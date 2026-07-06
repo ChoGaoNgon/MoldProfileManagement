@@ -53,3 +53,18 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+/* Fade-in nhẹ cho ModalShell mở (prototype ToolingHub). */
+@keyframes tsFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ts-fade {
+  animation: tsFadeIn 0.15s ease-out;
+}

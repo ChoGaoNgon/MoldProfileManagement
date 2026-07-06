@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { watch, ref, nextTick, onBeforeUnmount } from 'vue'
+import AppIcon from './AppIcon.vue'
 
 /**
  * Lightweight modal scaffold: centered card over a dim backdrop, closable via
@@ -50,26 +51,26 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 <template>
   <Teleport to="body">
     <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div data-testid="modal-backdrop" class="absolute inset-0 bg-slate-900/50" @click="close" />
+      <div data-testid="modal-backdrop" class="absolute inset-0 bg-[rgba(0,0,0,0.35)]" @click="close" />
       <div
         ref="panel"
         tabindex="-1"
         role="dialog"
         aria-modal="true"
         :aria-label="title"
-        class="relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl bg-white shadow-xl outline-none"
+        class="ts-fade relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_16px_48px_rgba(0,0,0,0.2)] outline-none"
         :style="{ maxWidth: `${width}px` }"
       >
         <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 class="text-base font-bold text-ink">{{ title }}</h2>
-          <UButton
-            color="neutral"
-            variant="ghost"
-            size="sm"
-            icon="i-lucide-x"
+          <h2 class="text-[15px] font-bold text-ink">{{ title }}</h2>
+          <button
+            type="button"
             aria-label="Đóng"
+            class="rounded p-1 text-muted hover:bg-surface"
             @click="close"
-          />
+          >
+            <AppIcon name="close" :size="20" />
+          </button>
         </div>
         <div class="flex-1 overflow-auto px-5 py-4">
           <slot />

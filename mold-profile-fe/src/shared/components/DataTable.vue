@@ -38,14 +38,14 @@ const showPagination = (): boolean =>
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-line bg-white">
-    <table class="w-full border-collapse text-sm">
+  <div class="overflow-hidden rounded-lg border border-line bg-card">
+    <table class="w-full border-collapse text-[13px]">
       <thead>
-        <tr class="border-b border-line bg-surface/60">
+        <tr class="border-b-2 border-line">
           <th
             v-for="col in columns"
             :key="col.key"
-            class="px-4 py-2.5 text-xs font-semibold text-ink-soft"
+            class="px-3 py-2.5 text-[12px] font-semibold text-ink-soft"
             :class="alignClass(col.align)"
           >
             {{ col.label }}
@@ -54,21 +54,21 @@ const showPagination = (): boolean =>
       </thead>
       <tbody>
         <tr v-if="loading">
-          <td :colspan="columns.length" class="px-4 py-8 text-center text-muted">Đang tải…</td>
+          <td :colspan="columns.length" class="px-3 py-8 text-center text-muted">Đang tải…</td>
         </tr>
         <tr v-else-if="rows.length === 0">
-          <td :colspan="columns.length" class="px-4 py-8 text-center text-muted">Không có dữ liệu.</td>
+          <td :colspan="columns.length" class="px-3 py-8 text-center text-muted">Không có dữ liệu.</td>
         </tr>
         <template v-else>
           <tr
             v-for="(row, rowIndex) in rows"
             :key="rowIndex"
-            class="border-b border-line/70 last:border-0 hover:bg-surface/40"
+            class="border-b border-line-soft last:border-0 hover:bg-[rgba(107,111,191,0.08)]"
           >
             <td
               v-for="col in columns"
               :key="col.key"
-              class="px-4 py-2.5 text-ink"
+              class="px-3 py-2.5 text-ink"
               :class="[alignClass(col.align), col.mono ? 'font-mono' : '']"
             >
               <slot :name="`cell-${col.key}`" :row="row" :value="cellValue(row, col.key)">
@@ -80,7 +80,7 @@ const showPagination = (): boolean =>
       </tbody>
     </table>
 
-    <div v-if="showPagination()" class="border-t border-line px-4 py-2.5">
+    <div v-if="showPagination()" class="border-t border-line-soft px-3 py-2.5">
       <TablePagination
         :page="page!"
         :page-size="pageSize!"
