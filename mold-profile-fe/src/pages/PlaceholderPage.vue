@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
-const title = route.meta.title ?? ''
+// RouterView tái dùng instance PlaceholderPage giữa 7 route dùng chung — phải computed
+// để title cập nhật khi chuyển tab, không chụp giá trị route.meta 1 lần lúc mount.
+const title = computed(() => route.meta.title ?? '')
 </script>
 
 <template>

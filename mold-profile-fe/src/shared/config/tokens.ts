@@ -2,7 +2,7 @@
  * Design tokens extracted from the clickable prototype (`design/mold-profile.html`).
  *
  * The prototype hard-codes per-label colors inline; this module is the single typed
- * source of truth so badges/gauges/sidebar render consistently without copying inline
+ * source of truth so badges/gauges/header nav render consistently without copying inline
  * styles. Hex values mirror the prototype's DEPT/STAGE/MAINT/SEVERITY palettes — keep
  * them in sync if the prototype's color language changes.
  */

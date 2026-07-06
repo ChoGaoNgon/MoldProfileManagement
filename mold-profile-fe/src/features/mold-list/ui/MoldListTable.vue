@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import { RouterLink } from 'vue-router'
 import type { MoldListItem } from '@/entities/mold'
 import { STAGE_LABEL } from '@/entities/mold'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
@@ -39,12 +38,10 @@ function maintCode(m: MoldListItem): string {
 <template>
   <UTable :data="rows" :columns="columns" :loading="loading" class="rounded-lg border border-default">
     <template #code-cell="{ row }">
-      <RouterLink
-        :to="{ name: 'mold-detail', params: { id: (row.original as MoldListItem).moldId } }"
-        class="font-mono font-semibold text-primary hover:underline"
-      >
+      <!-- TODO(slice-1): điều hướng chi tiết khuôn sẽ định nghĩa lại theo thiết kế ToolingHub -->
+      <span class="font-mono font-semibold text-ink">
         {{ (row.original as MoldListItem).code }}
-      </RouterLink>
+      </span>
     </template>
 
     <template #name-cell="{ row }">
