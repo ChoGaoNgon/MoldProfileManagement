@@ -65,6 +65,16 @@ const routes: RouteRecordRaw[] = [
   },
 ]
 
+// Trang QA design-system — chỉ có ở dev, không vào bundle production.
+if (import.meta.env.DEV) {
+  routes.push({
+    path: '/_ui',
+    name: 'ui-gallery',
+    component: () => import('@/pages/UiGalleryPage.vue'),
+    meta: { title: 'UI Gallery', requiresAuth: false },
+  })
+}
+
 export const router = createRouter({
   history: createWebHistory(),
   routes,

@@ -4,8 +4,8 @@ import { badgeStyle, type BadgeKind } from '@/shared/config/tokens'
 
 /**
  * Data-driven semantic pill. Colors come from the typed token tables
- * (DEPT/STAGE/MAINT/SEVERITY) so any backend value renders consistently and
- * unknown codes degrade to a neutral style instead of throwing.
+ * (status/maint) so any backend value renders consistently and unknown
+ * codes degrade to a neutral style instead of throwing.
  */
 const props = withDefaults(
   defineProps<{
@@ -24,7 +24,7 @@ const style = computed(() => badgeStyle(props.kind, props.code))
 
 <template>
   <span
-    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
+    class="inline-flex items-center gap-1.5 rounded px-2.5 py-[3px] text-[12px] font-semibold whitespace-nowrap"
     :style="{ background: style.bg, color: style.c }"
   >
     <span

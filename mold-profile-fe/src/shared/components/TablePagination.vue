@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AppButton from './AppButton.vue'
 
 // Named so DataTable's tests (and any parent) can locate it via findComponent.
 defineOptions({ name: 'TablePagination' })
@@ -25,24 +26,22 @@ function go(target: number): void {
 </script>
 
 <template>
-  <div class="flex items-center justify-between gap-4 text-sm text-muted">
+  <div class="flex items-center justify-between gap-4 text-[13px] text-muted">
     <span>{{ rangeStart }}–{{ rangeEnd }} / {{ total }}</span>
     <div class="flex items-center gap-1">
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-chevron-left"
+      <AppButton
+        variant="secondary"
+        size="sm"
+        icon="chevron_left"
         aria-label="Trang trước"
         :disabled="page <= 1"
         @click="go(page - 1)"
       />
       <span class="px-2 font-medium text-ink-soft">{{ page }} / {{ totalPages }}</span>
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-chevron-right"
+      <AppButton
+        variant="secondary"
+        size="sm"
+        icon="chevron_right"
         aria-label="Trang sau"
         :disabled="page >= totalPages"
         @click="go(page + 1)"

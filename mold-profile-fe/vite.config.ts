@@ -5,7 +5,9 @@ import ui from '@nuxt/ui/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), ui()],
+  // Nuxt UI standalone-Vite: theme đọc từ option truyền vào ui() (virtual:nuxt-ui-app-config),
+  // KHÔNG tự quét app.config.ts như full-Nuxt. primary='brand' map sang --color-brand-* (main.css @theme).
+  plugins: [vue(), ui({ ui: { colors: { primary: 'brand', neutral: 'neutral' } } })],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

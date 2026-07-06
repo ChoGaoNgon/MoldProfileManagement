@@ -3,21 +3,21 @@ import { mount } from '@vue/test-utils'
 import StatusBadge from './StatusBadge.vue'
 
 describe('StatusBadge', () => {
-  it('renders a stage badge with mapped colors + label', () => {
+  it('renders a status badge with mapped colors + label', () => {
     const w = mount(StatusBadge, {
-      props: { kind: 'stage', code: 'production', label: 'Đang sản xuất' },
+      props: { kind: 'status', code: 'ok', label: 'Bình thường' },
     })
-    expect(w.text()).toContain('Đang sản xuất')
-    expect(w.attributes('style')).toContain('#dcfce7') // bg from token table
+    expect(w.text()).toContain('Bình thường')
+    expect(w.attributes('style')).toContain('#eafaf1') // bg from token table
   })
 
   it('falls back to a neutral style for an unknown code', () => {
-    const w = mount(StatusBadge, { props: { kind: 'severity', code: 'NG-9', label: '?' } })
-    expect(w.attributes('style')).toContain('#f1f5f9') // neutral bg
+    const w = mount(StatusBadge, { props: { kind: 'status', code: 'khong-ton-tai', label: '?' } })
+    expect(w.attributes('style')).toContain('#f0f1ec') // neutral bg
   })
 
   it('renders a leading dot using the maint dot color when requested', () => {
     const w = mount(StatusBadge, { props: { kind: 'maint', code: 'over', label: 'Quá hạn', dot: true } })
-    expect(w.html()).toContain('#ef4444')
+    expect(w.html()).toContain('#c0392b')
   })
 })

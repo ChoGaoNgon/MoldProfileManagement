@@ -15,12 +15,12 @@ withDefaults(
     status?: string
     /** Token key for the status badge color; defaults to `status` when omitted. */
     statusCode?: string
-    /** Badge kind for the status; lifecycle 'stage' by default. */
+    /** Badge kind for the status; defaults to the generic 'status' taxonomy. */
     statusKind?: BadgeKind
     desc?: string
     issues?: string[]
   }>(),
-  { statusKind: 'stage' },
+  { statusKind: 'status' },
 )
 </script>
 
@@ -32,7 +32,9 @@ withDefaults(
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm font-semibold text-ink">{{ title }}</span>
         <span class="font-mono text-xs text-muted">{{ date }}</span>
-        <StatusBadge v-if="dept" kind="dept" :code="dept" :label="dept" />
+        <!-- TODO(slice-1): taxonomy 'dept' cũ đã gộp vào BadgeKind 'status' (re-base token task-1);
+             chưa map dept→status key riêng nên tạm degrade neutral, xử lý màu theo thiết kế mới ở slice 1. -->
+        <StatusBadge v-if="dept" kind="status" :code="dept" :label="dept" />
         <StatusBadge
           v-if="status"
           :kind="statusKind"

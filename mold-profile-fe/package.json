@@ -12,9 +12,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.2.8",
     "@nuxt/ui": "^3.3.7",
     "@tanstack/vue-query": "^5.101.1",
     "axios": "^1.18.1",
+    "material-symbols": "^0.45.5",
     "pinia": "^3.0.4",
     "vee-validate": "^4.15.1",
     "vue": "^3.5.39",
