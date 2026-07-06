@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Dựng 3 màn nghiệp vụ thật (Danh sách khuôn MP, Danh sách khuôn mới, Vị trí khuôn) + modal Thêm/Sửa khuôn đầy đủ + xuất Excel, thay các placeholder hiện tại.
+**Goal:** Dựng 3 màn nghiệp vụ thật (Danh sách khuôn MP, Danh sách khuôn mới, Vị trí khuôn) + modal Thêm/Sửa khuôn đầy đủ + xuất Excel + xem lịch sử thay đổi khuôn (như v1), thay các placeholder hiện tại.
 
 **Architecture:** Bảng `molds` đã có sẵn gần hết cột prototype cần → chỉ thêm 1 cột `runner_type` + enum `EMoldStatus`. BE mở rộng list response (thêm cột prototype + `productCodes` gộp không N+1) + endpoint xuất Excel bằng Apache POI (viết theo hướng nạp template sau). FE refactor `mold-list` từ `UTable` sang `DataTable` design-system, 3 page dùng chung 1 bảng lọc theo `stage`, form giữ 42 field NMD + thêm 2 field mới.
 
@@ -17,6 +17,7 @@
 - **Apache POI:** Spring Boot BOM 3.3.5 KHÔNG quản version POI → phải khai `<version>` tường minh (dùng `<poi.version>5.3.0</poi.version>`).
 - **Migration mới:** timestamp phải > `20260702100000`; dùng `20260706120000_...`. Format: header `-- // <name>`, forward SQL, `-- //@UNDO`, reverse SQL; seed idempotent `WHERE NOT EXISTS`.
 - **Regenerate entity cần DB sống** — không khả thi trong task runner. Thêm cột vào `Mold.java` bằng tay (mirror đúng output generator: field + `Column` enum entry). Ghi rõ đây là ngoại lệ có chủ đích.
+- **Nhật ký thay đổi (yêu cầu user):** MỌI thao tác CUD khuôn ghi vào `activity_log` (BE đã có sẵn qua `MoldActivityEvent` — Slice 1 chỉ thêm `runnerType` vào `MoldDiff.TRACKED`; `status` đã track sẵn). Xem lại lịch sử trong modal Sửa (Task 10) qua `GET /molds/{id}/activities`. KHÔNG bỏ/nới lỏng logging hiện có.
 - **Prototype (nguồn "giống i xì"):** `mold-profile-fe/design/Quan Ly Khuon - Standalone.html` dòng 183. Cột Danh sách: No · Mã khuôn (đậm màu brand `#6b6fbf`) · Mã sản phẩm · Vật liệu · Số cavity · Runner · Vòng ring · Kích thước · Tình trạng. Cột Vị trí: No · Mã khuôn · Mã sản phẩm · Vị trí hiện tại · Trạng thái.
 - **StatusBadge map (khớp `tokens.ts BADGE.status` + prototype):** active→`ok`(xanh) · maintenance→`warn`(cam) · repair→`danger`(đỏ) · stopped→`neutral`(xám); giá trị lạ → `neutral`.
 - **FE component design-system:** dùng `DataTable`/`AppButton`/`AppInput`/`AppSelect`/`StatusBadge`/`ModalShell` ở `src/shared/components/`; KHÔNG dùng `UTable` cho bảng mới.
@@ -54,7 +55,10 @@
 - `src/pages/MoldListPage.vue` + `LocationPage.vue` — **tạo**: page thật.
 - `src/app/router/index.ts` — **sửa**: trỏ `mold-list`/`dev-molds`/`location` sang page thật.
 - `src/shared/validation/moldSchema.ts` — **sửa**: thêm `runnerType`/`status`.
-- `src/features/mold-form/ui/MoldFormModal.vue` — **sửa**: thêm 2 field + restyle App components.
+- `src/features/mold-form/ui/MoldFormModal.vue` — **sửa**: thêm 2 field + restyle App components + nhúng lịch sử (Task 10).
+- `src/entities/activity/model/activity.ts` + `index.ts` — **tạo** (Task 10): type `MoldActivity` + parse detail.
+- `src/features/mold-history/{api,model,ui,index}` — **tạo** (Task 10): api + composable + `MoldHistoryTimeline`.
+- `business/business-implementation/.../util/MoldDiff.java` — **sửa** (Task 4): track `runnerType`.
 
 ---
 
@@ -504,11 +508,12 @@ git commit -m "feat(be): list khuon tra cot prototype + productCodes gop (batch,
 **Files:**
 - Modify: `dto/.../mold/request/MoldCreateRequest.java`, `MoldUpdateRequest.java`
 - Modify: `dto/.../mold/dxo/MoldCreateDxo.java`, `MoldUpdateDxo.java`
+- Modify: `business/business-implementation/.../util/MoldDiff.java` (track `runnerType`)
 - Test: `MoldControllerIntegrationTest.java`
 
 **Interfaces:**
-- Consumes: `MoldListResponse` (Task 3), `EMoldStatus` (Task 1).
-- Produces: create/update chấp nhận `runnerType`, `status`; create rỗng `status` → `"active"`.
+- Consumes: `Mold.getRunnerType()` (Task 2), `EMoldStatus` (Task 1).
+- Produces: create/update chấp nhận `runnerType`, `status`; create rỗng `status` → `"active"`; đổi `runnerType`/`status` ghi vào `activity_log` (đọc lại ở Task 10). `status` đã sẵn trong `MoldDiff.TRACKED` — chỉ thêm `runnerType`.
 
 - [ ] **Step 1: Viết test thất bại**
 
@@ -557,16 +562,45 @@ Expected: FAIL — `runnerType` không được lưu (null) / `status` null (kh�
         }
 ```
 
+- [ ] **Step 3c: Track `runnerType` trong nhật ký thay đổi**
+
+Mở `mold-profile-be/business/business-implementation/src/main/java/vn/htmp/moldprofile/business/util/MoldDiff.java`. Trong khối `static { ... }` (cạnh `TRACKED.put("status", Mold::getStatus);`) thêm:
+```java
+        TRACKED.put("runnerType", Mold::getRunnerType);
+```
+> `status` ĐÃ được track sẵn (không cần thêm). `runnerType` giờ có trên entity (Task 2) nên `Mold::getRunnerType` compile được. Nhờ vậy CUD khuôn ghi `activity_log` gồm cả runner/trạng thái — xem lại được ở Task 10.
+
+- [ ] **Step 3d: Test — update runnerType hiện trong nhật ký**
+
+Thêm test (update khuôn 1 đổi `runnerType`, rồi GET activities thấy bản UPDATE có `detail` chứa `runnerType`):
+```java
+@Test
+void updateRunnerTypeIsLoggedInActivities() throws Exception {
+    String body = "{\"code\":\"K_TEST-001\",\"name\":\"Khuôn test 1\",\"customer\":\"Denso\","
+            + "\"runnerType\":\"Cold\",\"maintShotThreshold\":100000,\"maxMaintDays\":240}";
+    mockMvc.perform(put("/molds/1").header("Authorization", bearerAdmin())
+                    .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk());
+    mockMvc.perform(get("/molds/1/activities").header("Authorization", bearerAdmin()))
+            .andExpect(status().isOk())
+            // bản ghi cuối (mới nhất) là UPDATE, detail JSON chứa "runnerType"
+            .andExpect(jsonPath("$.data[-1:].action").value(org.hamcrest.Matchers.hasItem("UPDATE")))
+            .andExpect(jsonPath("$.data[-1:].detail").value(
+                    org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("runnerType"))));
+}
+```
+> Seed mold 1 có `runner_type='Hot'` (Task 2) → đổi sang `Cold` sinh diff. Nếu cú pháp jsonPath `[-1:]` không hợp, dùng cách khác lấy phần tử cuối (list order cũ→mới) cho khớp helper của file.
+
 - [ ] **Step 4: Chạy test để xác nhận pass**
 
 Run: `mvn test -pl application/api -Dtest=MoldControllerIntegrationTest`
-Expected: tất cả PASS.
+Expected: tất cả PASS. Chạy thêm `mvn test -pl application/api -Dtest=MoldActivityHistoryIntegrationTest` — vẫn PASS (không vỡ log cũ).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add mold-profile-be/dto
-git commit -m "feat(be): create/update khuon nhan runnerType + default status=active"
+git add mold-profile-be/dto mold-profile-be/business
+git commit -m "feat(be): create/update nhan runnerType + default status=active + track runnerType vao activity_log"
 ```
 
 ---
@@ -1432,12 +1466,248 @@ git commit -m "feat(fe): form them field Runner + Trang thai (AppSelect) + map d
 
 ---
 
+## Task 10: FE — Lịch sử thay đổi khuôn trong modal Sửa
+
+**Files:**
+- Create: `mold-profile-fe/src/entities/activity/model/activity.ts` + `index.ts`
+- Create: `mold-profile-fe/src/features/mold-history/api/moldHistoryApi.ts`
+- Create: `mold-profile-fe/src/features/mold-history/model/useMoldActivities.ts`
+- Create: `mold-profile-fe/src/features/mold-history/ui/MoldHistoryTimeline.vue`
+- Create: `mold-profile-fe/src/features/mold-history/index.ts`
+- Modify: `mold-profile-fe/src/features/mold-form/ui/MoldFormModal.vue` (thêm mục "Lịch sử thay đổi" khi mode=edit)
+- Test: `mold-profile-fe/src/features/mold-history/ui/MoldHistoryTimeline.spec.ts`
+
+**Bối cảnh:** BE đã có `GET /molds/{id}/activities` (route + permission `mold.view` seed sẵn; CUD khuôn ghi log đủ). Response `{ data: [{ id, action:'CREATE'|'UPDATE'|'DELETE', entityType:'MOLD'|'MOLD_PRODUCT', code, summary, detail (JSON string thô, nullable), createdBy, createdAt }] }`, sắp xếp **cũ→mới**. `detail`: CREATE = snapshot `{field: value}`; UPDATE = diff `{field: {from, to}}`; DELETE = null. Slice 0 đã gỡ toàn bộ FE activity → dựng lại type+api+composable+component. `TimelineItem.vue` là orphan v1 (props không khớp) — có thể tái dùng khung CSS nhưng viết component mới.
+
+**Interfaces:**
+- Consumes: `httpClient`, TanStack `useQuery`, `StatusBadge`.
+- Produces: `MoldActivity` type; `fetchMoldActivities(id): Promise<MoldActivity[]>`; `useMoldActivities(moldId)`; `MoldHistoryTimeline` props `{ activities: MoldActivity[]; loading: boolean }`.
+
+- [ ] **Step 1: Viết test thất bại**
+
+Create `MoldHistoryTimeline.spec.ts`:
+```ts
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import MoldHistoryTimeline from './MoldHistoryTimeline.vue'
+import type { MoldActivity } from '@/entities/activity'
+
+const acts: MoldActivity[] = [
+  { id: 1, action: 'CREATE', entityType: 'MOLD', code: 'K1', summary: 'Tạo khuôn K1',
+    detail: JSON.stringify({ code: 'K1', runnerType: 'Hot' }), createdBy: 'e001', createdAt: '2026-07-06T02:00:00Z' },
+  { id: 2, action: 'UPDATE', entityType: 'MOLD', code: 'K1', summary: 'Sửa khuôn K1',
+    detail: JSON.stringify({ runnerType: { from: 'Hot', to: 'Cold' } }), createdBy: 'e002', createdAt: '2026-07-06T03:00:00Z' },
+]
+
+describe('MoldHistoryTimeline', () => {
+  it('render summary + diff from→to cho UPDATE', () => {
+    const w = mount(MoldHistoryTimeline, { props: { activities: acts, loading: false } })
+    const text = w.text()
+    expect(text).toContain('Sửa khuôn K1')
+    expect(text).toContain('runnerType')
+    expect(text).toContain('Hot')
+    expect(text).toContain('Cold')
+    expect(text).toContain('e002')
+  })
+  it('trạng thái rỗng khi không có nhật ký', () => {
+    const w = mount(MoldHistoryTimeline, { props: { activities: [], loading: false } })
+    expect(w.text()).toContain('Chưa có lịch sử')
+  })
+})
+```
+
+- [ ] **Step 2: Chạy test để xác nhận fail**
+
+Run (cwd `mold-profile-fe`): `npm test -- --run src/features/mold-history/ui/MoldHistoryTimeline.spec.ts`
+Expected: FAIL — module chưa tồn tại.
+
+- [ ] **Step 3a: Type `activity.ts`**
+
+```ts
+/** Nhật ký hoạt động khuôn — khớp BE MoldActivityListResponse.ActivityItemData. */
+export type ActivityAction = 'CREATE' | 'UPDATE' | 'DELETE'
+
+export interface MoldActivity {
+  id: number
+  action: ActivityAction
+  entityType: 'MOLD' | 'MOLD_PRODUCT'
+  code: string | null
+  summary: string
+  /** JSON thô: CREATE = {field: value}; UPDATE = {field: {from, to}}; DELETE = null. */
+  detail: string | null
+  createdBy: string
+  createdAt: string
+}
+
+export const ACTIVITY_ACTION_LABEL: Record<ActivityAction, string> = {
+  CREATE: 'Tạo',
+  UPDATE: 'Sửa',
+  DELETE: 'Xóa',
+}
+
+/** 1 field đổi trong UPDATE. */
+export interface ActivityChange {
+  from: unknown
+  to: unknown
+}
+
+/** Parse detail JSON an toàn → object (rỗng nếu null/lỗi). */
+export function parseActivityDetail(detail: string | null): Record<string, unknown> {
+  if (!detail) return {}
+  try {
+    return JSON.parse(detail) as Record<string, unknown>
+  } catch {
+    return {}
+  }
+}
+
+/** true nếu value là dạng diff {from, to} (UPDATE). */
+export function isChange(v: unknown): v is ActivityChange {
+  return typeof v === 'object' && v !== null && 'from' in v && 'to' in v
+}
+```
+`index.ts`:
+```ts
+export type { MoldActivity, ActivityAction, ActivityChange } from './model/activity'
+export { ACTIVITY_ACTION_LABEL, parseActivityDetail, isChange } from './model/activity'
+```
+
+- [ ] **Step 3b: API + composable**
+
+`moldHistoryApi.ts`:
+```ts
+import { httpClient } from '@/shared/api/httpClient'
+import type { MoldActivity } from '@/entities/activity'
+
+/** Nhật ký hoạt động của khuôn (cũ→mới). GET /molds/{id}/activities. */
+export async function fetchMoldActivities(moldId: number): Promise<MoldActivity[]> {
+  const { data } = await httpClient.get<{ data: MoldActivity[] }>(`/molds/${moldId}/activities`)
+  return data.data
+}
+```
+`useMoldActivities.ts`:
+```ts
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+import { fetchMoldActivities } from '../api/moldHistoryApi'
+
+/** Server-state nhật ký khuôn. Query key ['mold-activities', moldId]. */
+export function useMoldActivities(moldId: MaybeRefOrGetter<number>, enabled: MaybeRefOrGetter<boolean> = true) {
+  const idRef = computed(() => toValue(moldId))
+  const query = useQuery({
+    queryKey: ['mold-activities', idRef] as const,
+    queryFn: () => fetchMoldActivities(idRef.value),
+    enabled: computed(() => Boolean(toValue(enabled)) && idRef.value > 0),
+  })
+  return {
+    activities: computed(() => query.data.value ?? []),
+    isLoading: query.isLoading,
+    isError: query.isError,
+  }
+}
+```
+
+- [ ] **Step 3c: `MoldHistoryTimeline.vue`**
+
+```vue
+<script setup lang="ts">
+import type { MoldActivity } from '@/entities/activity'
+import { ACTIVITY_ACTION_LABEL, parseActivityDetail, isChange } from '@/entities/activity'
+
+defineProps<{ activities: MoldActivity[]; loading: boolean }>()
+
+/** Định dạng thời điểm theo giờ địa phương. */
+function fmt(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/** Các dòng thay đổi để render (UPDATE: field: from → to; CREATE: field: value). */
+function lines(a: MoldActivity): { field: string; text: string }[] {
+  const detail = parseActivityDetail(a.detail)
+  return Object.entries(detail).map(([field, v]) => {
+    if (isChange(v)) return { field, text: `${String(v.from ?? '—')} → ${String(v.to ?? '—')}` }
+    return { field, text: String(v ?? '—') }
+  })
+}
+</script>
+
+<template>
+  <div class="flex flex-col">
+    <p v-if="loading" class="text-sm text-muted">Đang tải…</p>
+    <p v-else-if="!activities.length" class="text-sm text-muted">Chưa có lịch sử thay đổi.</p>
+    <!-- Mới nhất lên đầu: đảo mảng cũ→mới của BE. -->
+    <div
+      v-for="a in [...activities].reverse()"
+      :key="a.id"
+      class="relative flex gap-3 border-l border-line pb-4 pl-4 last:pb-0"
+    >
+      <span class="absolute -left-[4.5px] top-1.5 size-2 rounded-full bg-brand-500" />
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] font-semibold text-ink">{{ a.summary }}</span>
+          <span class="text-[11px] text-muted">{{ ACTIVITY_ACTION_LABEL[a.action] }} · {{ a.createdBy }} · {{ fmt(a.createdAt) }}</span>
+        </div>
+        <ul v-if="lines(a).length" class="mt-1 flex flex-col gap-0.5">
+          <li v-for="l in lines(a)" :key="l.field" class="text-[12px] text-ink-soft">
+            <span class="font-medium">{{ l.field }}</span>: {{ l.text }}
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</template>
+```
+`index.ts`:
+```ts
+export { default as MoldHistoryTimeline } from './ui/MoldHistoryTimeline.vue'
+export { useMoldActivities } from './model/useMoldActivities'
+```
+
+- [ ] **Step 3d: Nhúng vào `MoldFormModal.vue`** (chỉ khi mode=edit)
+
+Trong `MoldFormModal.vue`, import:
+```ts
+import { MoldHistoryTimeline, useMoldActivities } from '@/features/mold-history'
+```
+Sau block `THÔNG TIN BẢO DƯỠNG`, thêm section (chỉ hiện khi có `moldId`):
+```vue
+      <div v-if="mode === 'edit' && props.moldId" class="flex flex-col gap-3 border-t-4 border-line pt-6">
+        <h2 class="text-base font-bold text-ink">Lịch sử thay đổi</h2>
+        <MoldHistoryTimeline :activities="history" :loading="historyLoading" />
+      </div>
+```
+Trong `<script setup>`:
+```ts
+const { activities: history, isLoading: historyLoading } = useMoldActivities(
+  () => props.moldId ?? 0,
+  () => props.mode === 'edit' && !!props.moldId,
+)
+```
+> Sau khi Sửa lưu thành công, modal đóng (MoldListPage `@saved`), mở lại sẽ fetch mới. (Tùy chọn: `useMoldForm.onSuccess` invalidate thêm `['mold-activities', id]` — không bắt buộc.)
+
+- [ ] **Step 4: Chạy test + typecheck**
+
+Run: `npm test -- --run src/features/mold-history/ui/MoldHistoryTimeline.spec.ts` → PASS.
+Run: `npm run typecheck` → PASS. Run: `npm test -- --run` → toàn bộ PASS. Run: `npm run build` → PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/entities/activity src/features/mold-history src/features/mold-form
+git commit -m "feat(fe): xem lich su thay doi khuon (timeline) trong modal Sua"
+```
+
+---
+
 ## Cập nhật tài liệu (trước PR — BẮT BUỘC theo root CLAUDE.md)
 
 Sau Task 9, trước khi mở PR, cập nhật (chỉ tài liệu liên quan slice 1):
 - `mold-profile-be/docs/DATABASE.md` — thêm cột `molds.runner_type`; ghi chú `status` chuẩn hoá qua `EMoldStatus`.
 - `mold-profile-be/CLAUDE.md` — thêm `EMoldStatus` vào danh sách enum `framework/enums`; ghi endpoint `/molds/export` (POI) + dependency POI.
-- `mold-profile-fe/CLAUDE.md` — ghi 3 màn thật (mold-list/dev-molds/location) thay placeholder; pattern page dùng chung `MoldListTable variant`.
+- `mold-profile-fe/CLAUDE.md` — ghi 3 màn thật (mold-list/dev-molds/location) thay placeholder; pattern page dùng chung `MoldListTable variant`; feature `mold-history` (xem lịch sử khuôn trong modal Sửa) + `entities/activity`.
 - `docs/ROADMAP.md` — đánh dấu slice 1 (#57) chuyển sang hoàn thành/in-progress phù hợp.
 
 ---
@@ -1450,6 +1720,7 @@ Sau Task 9, trước khi mở PR, cập nhật (chỉ tài liệu liên quan sli
 - BE list/create/update qua REQUEST→DXO; `@PreAuthorize('mold.view'/'mold.create'/'mold.edit')`.
 - FE bảng dùng `DataTable` (không UTable); StatusBadge map đúng active/maintenance/repair/stopped → ok/warn/danger/neutral.
 - Khuôn tạo mới: stage=develop + status=active → hiện tab Khuôn mới.
+- CUD khuôn ghi `activity_log` (không bỏ logging cũ); `runnerType` đã thêm vào `MoldDiff.TRACKED`; lịch sử xem được trong modal Sửa.
 - `npm run build` + `mvn test -pl application/api` xanh; KHÔNG commit `components.d.ts`.
 
 ## Ngoài phạm vi (defer)
