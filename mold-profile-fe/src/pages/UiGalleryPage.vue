@@ -55,9 +55,9 @@ const bars = [
 
     <SectionCard title="Badges & Icons">
       <div class="flex flex-wrap items-center gap-3">
-        <StatusBadge kind="status" code="ok" label="Hoạt động" dot />
-        <StatusBadge kind="status" code="warn" label="Bảo dưỡng" dot />
-        <StatusBadge kind="status" code="danger" label="Sửa chữa" dot />
+        <StatusBadge kind="status" code="ok" label="Hoạt động" />
+        <StatusBadge kind="status" code="warn" label="Bảo dưỡng" />
+        <StatusBadge kind="status" code="danger" label="Sửa chữa" />
         <StatusBadge kind="status" code="neutral" label="Dừng" />
         <AppIcon name="settings" :size="22" />
         <AppIcon name="build" :size="22" color="#6b6fbf" />
@@ -85,7 +85,7 @@ const bars = [
 
     <SectionCard title="Table"><DataTable :columns="cols" :rows="rows">
       <template #cell-status="{ value }">
-        <StatusBadge kind="status" :code="String(value)" :label="String(value)" dot />
+        <StatusBadge kind="status" :code="String(value)" :label="String(value)" />
       </template>
     </DataTable></SectionCard>
 
