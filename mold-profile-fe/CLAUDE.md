@@ -118,6 +118,44 @@ Rules:
 
 ---
 
+# Cấu trúc hiện tại (ToolingHub, kể từ redesign 2026-07-06)
+
+App đã redesign theo blueprint `mold-profile-be/docs/superpowers/specs/2026-07-06-toolinghub-redesign-blueprint.md` (EPIC GitHub #55, 5 slice #56–#60; xem [`docs/ROADMAP.md`](../docs/ROADMAP.md) ở root repo). Chi tiết nghiệp vụ: [`CONTEXT.md`](../CONTEXT.md).
+
+**Layout:** không có sidebar. `widgets/app-header/AppHeader.vue` render **header 2 nhóm tab** (trái "Khuôn MP" 5 tab, phải "Khuôn mới" 2 tab — highlight vàng) dựa trên `TAB_GROUPS` (`shared/config/tokens.ts`, thay cho `NavItem`/`NAV_ITEMS` cũ). `app/layouts/DefaultLayout.vue` chỉ còn `AppHeader` + `<main>`, không còn `app-sidebar` (đã xóa thư mục).
+
+**Route (`app/router/index.ts`, 7 route nghiệp vụ + `access-denied`, guard `requiresAuth` giữ nguyên từ hệ cũ):**
+
+| Name | Path | Nhóm | Trạng thái |
+|---|---|---|---|
+| `dashboard` | `/` | Khuôn MP | Placeholder — build ở slice 4 (#60) |
+| `mold-list` | `/molds` | Khuôn MP | Placeholder — build ở slice 1 (#57) |
+| `maintenance` | `/maintenance` | Khuôn MP | Placeholder — build ở slice 3 (#59) |
+| `repair` | `/repair` | Khuôn MP | Placeholder — build ở slice 2 (#58) |
+| `location` | `/location` | Khuôn MP | Placeholder — build ở slice 1 (#57) |
+| `dev-molds` | `/dev/molds` | Khuôn mới | Placeholder — chờ thiết kế riêng (ngoài phạm vi v1) |
+| `dev-problems` | `/dev/problems` | Khuôn mới | Placeholder — chờ thiết kế riêng (ngoài phạm vi v1) |
+
+Không khai catch-all route — URL cũ (`/documents`, `/master`, `/molds/1`…) không match route nào (hành vi hiện tại giữ nguyên; cân nhắc thêm catch-all ở slice sau nếu cần).
+
+**Features hiện còn** (feature khác đã gỡ khỏi `main`, xem bên dưới):
+
+* `features/auth` — session SSO (`useAuthSession`), giữ nguyên vẹn cùng `app/stores/auth.ts` + `shared/api/httpClient.ts`.
+* `features/mold-list` — bảng danh sách khuôn (đang refactor lại cột + Xuất Excel ở slice 1).
+* `features/mold-form` — modal "Thêm khuôn mới" (đã bỏ phần CAD; sẽ đổi field theo thiết kế mới ở slice 1).
+* `features/mold-products` — chip mã sản phẩm (`ProductChips`), dùng trong `mold-form`.
+
+**Sắp thêm** theo slice 1–4 (EPIC #55): `features/dashboard-ng` (#60), `features/maintenance` (#59), `features/repair` (#58), `features/location` (#57) — mỗi feature theo khuôn FSD sẵn có (`api/` + `model/` + `ui/`).
+
+**Đã gỡ khỏi `main`** (slice 0, còn nguyên ở branch `legacy/mold-profile-v1`, KHÔNG import lại):
+
+* Pages: `DashboardPage`, `MoldListPage`, `MoldDetailPage`, `MaintenancePage`, `DocumentsPage`, `ActivityPage`, `PermissionsPage`, `MasterDataPage`, `BatchPage`, `DesignReferencePage` (giữ `AccessDeniedPage`, thêm `PlaceholderPage` dùng chung cho 7 route trên).
+* Features: `documents`, `master-data`, `mold-activity`, `mold-cad`, `mold-detail`.
+* `widgets/app-sidebar` + `NavItem`/`NAV_ITEMS` cũ trong `tokens.ts`.
+* `shared/mocks/` + `shared/types/{document.ts,activity.ts}` (mồ côi sau khi gỡ mocks/DesignReferencePage).
+
+---
+
 # Component Architecture
 
 One component = one responsibility.
