@@ -24,17 +24,18 @@ describe('BADGE maps', () => {
 })
 
 describe('TAB_GROUPS', () => {
-  it('7 route, chỉ nhóm Khuôn mới highlight', () => {
+  it('7 route đúng thứ tự, chỉ nhóm Khuôn mới highlight', () => {
     const routes = TAB_GROUPS.flatMap((g) => g.items.map((i) => i.route))
     expect(routes).toEqual([
-      'dashboard',
-      'mold-list',
-      'maintenance',
-      'repair',
-      'location',
-      'dev-molds',
-      'dev-problems',
+      'dashboard', 'mold-list', 'maintenance', 'repair', 'location', 'dev-molds', 'dev-problems',
     ])
-    expect(TAB_GROUPS.filter((g) => g.highlight).map((g) => g.label)).toEqual(['Khuôn mới'])
+    expect(TAB_GROUPS.filter((g) => g.highlight).map((g) => g.label)).toEqual([
+      'Khuôn mới – New tooling',
+    ])
+  })
+  it('mỗi tab có nhãn tiếng Anh', () => {
+    const allHaveEn = TAB_GROUPS.every((g) => g.items.every((i) => i.en.length > 0))
+    expect(allHaveEn).toBe(true)
+    expect(TAB_GROUPS[0]!.items[0]).toMatchObject({ label: 'Màn hình tổng', en: 'Dashboard' })
   })
 })

@@ -3,38 +3,60 @@ import { useRoute, RouterLink } from 'vue-router'
 import { TAB_GROUPS } from '@/shared/config/tokens'
 
 const route = useRoute()
-
 function isActive(name: string): boolean {
   return route.name === name
 }
 </script>
 
 <template>
-  <header class="sticky top-0 z-10 flex h-14 flex-none items-center gap-6 border-b-2 border-line bg-card px-6">
-    <div class="flex items-center gap-2.5">
-      <div class="flex size-8 items-center justify-center rounded-md bg-brand-500 text-[13px] font-extrabold text-white">
-        HT
+  <!-- Header nền chàm theo prototype: hàng 1 = tên 2 nhóm, hàng 2 = tab. KHÔNG có logo/branding. -->
+  <header class="flex-none bg-brand-500">
+    <!-- Hàng 1: tên nhóm -->
+    <div class="flex px-6 pt-3">
+      <div class="flex-1">
+        <span class="block py-2.5 text-[15px] font-bold text-white">
+          {{ TAB_GROUPS[0]!.label }}
+        </span>
       </div>
-      <div class="leading-tight">
-        <div class="text-[14px] font-bold text-ink">ToolingHub</div>
-        <div class="text-[11px] text-muted">Quản lý khuôn HTMP</div>
+      <div class="flex">
+        <span
+          class="rounded-t-md bg-[rgba(255,200,0,0.25)] px-5 py-2.5 text-[15px] font-bold text-white/90"
+        >
+          {{ TAB_GROUPS[1]!.label }}
+        </span>
       </div>
     </div>
 
-    <nav class="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto">
-      <div v-for="group in TAB_GROUPS" :key="group.label"
-        class="flex flex-none items-center gap-0.5 rounded-md px-1.5"
-        :class="group.highlight ? 'ml-auto bg-warn py-1' : ''">
-        <span class="px-1.5 text-[11px] font-bold uppercase tracking-wide"
-          :class="group.highlight ? 'text-warn-ink' : 'text-muted'">{{ group.label }}</span>
-        <RouterLink v-for="item in group.items" :key="item.key" :to="{ name: item.route }"
-          class="-mb-0.5 border-b-2 px-2.5 py-1.5 text-[13px] font-semibold transition-colors"
+    <!-- Hàng 2: tab (2 dòng vi/en) -->
+    <div class="flex px-6">
+      <div class="flex flex-1 gap-1">
+        <RouterLink
+          v-for="item in TAB_GROUPS[0]!.items"
+          :key="item.key"
+          :to="{ name: item.route }"
+          class="whitespace-nowrap rounded-t-md px-[18px] py-2.5 text-[13px] font-semibold transition-[filter] hover:brightness-95"
           :class="isActive(item.route)
-            ? 'border-brand-500 text-ink'
-            : 'border-transparent text-ink-soft hover:text-ink'">
-          {{ item.label }}
+            ? 'bg-white text-[#2d2d2d]'
+            : 'bg-white/15 text-white/90'"
+        >
+          <span class="block">{{ item.label }}</span>
+          <span class="mt-px block text-[11px] font-normal opacity-75">{{ item.en }}</span>
         </RouterLink>
       </div>
-    </nav>
+      <div class="flex gap-1">
+        <RouterLink
+          v-for="item in TAB_GROUPS[1]!.items"
+          :key="item.key"
+          :to="{ name: item.route }"
+          class="whitespace-nowrap rounded-t-md px-[18px] py-2.5 text-[13px] font-semibold transition-[filter] hover:brightness-95"
+          :class="isActive(item.route)
+            ? 'bg-white text-[#2d2d2d]'
+            : 'bg-white/15 text-white/90'"
+        >
+          <span class="block">{{ item.label }}</span>
+          <span class="mt-px block text-[11px] font-normal opacity-75">{{ item.en }}</span>
+        </RouterLink>
+      </div>
+    </div>
   </header>
 </template>
