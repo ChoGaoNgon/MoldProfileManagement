@@ -14,7 +14,7 @@ const props = withDefaults(
     title: string
     width?: number
   }>(),
-  { width: 520 },
+  { width: 540 },
 )
 
 const emit = defineEmits<{ close: [] }>()
@@ -58,11 +58,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
         role="dialog"
         aria-modal="true"
         :aria-label="title"
-        class="ts-fade relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_16px_48px_rgba(0,0,0,0.2)] outline-none"
+        class="ts-fade relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_16px_48px_rgba(0,0,0,0.15)] outline-none"
         :style="{ maxWidth: `${width}px` }"
       >
-        <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 class="text-[15px] font-bold text-ink">{{ title }}</h2>
+        <div class="flex items-center justify-between px-5 pt-5 pb-3">
+          <h2 class="text-[16px] font-bold text-ink">{{ title }}</h2>
           <button
             type="button"
             aria-label="Đóng"
@@ -75,7 +75,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
         <div class="flex-1 overflow-auto px-5 py-4">
           <slot />
         </div>
-        <div v-if="$slots.footer" class="flex justify-end gap-2 border-t border-line px-5 py-3.5">
+        <div v-if="$slots.footer" class="flex justify-end gap-2 px-5 pb-5 pt-2">
           <slot name="footer" />
         </div>
       </div>
