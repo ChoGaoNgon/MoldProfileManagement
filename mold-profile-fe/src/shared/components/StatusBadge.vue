@@ -4,8 +4,8 @@ import { badgeStyle, type BadgeKind } from '@/shared/config/tokens'
 
 /**
  * Data-driven semantic pill. Colors come from the typed token tables
- * (DEPT/STAGE/MAINT/SEVERITY) so any backend value renders consistently and
- * unknown codes degrade to a neutral style instead of throwing.
+ * (status/maint) so any backend value renders consistently and unknown
+ * codes degrade to a neutral style instead of throwing.
  */
 const props = withDefaults(
   defineProps<{
