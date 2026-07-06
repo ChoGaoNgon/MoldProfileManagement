@@ -72,7 +72,7 @@ const showPagination = (): boolean =>
               class="px-3 py-2.5 text-ink"
               :class="[alignClass(col.align), col.mono ? 'font-mono' : '']"
             >
-              <slot :name="`cell-${col.key}`" :row="row" :value="cellValue(row, col.key)">
+              <slot :name="`cell-${col.key}`" :row="row" :row-index="rowIndex" :value="cellValue(row, col.key)">
                 {{ cellValue(row, col.key) }}
               </slot>
             </td>

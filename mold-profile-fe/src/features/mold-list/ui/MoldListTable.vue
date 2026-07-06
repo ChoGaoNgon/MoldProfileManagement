@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { MoldListItem } from '@/entities/mold'
 import { MOLD_STATUS_LABEL, moldStatusToBadgeCode, type MoldStatus } from '@/entities/mold'
 import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
@@ -39,7 +40,7 @@ const LOCATION_COLUMNS: DataTableColumn[] = [
   { key: 'status', label: 'Trạng thái', align: 'center' },
 ]
 
-const columns = (): DataTableColumn[] => (props.variant === 'location' ? LOCATION_COLUMNS : LIST_COLUMNS)
+const columns = computed<DataTableColumn[]>(() => (props.variant === 'location' ? LOCATION_COLUMNS : LIST_COLUMNS))
 
 function statusLabel(status: string | null): string {
   return status ? (MOLD_STATUS_LABEL[status as MoldStatus] ?? status) : '—'
@@ -51,7 +52,7 @@ function joinCodes(codes: string[] | null): string {
 
 <template>
   <DataTable
-    :columns="columns()"
+    :columns="columns"
     :rows="rows"
     :loading="loading"
     :page="page"
@@ -60,8 +61,8 @@ function joinCodes(codes: string[] | null): string {
     @update:page="(p: number) => emit('update:page', p)"
     @row-click="(row) => emit('row-click', row as MoldListItem)"
   >
-    <template #cell-no="{ row }">
-      {{ startIndex + rows.indexOf(row as MoldListItem) + 1 }}
+    <template #cell-no="{ rowIndex }">
+      {{ startIndex + rowIndex + 1 }}
     </template>
     <template #cell-code="{ row }">
       <!-- Không gắn @click riêng: click bubble lên <tr> (DataTable phát row-click),

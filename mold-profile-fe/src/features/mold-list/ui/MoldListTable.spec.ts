@@ -25,4 +25,14 @@ describe('MoldListTable (variant list)', () => {
     await w.find('tbody tr').trigger('click')
     expect(w.emitted('row-click')?.[0]?.[0]).toMatchObject({ moldId: 1 })
   })
+  it('cột No dùng vị trí trong trang (rowIndex), không phải reference equality', () => {
+    // Cùng 1 object reference lặp lại 3 lần trong `rows` để bẫy lỗi rows.indexOf() cũ:
+    // indexOf so bằng reference nên luôn trả về index của lần xuất hiện ĐẦU TIÊN,
+    // khiến các hàng trùng reference hiển thị cùng 1 số No thay vì số thứ tự đúng vị trí.
+    const w = mount(MoldListTable, {
+      props: { rows: [row, row, row], loading: false, startIndex: 20, variant: 'list' },
+    })
+    const firstCellPerRow = w.findAll('tbody tr').map((tr) => tr.findAll('td')[0]?.text())
+    expect(firstCellPerRow).toEqual(['21', '22', '23'])
+  })
 })
