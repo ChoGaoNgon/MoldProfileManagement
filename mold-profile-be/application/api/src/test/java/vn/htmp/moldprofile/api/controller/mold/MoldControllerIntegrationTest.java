@@ -52,6 +52,11 @@ class MoldControllerIntegrationTest {
         return tokenService.issue("HPM02", "Mold Viewer", false);
     }
 
+    /** HP0002 (role USER) không có bất kỳ quyền mold.* nào — dùng cho test 403 thiếu mold.view. */
+    private String noMoldPermission() {
+        return tokenService.issue("HP0002", "Normal Test", false);
+    }
+
     // ---------- Read (#27) ----------
 
     @Test
@@ -237,5 +242,32 @@ class MoldControllerIntegrationTest {
         Map<String, Object> last = data.get(data.size() - 1);
         assertThat(last.get("action")).isEqualTo("UPDATE");
         assertThat((String) last.get("detail")).contains("runnerType");
+    }
+
+    // ---------- Xuất Excel danh sách khuôn (slice 1 Task 5) ----------
+
+    @Test
+    void exportReturnsXlsxBytes() throws Exception {
+        byte[] body = mockMvc.perform(get("/molds/export").servletPath("/molds/export")
+                        .param("stage", "production")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Type",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("attachment")))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        assertThat(body.length).isGreaterThan(0);
+        // xlsx là file zip -> 2 byte đầu phải là magic bytes 'P','K'.
+        assertThat(body[0]).isEqualTo((byte) 'P');
+        assertThat(body[1]).isEqualTo((byte) 'K');
+    }
+
+    @Test
+    void exportDeniedWithoutPermission() throws Exception {
+        mockMvc.perform(get("/molds/export").servletPath("/molds/export")
+                        .header("Authorization", "Bearer " + noMoldPermission()))
+                .andExpect(status().isForbidden());
     }
 }

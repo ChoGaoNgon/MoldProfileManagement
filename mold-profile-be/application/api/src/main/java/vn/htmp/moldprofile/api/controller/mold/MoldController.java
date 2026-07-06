@@ -5,7 +5,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.BindException;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.htmp.moldprofile.api.controller.AbstractBaseController;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
 import vn.htmp.moldprofile.dto.mold.activity.response.MoldActivityListResponse;
+import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.request.MoldCreateRequest;
 import vn.htmp.moldprofile.dto.mold.request.MoldListRequest;
 import vn.htmp.moldprofile.dto.mold.request.MoldUpdateRequest;
@@ -97,5 +101,20 @@ public class MoldController extends AbstractBaseController {
     @GetMapping(value = "${endpoint.mold.activities}")
     public ResponseEntity<MoldActivityListResponse> activities(@PathVariable("id") Long id) {
         return ResponseEntity.ok(moldService.listActivities(id));
+    }
+
+    @Operation(summary = "Xuất Excel danh sách khuôn (theo filter hiện tại)")
+    @PreAuthorize("hasAuthority('mold.view')")
+    @GetMapping(value = "${endpoint.mold.export}")
+    public ResponseEntity<byte[]> export(MoldListRequest request) throws Exception {
+        MoldListDxo dxo = request.toDxo();
+        byte[] body = moldService.exportMolds(dxo);
+        ContentDisposition cd = ContentDisposition.attachment()
+                .filename("danh-sach-khuon.xlsx", java.nio.charset.StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, cd.toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(body);
     }
 }

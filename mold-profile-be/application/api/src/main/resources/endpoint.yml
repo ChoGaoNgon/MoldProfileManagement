@@ -7,6 +7,7 @@ endpoint:
     delete:     /molds/{id}
     overview:   /molds/{id}/overview
     activities: /molds/{id}/activities
+    export:     /molds/export
     products:
       list:   /molds/{id}/products
       add:    /molds/{id}/products

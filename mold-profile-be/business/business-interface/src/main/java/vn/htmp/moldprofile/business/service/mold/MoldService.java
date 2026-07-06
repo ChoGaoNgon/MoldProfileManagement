@@ -43,4 +43,7 @@ public interface MoldService {
 
     /** Batch mã SP theo tập moldId (Map moldId -> codes) — dùng dựng cột "Mã sản phẩm" ở danh sách. */
     Map<Long, List<String>> productCodesByMoldIds(Collection<Long> moldIds);
+
+    /** Xuất Excel danh sách khuôn khớp filter (KHÔNG phân trang) → byte[] .xlsx. */
+    byte[] exportMolds(vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo dxo);
 }

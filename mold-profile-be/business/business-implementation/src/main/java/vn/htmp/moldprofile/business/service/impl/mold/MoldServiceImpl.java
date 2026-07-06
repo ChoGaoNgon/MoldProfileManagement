@@ -46,6 +46,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
     private final ObjectMapper objectMapper;
     private final MoldProductService moldProductService;
     private final ActivityLogMapper activityLogMapper;
+    private final MoldExcelExporter moldExcelExporter;
 
     @Override
     public Page<Mold> listMolds(MoldListDxo dxo) {
@@ -144,6 +145,15 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
     @Override
     public Map<Long, List<String>> productCodesByMoldIds(Collection<Long> moldIds) {
         return moldProductService.listCodesByMoldIds(moldIds);
+    }
+
+    @Override
+    public byte[] exportMolds(MoldListDxo dxo) {
+        List<Mold> molds = customMoldMapper.findList(dxo.getKeyword(), dxo.getStage());
+        List<Long> ids = molds.stream().map(Mold::getMoldId).collect(java.util.stream.Collectors.toList());
+        Map<Long, List<String>> products = moldProductService.listCodesByMoldIds(ids);
+        log.info("MoldExport count={} stage={} keyword={}", molds.size(), dxo.getStage(), dxo.getKeyword());
+        return moldExcelExporter.buildWorkbook(molds, products);
     }
 
     /** Lấy khuôn active theo id; 404 nếu không tồn tại / đã xóa mềm. */
