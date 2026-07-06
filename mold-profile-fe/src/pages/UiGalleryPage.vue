@@ -82,7 +82,7 @@ const bars = [
 
     <SectionCard title="Charts & Gauge">
       <div class="flex flex-col gap-4">
-        <BarChart :data="bars" horizontal />
+        <BarChart :data="bars" color="#7a9e6e" />
         <GaugeBar title="Số shot từ lần bảo dưỡng" :current="85000" :limit="100000" />
       </div>
     </SectionCard>
