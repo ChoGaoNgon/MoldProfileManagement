@@ -2,6 +2,7 @@ package vn.htmp.moldprofile.api;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import vn.htmp.moldprofile.framework.util.TimeZones;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -23,6 +24,9 @@ import java.net.UnknownHostException;
 public class MoldProfileApplication extends SpringBootServletInitializer {
 
     public static void main(String[] args) {
+        // Trước khi Spring mở DataSource: JVM Windows báo TZ "Asia/Saigon" (alias cũ)
+        // bị Postgres/tzdata mới từ chối khi handshake — xem Javadoc TimeZones.
+        TimeZones.canonicalizeLegacyDefault();
         SpringApplication app = new SpringApplication(MoldProfileApplication.class);
         Environment env = app.run(args).getEnvironment();
         logApplicationStartup(env);
