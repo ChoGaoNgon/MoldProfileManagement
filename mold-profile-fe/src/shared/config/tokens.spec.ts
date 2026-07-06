@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { badgeStyle, BADGE, NAV_ITEMS } from './tokens'
+import { badgeStyle, BADGE, TAB_GROUPS } from './tokens'
 
 describe('badgeStyle', () => {
   it('maps a known stage key to its prototype colors', () => {
@@ -21,17 +21,24 @@ describe('BADGE maps', () => {
   })
 })
 
-describe('NAV_ITEMS', () => {
-  it('lists the 8 sidebar screens in order', () => {
-    expect(NAV_ITEMS.map((i) => i.route)).toEqual([
+describe('TAB_GROUPS', () => {
+  it('lists 2 groups with 7 items total, in order', () => {
+    const routes = TAB_GROUPS.flatMap((g) => g.items.map((i) => i.route))
+    expect(routes).toEqual([
       'dashboard',
       'mold-list',
       'maintenance',
-      'documents',
-      'activity',
-      'permissions',
-      'master',
-      'batch',
+      'repair',
+      'location',
+      'dev-molds',
+      'dev-problems',
+    ])
+  })
+
+  it('highlights only the "Khuôn mới" group', () => {
+    expect(TAB_GROUPS.map((g) => [g.label, Boolean(g.highlight)])).toEqual([
+      ['Khuôn MP', false],
+      ['Khuôn mới', true],
     ])
   })
 })

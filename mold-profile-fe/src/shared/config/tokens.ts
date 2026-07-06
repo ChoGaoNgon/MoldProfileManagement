@@ -62,23 +62,38 @@ export function badgeStyle(kind: BadgeKind, key: string): BadgeStyle {
   return BADGE[kind][key] ?? NEUTRAL_BADGE
 }
 
-export interface NavItem {
-  /** Stable key (matches the prototype's data attribute). */
+export interface TabItem {
   key: string
-  /** Vietnamese sidebar label (CONTEXT §2.1). */
   label: string
-  /** Router route `name` — must match the route definitions in the router slice. */
   route: string
 }
 
-/** The 8 sidebar screens, in display order (CONTEXT §2.1). */
-export const NAV_ITEMS: readonly NavItem[] = [
-  { key: 'dashboard', label: 'Tổng quan', route: 'dashboard' },
-  { key: 'list', label: 'Danh sách khuôn', route: 'mold-list' },
-  { key: 'maintenance', label: 'Bảo trì & cảnh báo', route: 'maintenance' },
-  { key: 'documents', label: 'Tài liệu', route: 'documents' },
-  { key: 'activity', label: 'Nhật ký hoạt động', route: 'activity' },
-  { key: 'permissions', label: 'Cấu hình quyền', route: 'permissions' },
-  { key: 'master', label: 'Master Data', route: 'master' },
-  { key: 'batch', label: 'Batch / Cronjob', route: 'batch' },
+export interface TabGroup {
+  /** Nhãn nhóm hiển thị trên header. */
+  label: string
+  /** Nhóm "dev" được highlight vàng (Khuôn mới). */
+  highlight?: boolean
+  items: readonly TabItem[]
+}
+
+/** 2 nhóm tab header theo prototype ToolingHub (blueprint §2, §3). */
+export const TAB_GROUPS: readonly TabGroup[] = [
+  {
+    label: 'Khuôn MP',
+    items: [
+      { key: 'dashboard', label: 'Màn hình tổng', route: 'dashboard' },
+      { key: 'list', label: 'Danh sách', route: 'mold-list' },
+      { key: 'maintenance', label: 'Bảo dưỡng', route: 'maintenance' },
+      { key: 'repair', label: 'Sửa chữa', route: 'repair' },
+      { key: 'location', label: 'Vị trí', route: 'location' },
+    ],
+  },
+  {
+    label: 'Khuôn mới',
+    highlight: true,
+    items: [
+      { key: 'dev-list', label: 'Danh sách', route: 'dev-molds' },
+      { key: 'dev-problem', label: 'Vấn đề', route: 'dev-problems' },
+    ],
+  },
 ]
