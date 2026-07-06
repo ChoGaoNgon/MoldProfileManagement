@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { reactive, ref, computed, watch } from 'vue'
 import ModalShell from '@/shared/components/ModalShell.vue'
+import AppSelect from '@/shared/components/AppSelect.vue'
 import { MOLD_OPTIONS } from '@/shared/constants/moldOptions'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
 import type { MoldDetail } from '@/entities/mold'
+import { MOLD_STATUS_OPTIONS } from '@/entities/mold'
 import { createLogger } from '@/shared/utils/logger'
 import { useMoldForm } from '../model/useMoldForm'
 import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
 import { addProduct } from '@/features/mold-products/api/moldProductApi'
+import { MoldHistoryTimeline, useMoldActivities } from '@/features/mold-history'
 
 const log = createLogger('mold-form')
 const toast = useToast()
@@ -82,6 +85,12 @@ const { values, errors, submit, isSaving, saveError } = useMoldForm({
 /** Kết hợp trạng thái lưu khuôn + thêm SP hậu-create để hiển thị loading đúng. */
 const isSubmitting = computed(() => isSaving.value || isPostSaving.value)
 
+// Lịch sử thay đổi: chỉ fetch khi đang sửa khuôn đã tồn tại (có moldId).
+const { activities: history, isLoading: historyLoading } = useMoldActivities(
+  () => props.moldId ?? 0,
+  () => props.mode === 'edit' && !!props.moldId,
+)
+
 // Kích thước: nhập 3 ô R / C / D rồi tự ghép thành values.size = "R×C×D".
 const sizeParts = reactive({ r: '', c: '', d: '' })
 {
@@ -106,6 +115,7 @@ type FieldDef = {
   date?: boolean
   textarea?: boolean
   dim?: boolean
+  select?: { value: string; label: string }[]
 }
 
 /** Section "Thông tin khuôn". */
@@ -168,7 +178,8 @@ const MOLD_INFO_SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'hskPos', label: 'Vị trí HSK' },
       { key: 'moldPos', label: 'Vị trí khuôn', list: 'moldPos' },
       { key: 'condition', label: 'Tình trạng' },
-      { key: 'status', label: 'Trạng thái' },
+      { key: 'runnerType', label: 'Runner', select: [{ value: 'Hot', label: 'Hot' }, { value: 'Cold', label: 'Cold' }] },
+      { key: 'status', label: 'Trạng thái', select: MOLD_STATUS_OPTIONS },
     ],
   },
 ]
@@ -247,6 +258,12 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
               v-model="values[f.key]"
               rows="2"
               class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+            />
+            <AppSelect
+              v-else-if="f.select"
+              v-model="values[f.key]"
+              :items="f.select"
+              placeholder="Chọn…"
             />
             <input
               v-else
@@ -343,6 +360,12 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
             </div>
           </div>
         </section>
+      </div>
+
+      <!-- ===== Khối: LỊCH SỬ THAY ĐỔI (chỉ hiện khi sửa khuôn đã tồn tại) ===== -->
+      <div v-if="mode === 'edit' && props.moldId" class="flex flex-col gap-3 border-t-4 border-line pt-6">
+        <h2 class="text-base font-bold text-ink">Lịch sử thay đổi</h2>
+        <MoldHistoryTimeline :activities="history" :loading="historyLoading" />
       </div>
     </form>
 

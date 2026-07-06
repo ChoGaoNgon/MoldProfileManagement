@@ -87,6 +87,8 @@ public class Mold implements Serializable {
 
     private String status;
 
+    private String runnerType;
+
     private String stage;
 
     private Long warrantyShots;
@@ -160,6 +162,7 @@ public class Mold implements Serializable {
         moldPos("mold_pos", "moldPos", "VARCHAR", false),
         condition("condition", "condition", "VARCHAR", false),
         status("status", "status", "VARCHAR", false),
+        runnerType("runner_type", "runnerType", "VARCHAR", false),
         stage("stage", "stage", "VARCHAR", false),
         warrantyShots("warranty_shots", "warrantyShots", "BIGINT", false),
         totalShots("total_shots", "totalShots", "BIGINT", false),

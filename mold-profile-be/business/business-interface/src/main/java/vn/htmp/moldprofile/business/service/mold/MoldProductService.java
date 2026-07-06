@@ -2,7 +2,9 @@ package vn.htmp.moldprofile.business.service.mold;
 
 import vn.htmp.moldprofile.dto.mold.product.dxo.AddProductDxo;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 public interface MoldProductService {
 
@@ -24,4 +26,10 @@ public interface MoldProductService {
      * Ném 404 nếu không tìm thấy row active (moldId + code).
      */
     void removeCode(Long moldId, String code);
+
+    /**
+     * Batch: mã SP active gộp theo moldId (Map moldId -> [codes] sắp theo code).
+     * moldIds rỗng → trả map rỗng (KHÔNG chạy IN () lỗi cú pháp).
+     */
+    Map<Long, List<String>> listCodesByMoldIds(Collection<Long> moldIds);
 }

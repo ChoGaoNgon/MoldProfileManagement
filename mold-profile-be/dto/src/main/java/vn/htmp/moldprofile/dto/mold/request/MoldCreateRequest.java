@@ -65,6 +65,7 @@ public class MoldCreateRequest extends REQUEST {
     private String moldPos;
     private String condition;
     private String status;
+    private String runnerType;
     private Long warrantyShots;
 
     @NotNull

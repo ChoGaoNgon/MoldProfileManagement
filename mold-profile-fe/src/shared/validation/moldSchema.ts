@@ -59,6 +59,7 @@ export const moldFormSchema = z.object({
   moldPos: optText,
   condition: optText,
   status: optText,
+  runnerType: optText,
   // Bảo trì & bảo hành
   warrantyShots: optNum,
   maintShotThreshold: z.coerce
@@ -89,7 +90,7 @@ export function emptyMoldForm(): MoldFormState {
     'insertSets', 'lifters', 'sliders', 'datePins', 'connectors', 'gasCoils',
     'dateYear', 'dateMonth', 'dateDay',
     'moldTemp', 'plasticColor', 'plasticProp', 'coreMaterial',
-    'receiveDate', 'hskClass', 'hskPos', 'moldPos', 'condition', 'status',
+    'receiveDate', 'hskClass', 'hskPos', 'moldPos', 'condition', 'status', 'runnerType',
     'warrantyShots', 'maintShotThreshold', 'maxMaintDays',
     'specialNote', 'maintNote', 'note',
   ]

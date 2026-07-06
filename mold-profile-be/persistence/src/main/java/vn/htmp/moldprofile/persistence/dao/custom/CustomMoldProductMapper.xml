@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomMoldProductMapper">
+
+    <resultMap id="CodeResult" type="vn.htmp.moldprofile.entity.projection.MoldProductCode">
+        <result column="mold_id" property="moldId" jdbcType="BIGINT"/>
+        <result column="code" property="code" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <select id="findCodesByMoldIds" resultMap="CodeResult">
+        SELECT mold_id, code
+        FROM mold_products
+        WHERE del_flag = 0
+          AND mold_id IN
+          <foreach item="id" collection="moldIds" open="(" separator="," close=")">
+              #{id}
+          </foreach>
+        ORDER BY mold_id, code
+    </select>
+</mapper>

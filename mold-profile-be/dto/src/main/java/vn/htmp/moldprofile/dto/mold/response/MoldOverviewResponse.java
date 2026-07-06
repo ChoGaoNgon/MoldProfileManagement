@@ -35,7 +35,7 @@ public class MoldOverviewResponse extends RESPONSE {
         private Long moldId;
         private String code, name, customer, model, hiCode, dieNo, type, gateType, waterScrew,
                 sprueDia, size, surface, moldTemp, plasticColor, plasticProp, coreMaterial,
-                specialNote, hskClass, hskPos, moldPos, condition, status, stage, maintNote, note;
+                specialNote, hskClass, hskPos, moldPos, condition, status, runnerType, stage, maintNote, note;
         private Integer cavity, hotRunner, oilValve, locatingRing, insertSets, lifters, sliders,
                 datePins, connectors, gasCoils, dateYear, dateMonth, dateDay, maxMaintDays;
         private BigDecimal weight;

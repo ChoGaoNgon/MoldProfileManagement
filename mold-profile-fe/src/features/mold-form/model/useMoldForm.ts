@@ -44,6 +44,7 @@ export function useMoldForm(opts: UseMoldFormOptions) {
       log.info('saved', { mode: opts.mode, moldId: saved.moldId, code: saved.code })
       qc.invalidateQueries({ queryKey: ['molds'] })
       if (opts.moldId) qc.invalidateQueries({ queryKey: ['mold', opts.moldId] })
+      if (opts.moldId) qc.invalidateQueries({ queryKey: ['mold-activities', opts.moldId] })
       // await để đảm bảo thao tác hậu-save (vd thêm SP trong create flow) hoàn tất trước khi mutation kết thúc.
       await opts.onSaved?.(saved)
     },

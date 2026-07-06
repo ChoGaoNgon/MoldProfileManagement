@@ -19,7 +19,7 @@ const props = defineProps<{
   total?: number
 }>()
 
-const emit = defineEmits<{ 'update:page': [page: number] }>()
+const emit = defineEmits<{ 'update:page': [page: number]; 'row-click': [row: T] }>()
 
 function alignClass(align?: DataTableColumn['align']): string {
   if (align === 'right') return 'text-right'
@@ -64,6 +64,7 @@ const showPagination = (): boolean =>
             v-for="(row, rowIndex) in rows"
             :key="rowIndex"
             class="border-b border-line-soft last:border-0 hover:bg-[#f9f9f7]"
+            @click="emit('row-click', row)"
           >
             <td
               v-for="col in columns"
@@ -71,7 +72,7 @@ const showPagination = (): boolean =>
               class="px-3 py-2.5 text-ink"
               :class="[alignClass(col.align), col.mono ? 'font-mono' : '']"
             >
-              <slot :name="`cell-${col.key}`" :row="row" :value="cellValue(row, col.key)">
+              <slot :name="`cell-${col.key}`" :row="row" :row-index="rowIndex" :value="cellValue(row, col.key)">
                 {{ cellValue(row, col.key) }}
               </slot>
             </td>

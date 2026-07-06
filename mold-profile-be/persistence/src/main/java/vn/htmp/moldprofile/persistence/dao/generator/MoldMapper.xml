@@ -40,6 +40,7 @@
     <result column="mold_pos" jdbcType="VARCHAR" property="moldPos" />
     <result column="condition" jdbcType="VARCHAR" property="condition" />
     <result column="status" jdbcType="VARCHAR" property="status" />
+    <result column="runner_type" jdbcType="VARCHAR" property="runnerType" />
     <result column="stage" jdbcType="VARCHAR" property="stage" />
     <result column="warranty_shots" jdbcType="BIGINT" property="warrantyShots" />
     <result column="total_shots" jdbcType="BIGINT" property="totalShots" />
@@ -120,7 +121,7 @@
     water_screw, oil_valve, weight, sprue_dia, locating_ring, size, surface, insert_sets, 
     lifters, sliders, date_pins, connectors, gas_coils, date_year, date_month, date_day, 
     mold_temp, plastic_color, plastic_prop, core_material, special_note, receive_date, 
-    hsk_class, hsk_pos, mold_pos, condition, status, stage, warranty_shots, total_shots, 
+    hsk_class, hsk_pos, mold_pos, condition, status, runner_type, stage, warranty_shots, total_shots,
     last_prod_date, last_maint_date, shots_at_last_maint, shots_after_maint, maint_shot_threshold, 
     max_maint_days, maint_note, note, created_by, created_at, updated_by, updated_at, 
     del_flag
@@ -168,7 +169,7 @@
       plastic_color, plastic_prop, core_material, 
       special_note, receive_date, hsk_class, 
       hsk_pos, mold_pos, condition, 
-      status, stage, warranty_shots, 
+      status, runner_type, stage, warranty_shots,
       total_shots, last_prod_date, last_maint_date, 
       shots_at_last_maint, shots_after_maint, maint_shot_threshold, 
       max_maint_days, maint_note, note, 
@@ -186,7 +187,7 @@
       #{plasticColor,jdbcType=VARCHAR}, #{plasticProp,jdbcType=VARCHAR}, #{coreMaterial,jdbcType=VARCHAR}, 
       #{specialNote,jdbcType=VARCHAR}, #{receiveDate,jdbcType=DATE}, #{hskClass,jdbcType=VARCHAR}, 
       #{hskPos,jdbcType=VARCHAR}, #{moldPos,jdbcType=VARCHAR}, #{condition,jdbcType=VARCHAR}, 
-      #{status,jdbcType=VARCHAR}, #{stage,jdbcType=VARCHAR}, #{warrantyShots,jdbcType=BIGINT}, 
+      #{status,jdbcType=VARCHAR}, #{runnerType,jdbcType=VARCHAR}, #{stage,jdbcType=VARCHAR}, #{warrantyShots,jdbcType=BIGINT},
       #{totalShots,jdbcType=BIGINT}, #{lastProdDate,jdbcType=DATE}, #{lastMaintDate,jdbcType=DATE}, 
       #{shotsAtLastMaint,jdbcType=BIGINT}, #{shotsAfterMaint,jdbcType=BIGINT}, #{maintShotThreshold,jdbcType=BIGINT}, 
       #{maxMaintDays,jdbcType=INTEGER}, #{maintNote,jdbcType=VARCHAR}, #{note,jdbcType=VARCHAR}, 
@@ -306,6 +307,9 @@
       </if>
       <if test="status != null">
         status,
+      </if>
+      <if test="runnerType != null">
+        runner_type,
       </if>
       <if test="stage != null">
         stage,
@@ -467,6 +471,9 @@
       </if>
       <if test="status != null">
         #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="runnerType != null">
+        #{runnerType,jdbcType=VARCHAR},
       </if>
       <if test="stage != null">
         #{stage,jdbcType=VARCHAR},
@@ -641,6 +648,9 @@
       <if test="record.status != null">
         status = #{record.status,jdbcType=VARCHAR},
       </if>
+      <if test="record.runnerType != null">
+        runner_type = #{record.runnerType,jdbcType=VARCHAR},
+      </if>
       <if test="record.stage != null">
         stage = #{record.stage,jdbcType=VARCHAR},
       </if>
@@ -734,6 +744,7 @@
       mold_pos = #{record.moldPos,jdbcType=VARCHAR},
       condition = #{record.condition,jdbcType=VARCHAR},
       status = #{record.status,jdbcType=VARCHAR},
+      runner_type = #{record.runnerType,jdbcType=VARCHAR},
       stage = #{record.stage,jdbcType=VARCHAR},
       warranty_shots = #{record.warrantyShots,jdbcType=BIGINT},
       total_shots = #{record.totalShots,jdbcType=BIGINT},
@@ -868,6 +879,9 @@
       <if test="status != null">
         status = #{status,jdbcType=VARCHAR},
       </if>
+      <if test="runnerType != null">
+        runner_type = #{runnerType,jdbcType=VARCHAR},
+      </if>
       <if test="stage != null">
         stage = #{stage,jdbcType=VARCHAR},
       </if>
@@ -958,6 +972,7 @@
       mold_pos = #{moldPos,jdbcType=VARCHAR},
       condition = #{condition,jdbcType=VARCHAR},
       status = #{status,jdbcType=VARCHAR},
+      runner_type = #{runnerType,jdbcType=VARCHAR},
       stage = #{stage,jdbcType=VARCHAR},
       warranty_shots = #{warrantyShots,jdbcType=BIGINT},
       total_shots = #{totalShots,jdbcType=BIGINT},

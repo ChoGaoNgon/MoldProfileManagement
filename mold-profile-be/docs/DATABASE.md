@@ -170,15 +170,17 @@ Thực thể xương sống. PK nghiệp vụ `mold_id` (BIGINT identity); `code
 | Nhóm cột | Cột (rút gọn) |
 |---|---|
 | Định danh | `mold_id` PK · `code` UNIQUE · `name` · `customer` · `model` · `hi_code` · `die_no` |
-| Thông số NMD | `type` · `cavity` · `gate_type` · `hot_runner` · `water_screw` · `oil_valve` · `weight DECIMAL(10,2)` · `sprue_dia` · `locating_ring` · `size` · `surface` · `insert_sets` · `lifters` · `sliders` · `date_pins` · `connectors` · `gas_coils` · `date_year/month/day` · `mold_temp` · `plastic_color` · `plastic_prop` · `core_material` · `special_note TEXT` |
+| Thông số NMD | `type` · `cavity` · `gate_type` · `hot_runner` · `runner_type VARCHAR(20)` · `water_screw` · `oil_valve` · `weight DECIMAL(10,2)` · `sprue_dia` · `locating_ring` · `size` · `surface` · `insert_sets` · `lifters` · `sliders` · `date_pins` · `connectors` · `gas_coils` · `date_year/month/day` · `mold_temp` · `plastic_color` · `plastic_prop` · `core_material` · `special_note TEXT` |
 | Tiếp nhận & vị trí | `receive_date` · `hsk_class` · `hsk_pos` · `mold_pos` · `condition` · `status` · `stage VARCHAR(20) NOT NULL DEFAULT 'develop'` |
 | SX & bảo trì | `warranty_shots` · `total_shots DEFAULT 0` · `last_prod_date` · `last_maint_date` · `shots_at_last_maint` · `shots_after_maint` · `maint_shot_threshold DEFAULT 100000` · `max_maint_days DEFAULT 240` · `maint_note TEXT` · `note TEXT` |
 | Audit + soft delete | `created_by/updated_by VARCHAR(50)` · `created_at/updated_at` · `del_flag` |
 
+> `runner_type` (thêm ở migration `20260706120000`, slice 1 #57) = **kiểu runner Hot/Cold** — KHÁC `hot_runner` (số lượng runner nóng). `status` chuẩn hoá qua enum `EMoldStatus` (`framework/enums`): `active`/`maintenance`/`repair`/`stopped` ↔ Hoạt động/Bảo dưỡng/Sửa chữa/Dừng; khuôn tạo mới default `status=active`.
+
 **Index:** `UNIQUE (code)`; `INDEX (stage) WHERE del_flag=0`; `INDEX (customer) WHERE del_flag=0`. (`stage` ∈ develop/handover/production/maintenance/storage — enum `EMoldStage`.)
 
 ### `mold_products` — mã sản phẩm của khuôn
-Một khuôn có thể tạo ra nhiều mã sản phẩm. Quản lý qua API: `GET/POST /molds/{id}/products`, `DELETE /molds/{id}/products/{code}` (quyền `mold.view`/`mold.edit`); endpoint gộp `GET /molds/{id}/overview` trả khuôn + danh sách mã SP.
+Một khuôn có thể tạo ra nhiều mã sản phẩm. Quản lý qua API: `GET/POST /molds/{id}/products`, `DELETE /molds/{id}/products/{code}` (quyền `mold.view`/`mold.edit`); endpoint gộp `GET /molds/{id}/overview` trả khuôn + danh sách mã SP. `GET /molds` (danh sách) cũng trả `productCodes` gộp theo khuôn — lấy **batch** qua `CustomMoldProductMapper` + projection `MoldProductCode` (1 query cho cả trang, KHÔNG N+1).
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -327,6 +329,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260629120000_master_data_doc_category.sql` | Bảng **`master_data`** (danh mục dùng chung) + đổi `documents.category` → **`category_id` FK** (backfill) + seed routes `/master-data/*` (`master.manage`) & `/document-categories` (`document.view`) |
 | `20260702000000_permission_manage_rename.sql` | Hợp nhất `RBAC_MANAGE` → `permission.manage` (rename tại chỗ qua `permission_id`, có guard idempotent chống chạy lại làm mất gán ADMIN/route admin) |
 | `20260702100000_rbac_permission_config_routes.sql` | Seed `route_permissions` cho các endpoint màn Cấu hình quyền §3.7 (`/admin/permissions*`, `/admin/employees`, `/admin/permission-groups*`) gate `permission.manage` + backfill `category='Hệ thống'` cho `USER_READ`/`USER_WRITE` |
+| `20260706120000_expand_molds_runner_status.sql` | Thêm **`molds.runner_type VARCHAR(20)`** (kiểu runner Hot/Cold, slice 1 #57) + backfill `status='active'` cho khuôn chưa có trạng thái + seed route `GET /molds/export` → `mold.view` |
 
 ## Ghi chú / việc còn lại
 

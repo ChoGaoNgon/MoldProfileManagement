@@ -54,6 +54,7 @@ public final class MoldDiff {
         TRACKED.put("moldPos", Mold::getMoldPos);
         TRACKED.put("condition", Mold::getCondition);
         TRACKED.put("status", Mold::getStatus);
+        TRACKED.put("runnerType", Mold::getRunnerType);
         TRACKED.put("warrantyShots", Mold::getWarrantyShots);
         TRACKED.put("maintShotThreshold", Mold::getMaintShotThreshold);
         TRACKED.put("maxMaintDays", Mold::getMaxMaintDays);

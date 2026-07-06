@@ -1,0 +1,38 @@
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import MoldListTable from './MoldListTable.vue'
+import type { MoldListItem } from '@/entities/mold'
+
+const row: MoldListItem = {
+  moldId: 1, code: 'KH-MP-001', name: 'Khuôn 1', customer: 'Denso', model: 'V1',
+  stage: 'production', condition: null, status: 'active',
+  productCodes: ['BBB0', 'CCC1'], coreMaterial: 'SKD61', cavity: 4, runnerType: 'Hot',
+  locatingRing: 6, size: '400×500', moldPos: 'Kho A', totalShots: 0, shotsAfterMaint: 0,
+  maintShotThreshold: 100000, lastMaintDate: null, maxMaintDays: 240,
+}
+
+describe('MoldListTable (variant list)', () => {
+  it('hiển thị cột prototype + mã SP gộp + badge trạng thái', () => {
+    const w = mount(MoldListTable, { props: { rows: [row], loading: false, startIndex: 0, variant: 'list' } })
+    const text = w.text()
+    expect(text).toContain('KH-MP-001')
+    expect(text).toContain('BBB0, CCC1')
+    expect(text).toContain('SKD61')
+    expect(text).toContain('Hoạt động')
+  })
+  it('emit row-click khi bấm hàng', async () => {
+    const w = mount(MoldListTable, { props: { rows: [row], loading: false, startIndex: 0, variant: 'list' } })
+    await w.find('tbody tr').trigger('click')
+    expect(w.emitted('row-click')?.[0]?.[0]).toMatchObject({ moldId: 1 })
+  })
+  it('cột No dùng vị trí trong trang (rowIndex), không phải reference equality', () => {
+    // Cùng 1 object reference lặp lại 3 lần trong `rows` để bẫy lỗi rows.indexOf() cũ:
+    // indexOf so bằng reference nên luôn trả về index của lần xuất hiện ĐẦU TIÊN,
+    // khiến các hàng trùng reference hiển thị cùng 1 số No thay vì số thứ tự đúng vị trí.
+    const w = mount(MoldListTable, {
+      props: { rows: [row, row, row], loading: false, startIndex: 20, variant: 'list' },
+    })
+    const firstCellPerRow = w.findAll('tbody tr').map((tr) => tr.findAll('td')[0]?.text())
+    expect(firstCellPerRow).toEqual(['21', '22', '23'])
+  })
+})

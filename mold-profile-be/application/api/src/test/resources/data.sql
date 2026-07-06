@@ -56,10 +56,17 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('PUT',    '/molds/{id}', 6, 'system', 'system'),
     ('DELETE', '/molds/{id}', 7, 'system', 'system');
 
-INSERT INTO molds (mold_id, code, name, customer, model, stage, total_shots,
+-- Route xuất Excel (servletPath, không /api/v1) → mold.view (permission_id 4, khớp seed trên).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
+VALUES ('GET', '/molds/export', 4, 'system', 'system');
+
+INSERT INTO molds (mold_id, code, name, customer, model, stage, status, runner_type,
+                   core_material, cavity, locating_ring, size, mold_pos, total_shots,
                    shots_after_maint, maint_shot_threshold, max_maint_days, created_by, updated_by)
-VALUES (1, 'K_TEST-001', 'Khuôn test 1', 'Denso',   'V353', 'production',  50000, 50000, 100000, 240, 'system', 'system'),
-       (2, 'K_TEST-002', 'Khuôn test 2', 'Stanley', 'A12',  'develop',         0,     0, 100000, 240, 'system', 'system');
+VALUES (1, 'K_TEST-001', 'Khuôn test 1', 'Denso',   'V353', 'production', 'active', 'Hot',
+        'SKD61', 4, 6, '400×500', 'Kho A – Kệ 3 – Tầng 2', 50000, 50000, 100000, 240, 'system', 'system'),
+       (2, 'K_TEST-002', 'Khuôn test 2', 'Stanley', 'A12',  'develop',    'active', 'Cold',
+        'NAK80', 2, 4, '300×350', 'Máy IM-015',            0,     0,     100000, 240, 'system', 'system');
 -- Seed dùng mold_id tường minh (1,2) nên identity chưa nhảy qua -> RESTART để insert mới không đụng PK.
 ALTER TABLE molds ALTER COLUMN mold_id RESTART WITH 100;
 

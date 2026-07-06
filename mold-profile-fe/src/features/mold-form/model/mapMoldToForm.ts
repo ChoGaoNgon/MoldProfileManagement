@@ -34,6 +34,7 @@ export function mapMoldToForm(m: MoldDetail): Partial<MoldFormState> {
     receiveDate: toDateInput(m.receiveDate),
     hskClass: s(m.hskClass), hskPos: s(m.hskPos), moldPos: s(m.moldPos),
     condition: s(m.condition), status: s(m.status),
+    runnerType: s(m.runnerType),
     warrantyShots: s(m.warrantyShots),
     maintShotThreshold: s(m.maintShotThreshold ?? 100000),
     maxMaintDays: s(m.maxMaintDays ?? 240),

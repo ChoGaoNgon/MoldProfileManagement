@@ -12,8 +12,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
+import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,6 +37,10 @@ class MoldControllerIntegrationTest {
     @AfterEach
     void cleanTestMolds() {
         jdbc.update("DELETE FROM molds WHERE code LIKE 'K_W%'");
+        // updateRunnerTypeIsLoggedInActivities đổi runner_type của mold 1 (seed) sang 'Cold' để sinh diff;
+        // khôi phục lại 'Hot' (thứ tự chạy test trong lớp không đảm bảo) để không phá các test khác
+        // đang assert nguyên trạng seed (vd detailReturnsRunnerType, listReturnsPrototypeColumnsAndGroupedProductCodes).
+        jdbc.update("UPDATE molds SET runner_type = 'Hot' WHERE mold_id = 1");
     }
 
     // HPM01 = MOLD_ADMIN (full mold.*); HPM02 = MOLD_VIEWER (chỉ mold.view).
@@ -44,6 +50,11 @@ class MoldControllerIntegrationTest {
 
     private String viewer() {
         return tokenService.issue("HPM02", "Mold Viewer", false);
+    }
+
+    /** HP0002 (role USER) không có bất kỳ quyền mold.* nào — dùng cho test 403 thiếu mold.view. */
+    private String noMoldPermission() {
+        return tokenService.issue("HP0002", "Normal Test", false);
     }
 
     // ---------- Read (#27) ----------
@@ -83,6 +94,32 @@ class MoldControllerIntegrationTest {
         mockMvc.perform(get("/molds/9999").servletPath("/molds/9999")
                         .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void detailReturnsRunnerType() throws Exception {
+        mockMvc.perform(get("/molds/1").servletPath("/molds/1")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.runnerType").value("Hot"));
+    }
+
+    @Test
+    void listReturnsPrototypeColumnsAndGroupedProductCodes() throws Exception {
+        mockMvc.perform(get("/molds").servletPath("/molds")
+                        .param("stage", "production")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].code").value("K_TEST-001"))
+                .andExpect(jsonPath("$.data[0].coreMaterial").value("SKD61"))
+                .andExpect(jsonPath("$.data[0].cavity").value(4))
+                .andExpect(jsonPath("$.data[0].runnerType").value("Hot"))
+                .andExpect(jsonPath("$.data[0].locatingRing").value(6))
+                .andExpect(jsonPath("$.data[0].size").value("400×500"))
+                .andExpect(jsonPath("$.data[0].status").value("active"))
+                .andExpect(jsonPath("$.data[0].productCodes").isArray())
+                .andExpect(jsonPath("$.data[0].productCodes[0]").value("SP-001"))
+                .andExpect(jsonPath("$.data[0].productCodes[1]").value("SP-002"));
     }
 
     @Test
@@ -160,5 +197,77 @@ class MoldControllerIntegrationTest {
         mockMvc.perform(get("/molds/" + id).servletPath("/molds/" + id)
                         .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isNotFound()); // đã soft-delete
+    }
+
+    // ---------- runnerType + default status (slice 1 Task 4) ----------
+
+    @Test
+    void createAcceptsRunnerTypeAndDefaultsStatusActive() throws Exception {
+        String body = om.writeValueAsString(Map.of(
+                "code", "K_W-RUN", "name", "Khuôn runner", "customer", "Denso",
+                "runnerType", "Cold", "maintShotThreshold", 100000, "maxMaintDays", 240));
+
+        mockMvc.perform(post("/molds").servletPath("/molds")
+                        .contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.runnerType").value("Cold"))
+                .andExpect(jsonPath("$.data.status").value("active"))
+                .andExpect(jsonPath("$.data.stage").value("develop"));
+    }
+
+    @Test
+    void updateRunnerTypeIsLoggedInActivities() throws Exception {
+        // Seed mold 1: runner_type='Hot' (data.sql) -> đổi sang 'Cold' để sinh diff.
+        String body = om.writeValueAsString(Map.of(
+                "code", "K_TEST-001", "name", "Khuôn test 1", "customer", "Denso",
+                "runnerType", "Cold", "maintShotThreshold", 100000, "maxMaintDays", 240));
+
+        mockMvc.perform(put("/molds/1").servletPath("/molds/1")
+                        .contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.runnerType").value("Cold"));
+
+        String resp = mockMvc.perform(get("/molds/1/activities").servletPath("/molds/1/activities")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        List<Map<String, Object>> data = om.readValue(
+                om.readTree(resp).get("data").toString(),
+                om.getTypeFactory().constructCollectionType(List.class, Map.class));
+
+        // Timeline cũ -> mới: bản ghi cuối cùng phải là UPDATE vừa phát sinh, detail chứa "runnerType".
+        Map<String, Object> last = data.get(data.size() - 1);
+        assertThat(last.get("action")).isEqualTo("UPDATE");
+        assertThat((String) last.get("detail")).contains("runnerType");
+    }
+
+    // ---------- Xuất Excel danh sách khuôn (slice 1 Task 5) ----------
+
+    @Test
+    void exportReturnsXlsxBytes() throws Exception {
+        byte[] body = mockMvc.perform(get("/molds/export").servletPath("/molds/export")
+                        .param("stage", "production")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Type",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("attachment")))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        assertThat(body.length).isGreaterThan(0);
+        // xlsx là file zip -> 2 byte đầu phải là magic bytes 'P','K'.
+        assertThat(body[0]).isEqualTo((byte) 'P');
+        assertThat(body[1]).isEqualTo((byte) 'K');
+    }
+
+    @Test
+    void exportDeniedWithoutPermission() throws Exception {
+        mockMvc.perform(get("/molds/export").servletPath("/molds/export")
+                        .header("Authorization", "Bearer " + noMoldPermission()))
+                .andExpect(status().isForbidden());
     }
 }

@@ -21,3 +21,9 @@ export async function fetchMoldList(params: MoldListParams): Promise<PaginatedRe
   const { data } = await httpClient.get<PaginatedResponse<MoldListItem>>('/molds', { params })
   return data
 }
+
+/** Tải Excel danh sách khuôn (server-side POI) theo filter hiện tại. */
+export async function exportMolds(params: { keyword?: string; stage?: string }): Promise<Blob> {
+  const { data } = await httpClient.get('/molds/export', { params, responseType: 'blob' })
+  return data as Blob
+}

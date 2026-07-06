@@ -9,6 +9,7 @@ import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Data
@@ -20,23 +21,28 @@ public class MoldListResponse extends RESPONSE {
     @JsonProperty("page")
     private PageMeta page;
 
-    public static MoldListResponse of(Page<Mold> page) {
+    public static MoldListResponse of(Page<Mold> page, Map<Long, List<String>> productCodesByMold) {
         MoldListResponse r = new MoldListResponse();
-        r.setData(page.getResult().stream().map(MoldListData::of).collect(Collectors.toList()));
+        r.setData(page.getResult().stream()
+                .map(m -> MoldListData.of(m, productCodesByMold.getOrDefault(m.getMoldId(), List.of())))
+                .collect(Collectors.toList()));
         r.setPage(PageMeta.of(page));
         return r;
     }
 
-    /** Cột danh sách (§3.2) + field thô cho gauge bảo trì (FE tự tính %). */
+    /** Cột danh sách (ToolingHub prototype) + field thô cho gauge bảo trì (FE tự tính %). */
     @Data
     public static class MoldListData {
         private Long moldId;
-        private String code, name, customer, model, stage, condition;
+        private String code, name, customer, model, stage, condition, status;
+        private String coreMaterial, size, runnerType, moldPos;
+        private Integer cavity, locatingRing;
+        private List<String> productCodes;
         private Long totalShots, shotsAfterMaint, maintShotThreshold;
         private Date lastMaintDate;
         private Integer maxMaintDays;
 
-        public static MoldListData of(Mold m) {
+        public static MoldListData of(Mold m, List<String> productCodes) {
             MoldListData d = new MoldListData();
             d.setMoldId(m.getMoldId());
             d.setCode(m.getCode());
@@ -45,6 +51,14 @@ public class MoldListResponse extends RESPONSE {
             d.setModel(m.getModel());
             d.setStage(m.getStage());
             d.setCondition(m.getCondition());
+            d.setStatus(m.getStatus());
+            d.setCoreMaterial(m.getCoreMaterial());
+            d.setSize(m.getSize());
+            d.setRunnerType(m.getRunnerType());
+            d.setMoldPos(m.getMoldPos());
+            d.setCavity(m.getCavity());
+            d.setLocatingRing(m.getLocatingRing());
+            d.setProductCodes(productCodes);
             d.setTotalShots(m.getTotalShots());
             d.setShotsAfterMaint(m.getShotsAfterMaint());
             d.setMaintShotThreshold(m.getMaintShotThreshold());
