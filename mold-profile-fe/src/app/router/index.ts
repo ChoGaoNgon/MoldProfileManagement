@@ -10,64 +10,51 @@ declare module 'vue-router' {
   }
 }
 
-// 8 sidebar screens + a mold-detail route. Names must match NAV_ITEMS[].route
-// (src/shared/config/tokens.ts) so the sidebar active state lines up. All pages
-// are lazy-loaded placeholders for now — real screens land in later phases.
+// 7 màn ToolingHub (blueprint 2026-07-06): nhóm Khuôn MP (5) + nhóm Khuôn mới (2).
+// Names phải khớp TAB_GROUPS (src/shared/config/tokens.ts). Tất cả placeholder —
+// màn thật lên dần theo slice 1-4 của EPIC #55.
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'dashboard',
-    component: () => import('@/pages/DashboardPage.vue'),
-    meta: { title: 'Tổng quan', requiresAuth: true },
+    component: () => import('@/pages/PlaceholderPage.vue'),
+    meta: { title: 'Màn hình tổng', requiresAuth: true },
   },
   {
     path: '/molds',
     name: 'mold-list',
-    component: () => import('@/pages/MoldListPage.vue'),
+    component: () => import('@/pages/PlaceholderPage.vue'),
     meta: { title: 'Danh sách khuôn', requiresAuth: true },
-  },
-  {
-    path: '/molds/:id',
-    name: 'mold-detail',
-    component: () => import('@/pages/MoldDetailPage.vue'),
-    props: true,
-    meta: { title: 'Chi tiết khuôn', requiresAuth: true },
   },
   {
     path: '/maintenance',
     name: 'maintenance',
-    component: () => import('@/pages/MaintenancePage.vue'),
-    meta: { title: 'Bảo trì & cảnh báo', requiresAuth: true },
+    component: () => import('@/pages/PlaceholderPage.vue'),
+    meta: { title: 'Bảo dưỡng', requiresAuth: true },
   },
   {
-    path: '/documents',
-    name: 'documents',
-    component: () => import('@/pages/DocumentsPage.vue'),
-    meta: { title: 'Tài liệu', requiresAuth: true },
+    path: '/repair',
+    name: 'repair',
+    component: () => import('@/pages/PlaceholderPage.vue'),
+    meta: { title: 'Sửa chữa', requiresAuth: true },
   },
   {
-    path: '/activity',
-    name: 'activity',
-    component: () => import('@/pages/ActivityPage.vue'),
-    meta: { title: 'Nhật ký hoạt động', requiresAuth: true },
+    path: '/location',
+    name: 'location',
+    component: () => import('@/pages/PlaceholderPage.vue'),
+    meta: { title: 'Vị trí khuôn', requiresAuth: true },
   },
   {
-    path: '/permissions',
-    name: 'permissions',
-    component: () => import('@/pages/PermissionsPage.vue'),
-    meta: { title: 'Cấu hình quyền', requiresAuth: true },
+    path: '/dev/molds',
+    name: 'dev-molds',
+    component: () => import('@/pages/PlaceholderPage.vue'),
+    meta: { title: 'Khuôn mới — Danh sách', requiresAuth: true },
   },
   {
-    path: '/master',
-    name: 'master',
-    component: () => import('@/pages/MasterDataPage.vue'),
-    meta: { title: 'Master Data', requiresAuth: true },
-  },
-  {
-    path: '/batch',
-    name: 'batch',
-    component: () => import('@/pages/BatchPage.vue'),
-    meta: { title: 'Batch / Cronjob', requiresAuth: true },
+    path: '/dev/problems',
+    name: 'dev-problems',
+    component: () => import('@/pages/PlaceholderPage.vue'),
+    meta: { title: 'Khuôn mới — Vấn đề', requiresAuth: true },
   },
   // Đích khi portal-SSO không cấp được session. KHÔNG có route /login (đăng nhập qua portal).
   {
@@ -77,16 +64,6 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Không có quyền truy cập', requiresAuth: false },
   },
 ]
-
-// Dev-only visual parity page — never shipped in production bundles.
-if (import.meta.env.DEV) {
-  routes.push({
-    path: '/_design',
-    name: 'design-reference',
-    component: () => import('@/pages/DesignReferencePage.vue'),
-    meta: { title: 'Design Reference', requiresAuth: false },
-  })
-}
 
 export const router = createRouter({
   history: createWebHistory(),

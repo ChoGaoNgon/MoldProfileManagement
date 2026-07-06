@@ -1,45 +1,57 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
-
-const emit = defineEmits<{ toggle: [] }>()
+import { useRoute, RouterLink } from 'vue-router'
+import { TAB_GROUPS } from '@/shared/config/tokens'
 
 const route = useRoute()
-const title = computed<string>(() => route.meta.title ?? 'HTMP')
 
-interface DeptOption {
-  label: string
-  value: string
+function isActive(name: string): boolean {
+  return route.name === name
 }
-
-// "Department viewpoint" filter from the prototype. Mock-only for the shell —
-// it does not emit/filter anything yet (wired in a later feature phase).
-const deptOptions: DeptOption[] = [
-  { label: 'Tất cả bộ phận', value: 'all' },
-  { label: 'NMD (New Model)', value: 'NMD' },
-  { label: 'Bộ phận khuôn', value: 'MOLD' },
-  { label: 'Sản xuất', value: 'PROD' },
-  { label: 'Phòng PC', value: 'PC' },
-]
-const dept = ref<string>('all')
 </script>
 
 <template>
   <header
-    class="sticky top-0 z-10 flex h-16 flex-none items-center gap-4 border-b border-line bg-white px-7"
+    class="sticky top-0 z-10 flex h-16 flex-none items-center gap-6 border-b border-line bg-white px-6"
   >
-    <UButton
-      icon="i-lucide-panel-left"
-      color="neutral"
-      variant="ghost"
-      aria-label="Đóng/mở menu"
-      @click="emit('toggle')"
-    />
-    <h1 class="text-[17px] font-bold leading-tight text-ink">{{ title }}</h1>
-    <div class="flex-1" />
-    <div class="flex items-center gap-2 text-xs text-ink-soft">
-      <span class="text-muted">Góc nhìn bộ phận</span>
-      <USelect v-model="dept" :items="deptOptions" class="w-44" />
+    <div class="flex items-center gap-2.5">
+      <div
+        class="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-white"
+      >
+        HT
+      </div>
+      <div class="leading-tight">
+        <div class="text-sm font-bold text-ink">ToolingHub</div>
+        <div class="text-[11px] text-muted">Quản lý khuôn HTMP</div>
+      </div>
     </div>
+
+    <nav class="flex min-w-0 flex-1 items-center gap-6 overflow-x-auto">
+      <div
+        v-for="group in TAB_GROUPS"
+        :key="group.label"
+        class="flex flex-none items-center gap-1 rounded-lg px-2 py-1"
+        :class="group.highlight ? 'ml-auto bg-amber-50 ring-1 ring-amber-200' : ''"
+      >
+        <span
+          class="px-1.5 text-[11px] font-bold uppercase tracking-wide"
+          :class="group.highlight ? 'text-amber-700' : 'text-muted'"
+        >
+          {{ group.label }}
+        </span>
+        <RouterLink
+          v-for="item in group.items"
+          :key="item.key"
+          :to="{ name: item.route }"
+          class="rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors"
+          :class="
+            isActive(item.route)
+              ? 'bg-primary text-white'
+              : 'text-ink-soft hover:bg-surface hover:text-ink'
+          "
+        >
+          {{ item.label }}
+        </RouterLink>
+      </div>
+    </nav>
   </header>
 </template>

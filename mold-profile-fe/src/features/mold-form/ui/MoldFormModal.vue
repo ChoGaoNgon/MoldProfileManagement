@@ -8,7 +8,6 @@ import { createLogger } from '@/shared/utils/logger'
 import { useMoldForm } from '../model/useMoldForm'
 import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
 import { addProduct } from '@/features/mold-products/api/moldProductApi'
-import CadFileSection from '@/features/mold-cad/ui/CadFileSection.vue'
 
 const log = createLogger('mold-form')
 const toast = useToast()
@@ -307,15 +306,6 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
 
         <!-- mode=edit: quản lý SP real-time qua API (moldId đã có) -->
         <ProductChips v-else-if="mode === 'edit' && props.moldId" :mold-id="props.moldId" />
-      </section>
-
-      <!-- Section File CAD (các nút trong CadFileSection đều là UButton type=button → an toàn trong form) -->
-      <section>
-        <h3 class="mb-2 text-sm font-bold text-ink">File CAD / 3D</h3>
-        <p v-if="mode === 'create'" class="text-sm italic text-muted">
-          Lưu khuôn trước khi tải file CAD lên.
-        </p>
-        <CadFileSection v-else-if="props.moldId" :mold-id="props.moldId" />
       </section>
 
       <!-- ===== Khối: THÔNG TIN BẢO DƯỠNG (ngăn cách rõ với thông tin khuôn) ===== -->
