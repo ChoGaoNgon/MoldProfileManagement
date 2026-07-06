@@ -6,9 +6,10 @@ import WarningBox from '@/shared/components/WarningBox.vue'
 
 const { summary, isLoading, isError } = useMoldSummary()
 
-/** Số đếm theo stage; "…" khi đang tải; 0 khi thiếu key. */
+/** Số đếm theo stage; "…" khi đang tải; "—" khi lỗi (tránh đọc nhầm "0 khuôn"); 0 khi thiếu key. */
 function stageCount(stage: string): string {
   if (isLoading.value) return '…'
+  if (isError.value) return '—'
   return String(summary.value?.byStage?.[stage] ?? 0)
 }
 </script>
