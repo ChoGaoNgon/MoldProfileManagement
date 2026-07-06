@@ -20,18 +20,23 @@ import vn.htmp.moldprofile.dto.mold.dxo.MoldCreateDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
+import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
 import vn.htmp.moldprofile.entity.generator.ActivityLog;
 import vn.htmp.moldprofile.entity.generator.ActivityLogCriteria;
 import vn.htmp.moldprofile.entity.generator.Mold;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
+import vn.htmp.moldprofile.entity.projection.MoldCountByKey;
 import vn.htmp.moldprofile.framework.enums.EActivityAction;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
+import vn.htmp.moldprofile.framework.enums.EMoldStage;
+import vn.htmp.moldprofile.framework.enums.EMoldStatus;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.ActivityLogMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -154,6 +159,35 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         Map<Long, List<String>> products = moldProductService.listCodesByMoldIds(ids);
         log.info("MoldExport count={} stage={} keyword={}", molds.size(), dxo.getStage(), dxo.getKeyword());
         return moldExcelExporter.buildWorkbook(molds, products);
+    }
+
+    @Override
+    public MoldSummaryResponse getSummary() {
+        // byStage: khởi tạo đủ 5 key enum = 0 rồi ghi đè theo kết quả GROUP BY.
+        Map<String, Long> byStage = new LinkedHashMap<>();
+        for (EMoldStage s : EMoldStage.values()) {
+            byStage.put(s.getCode(), 0L);
+        }
+        long total = 0L;
+        for (MoldCountByKey row : customMoldMapper.countByStage()) {
+            if (row.getKey() != null) {
+                byStage.merge(row.getKey(), row.getCount(), Long::sum);
+                total += row.getCount();
+            }
+        }
+        // byStatus: đủ 4 key EMoldStatus = 0; chỉ nhận key thuộc enum (bỏ key lạ).
+        Map<String, Long> byStatus = new LinkedHashMap<>();
+        for (EMoldStatus s : EMoldStatus.values()) {
+            byStatus.put(s.getCode(), 0L);
+        }
+        for (MoldCountByKey row : customMoldMapper.countByStatus()) {
+            if (row.getKey() != null && EMoldStatus.isValid(row.getKey())) {
+                byStatus.put(row.getKey(), row.getCount());
+            }
+        }
+        log.info("MoldSummary total={} production={} develop={}",
+                total, byStage.get("production"), byStage.get("develop"));
+        return MoldSummaryResponse.of(total, byStage, byStatus);
     }
 
     /** Lấy khuôn active theo id; 404 nếu không tồn tại / đã xóa mềm. */

@@ -60,6 +60,10 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
 VALUES ('GET', '/molds/export', 4, 'system', 'system');
 
+-- Route thống kê tổng hợp khuôn (Dashboard v1) → mold.view.
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
+VALUES ('GET', '/molds/summary', 4, 'system', 'system');
+
 INSERT INTO molds (mold_id, code, name, customer, model, stage, status, runner_type,
                    core_material, cavity, locating_ring, size, mold_pos, total_shots,
                    shots_after_maint, maint_shot_threshold, max_maint_days, created_by, updated_by)
