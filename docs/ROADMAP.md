@@ -37,12 +37,14 @@ Slice 2 — Sửa chữa   Slice 3 — Bảo dưỡng
 | Slice | Issue | Nội dung | Blocked by | Trạng thái |
 |---|---|---|---|---|
 | 0 | [#56](https://github.com/ChoGaoNgon/MoldProfileManagement/issues/56) | Khung app mới: merge #50 → main, tạo `legacy/mold-profile-v1`, FE layout header 2 nhóm tab + router 7 route placeholder + gỡ pages/features cũ, viết lại `CONTEXT.md`/`ROADMAP.md` | — | 🟡 Đang làm (branch `feat/toolinghub-shell-56`) |
-| 1 | [#57](https://github.com/ChoGaoNgon/MoldProfileManagement/issues/57) | Danh sách + Vị trí: migration mở rộng `molds` (`material/cavity/runner/ring/size/status/location_id`) + regenerate entity + API + FE 2 màn + modal thêm mới + Xuất Excel | 0 | ⬜ |
+| 1 | [#57](https://github.com/ChoGaoNgon/MoldProfileManagement/issues/57) | Danh sách + Vị trí: migration mở rộng `molds` (`material/cavity/runner/ring/size/status/location_id`) + regenerate entity + API + FE 2 màn + modal thêm mới + Xuất Excel | 0 | 🟡 Đang làm (branch `feat/toolinghub-slice1-57`, 10/10 task xong — chờ mở PR) |
 | 2 | [#58](https://github.com/ChoGaoNgon/MoldProfileManagement/issues/58) | Sửa chữa: bảng `repairs` + `repair_files` + master_data `defectType` + API + FE list/detail/báo cáo/ảnh + đồng bộ `molds.status` | 1 | ⬜ |
 | 3 | [#59](https://github.com/ChoGaoNgon/MoldProfileManagement/issues/59) | Bảo dưỡng: bảng `maintenance_records`/`maintenance_check_results`/`maintenance_references` + query đến hạn (2 vế) + API + FE list/detail check sheet | 1 | ⬜ |
 | 4 | [#60](https://github.com/ChoGaoNgon/MoldProfileManagement/issues/60) | Dashboard NG: API aggregate (5 KPI + 2 top-10) từ `repairs`+`molds` + FE KPI/charts + cột khuôn mới placeholder | 2, 3 | ⬜ |
 
 > Slice 0 đang triển khai theo plan [`2026-07-06-toolinghub-shell.md`](../mold-profile-be/docs/superpowers/plans/2026-07-06-toolinghub-shell.md) — Task 1–3 (router/header/gỡ feature cũ) đã xong, Task 4 (docs — file này) đang chạy.
+>
+> Slice 1 triển khai theo plan [`2026-07-06-toolinghub-slice1-molds-list-location.md`](../mold-profile-be/docs/superpowers/plans/2026-07-06-toolinghub-slice1-molds-list-location.md) — Task 1–10 (BE: `runner_type`+`EMoldStatus`+list `productCodes` gộp+create/update+xuất Excel POI; FE: `MoldListPage`/`LocationPage`/form field mới/lịch sử khuôn) đã xong; đang cập nhật tài liệu (bước cuối trước khi mở PR).
 
 ---
 
@@ -74,7 +76,7 @@ Quy trình chuẩn: **brainstorm → spec → plan → issues → implement** ([
 |---|---|
 | Blueprint tổng (spec) | ✅ [`2026-07-06-toolinghub-redesign-blueprint.md`](../mold-profile-be/docs/superpowers/specs/2026-07-06-toolinghub-redesign-blueprint.md) |
 | Plan slice 0 (#56) | ✅ [`2026-07-06-toolinghub-shell.md`](../mold-profile-be/docs/superpowers/plans/2026-07-06-toolinghub-shell.md) — đang thực thi |
-| Plan slice 1 (#57) | ❌ chưa viết — viết khi slice 0 merge xong |
+| Plan slice 1 (#57) | ✅ [`2026-07-06-toolinghub-slice1-molds-list-location.md`](../mold-profile-be/docs/superpowers/plans/2026-07-06-toolinghub-slice1-molds-list-location.md) — Task 1–10 đã thực thi |
 | Plan slice 2 (#58) | ❌ chưa viết |
 | Plan slice 3 (#59) | ❌ chưa viết |
 | Plan slice 4 (#60) | ❌ chưa viết |

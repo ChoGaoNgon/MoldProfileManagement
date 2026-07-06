@@ -129,11 +129,11 @@ App đã redesign theo blueprint `mold-profile-be/docs/superpowers/specs/2026-07
 | Name | Path | Nhóm | Trạng thái |
 |---|---|---|---|
 | `dashboard` | `/` | Khuôn MP | Placeholder — build ở slice 4 (#60) |
-| `mold-list` | `/molds` | Khuôn MP | Placeholder — build ở slice 1 (#57) |
+| `mold-list` | `/molds` | Khuôn MP | ✅ Slice 1 (#57) — `MoldListPage` (`stage='production'`, title "Danh mục khuôn MP") |
 | `maintenance` | `/maintenance` | Khuôn MP | Placeholder — build ở slice 3 (#59) |
 | `repair` | `/repair` | Khuôn MP | Placeholder — build ở slice 2 (#58) |
-| `location` | `/location` | Khuôn MP | Placeholder — build ở slice 1 (#57) |
-| `dev-molds` | `/dev/molds` | Khuôn mới | Placeholder — chờ thiết kế riêng (ngoài phạm vi v1) |
+| `location` | `/location` | Khuôn MP | ✅ Slice 1 (#57) — `LocationPage` |
+| `dev-molds` | `/dev/molds` | Khuôn mới | ✅ Slice 1 (#57) — `MoldListPage` (`stage='develop'`, title "Danh mục khuôn mới"), dùng chung component với `mold-list` |
 | `dev-problems` | `/dev/problems` | Khuôn mới | Placeholder — chờ thiết kế riêng (ngoài phạm vi v1) |
 
 Không khai catch-all route — URL cũ (`/documents`, `/master`, `/molds/1`…) không match route nào (hành vi hiện tại giữ nguyên; cân nhắc thêm catch-all ở slice sau nếu cần).
@@ -141,11 +141,14 @@ Không khai catch-all route — URL cũ (`/documents`, `/master`, `/molds/1`…)
 **Features hiện còn** (feature khác đã gỡ khỏi `main`, xem bên dưới):
 
 * `features/auth` — session SSO (`useAuthSession`), giữ nguyên vẹn cùng `app/stores/auth.ts` + `shared/api/httpClient.ts`.
-* `features/mold-list` — bảng danh sách khuôn (đang refactor lại cột + Xuất Excel ở slice 1).
-* `features/mold-form` — modal "Thêm khuôn mới" (đã bỏ phần CAD; sẽ đổi field theo thiết kế mới ở slice 1).
+* `features/mold-list` — bảng danh sách khuôn, dùng chung cho tab Khuôn MP + Khuôn mới (slice 1 #57). UI = `MoldListTable` (dựng trên `DataTable` design-system, `shared/components/DataTable.vue`), prop `variant: 'list' | 'location'` chọn bộ cột (9 cột danh sách gồm `productCodes`/`runnerType`/`status`, hay 5 cột vị trí). Xuất Excel gọi thẳng endpoint BE `GET /molds/export` (không dùng lib Excel phía FE).
+* `features/mold-form` — modal "Thêm khuôn mới"/"Sửa khuôn" (đã bỏ phần CAD). Slice 1: thêm field **Runner** + **Trạng thái** (`AppSelect`, map theo `EMoldStatus`/`entities/mold/model/moldStatus.ts`); modal Sửa nhúng thêm `MoldHistoryTimeline` (feature `mold-history`) để xem lịch sử thay đổi.
+* `features/mold-history` — **(mới, slice 1 #57)** xem lịch sử thay đổi khuôn (`MoldHistoryTimeline`), gọi `GET /molds/{id}/activities`; dùng `entities/activity` (kiểu `ActivityLogItem` + parse `detail` JSON) cho model timeline. Hiện chỉ nhúng trong modal Sửa của `mold-form`.
 * `features/mold-products` — chip mã sản phẩm (`ProductChips`), dùng trong `mold-form`.
 
-**Sắp thêm** theo slice 1–4 (EPIC #55): `features/dashboard-ng` (#60), `features/maintenance` (#59), `features/repair` (#58), `features/location` (#57) — mỗi feature theo khuôn FSD sẵn có (`api/` + `model/` + `ui/`).
+**Trang** (slice 1 #57, dùng chung 1 component cho 2 route): `pages/MoldListPage.vue` nhận prop `stage`/`title`, được route `mold-list` (`stage='production'`, "Danh mục khuôn MP") và `dev-molds` (`stage='develop'`, "Danh mục khuôn mới") tái sử dụng; `pages/LocationPage.vue` cho route `location` (dùng `MoldListTable variant='location'`).
+
+**Sắp thêm** theo slice 2–4 (EPIC #55): `features/dashboard-ng` (#60), `features/maintenance` (#59), `features/repair` (#58) — mỗi feature theo khuôn FSD sẵn có (`api/` + `model/` + `ui/`).
 
 **Đã gỡ khỏi `main`** (slice 0, còn nguyên ở branch `legacy/mold-profile-v1`, KHÔNG import lại):
 
