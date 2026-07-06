@@ -75,9 +75,9 @@ const bars = [
     </SectionCard>
 
     <div class="grid grid-cols-3 gap-3">
-      <StatCard label="Tổng số khuôn" :value="128" />
-      <StatCard label="Khuôn NG" :value="14" accent="#c0392b" />
-      <StatCard label="Tỉ lệ NG" value="11%" accent="#e67e22" />
+      <StatCard label="Tổng số khuôn" :value="248" big />
+      <StatCard label="Khuôn NG" :value="23" value-color="#c0392b" />
+      <StatCard label="Tỉ lệ NG" value="9.3%" value-color="#c0392b" />
     </div>
 
     <SectionCard title="Charts & Gauge">

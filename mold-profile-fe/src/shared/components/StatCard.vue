@@ -1,33 +1,28 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
-
 /**
- * Compact metric card with a colored left accent. Renders as a RouterLink when
- * `to` is provided (clickable drill-down) and a plain div otherwise.
+ * KPI dashboard theo prototype: nhãn (ngoài) + hộp giá trị nền olive với số lớn.
+ * `big` = số 36px (dùng cho KPI chính "Tổng số khuôn"); mặc định 28px.
+ * `valueColor` = màu số (mặc định #2d2d2d; đỏ #c0392b, xanh #27ae60...).
  */
-const props = withDefaults(
-  defineProps<{
-    label: string
-    value: string | number
-    accent?: string
-    to?: RouteLocationRaw
-  }>(),
-  { accent: '#6b6fbf' },
+withDefaults(
+  defineProps<{ label: string; value: string | number; valueColor?: string; big?: boolean }>(),
+  { valueColor: '#2d2d2d', big: false },
 )
-
-const tag = computed(() => (props.to ? RouterLink : 'div'))
 </script>
 
 <template>
-  <component
-    :is="tag"
-    :to="to"
-    class="flex min-h-[92px] flex-col justify-center gap-1.5 rounded-lg border border-line bg-card p-4 text-left"
-    :class="to ? 'cursor-pointer transition-colors hover:bg-surface' : ''"
-    :style="{ borderLeftWidth: '3px', borderLeftColor: accent }"
-  >
-    <span class="text-[12px] font-semibold text-ink-soft">{{ label }}</span>
-    <span class="text-[28px] font-extrabold leading-none tabular-nums text-ink">{{ value }}</span>
-  </component>
+  <div class="flex flex-col">
+    <span class="mb-1.5 text-[12px] text-ink-soft">{{ label }}</span>
+    <div
+      class="flex min-h-[90px] items-center justify-center rounded-md border border-[#c8ccbe] bg-[#e8ecdf] p-3.5"
+    >
+      <span
+        class="font-bold tabular-nums"
+        :class="big ? 'text-[36px]' : 'text-[28px]'"
+        :style="{ color: valueColor }"
+      >
+        {{ value }}
+      </span>
+    </div>
+  </div>
 </template>
