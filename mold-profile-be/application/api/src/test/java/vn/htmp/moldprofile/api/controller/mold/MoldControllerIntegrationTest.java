@@ -12,8 +12,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
+import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,6 +37,10 @@ class MoldControllerIntegrationTest {
     @AfterEach
     void cleanTestMolds() {
         jdbc.update("DELETE FROM molds WHERE code LIKE 'K_W%'");
+        // updateRunnerTypeIsLoggedInActivities đổi runner_type của mold 1 (seed) sang 'Cold' để sinh diff;
+        // khôi phục lại 'Hot' (thứ tự chạy test trong lớp không đảm bảo) để không phá các test khác
+        // đang assert nguyên trạng seed (vd detailReturnsRunnerType, listReturnsPrototypeColumnsAndGroupedProductCodes).
+        jdbc.update("UPDATE molds SET runner_type = 'Hot' WHERE mold_id = 1");
     }
 
     // HPM01 = MOLD_ADMIN (full mold.*); HPM02 = MOLD_VIEWER (chỉ mold.view).
@@ -186,5 +192,50 @@ class MoldControllerIntegrationTest {
         mockMvc.perform(get("/molds/" + id).servletPath("/molds/" + id)
                         .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isNotFound()); // đã soft-delete
+    }
+
+    // ---------- runnerType + default status (slice 1 Task 4) ----------
+
+    @Test
+    void createAcceptsRunnerTypeAndDefaultsStatusActive() throws Exception {
+        String body = om.writeValueAsString(Map.of(
+                "code", "K_W-RUN", "name", "Khuôn runner", "customer", "Denso",
+                "runnerType", "Cold", "maintShotThreshold", 100000, "maxMaintDays", 240));
+
+        mockMvc.perform(post("/molds").servletPath("/molds")
+                        .contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.runnerType").value("Cold"))
+                .andExpect(jsonPath("$.data.status").value("active"))
+                .andExpect(jsonPath("$.data.stage").value("develop"));
+    }
+
+    @Test
+    void updateRunnerTypeIsLoggedInActivities() throws Exception {
+        // Seed mold 1: runner_type='Hot' (data.sql) -> đổi sang 'Cold' để sinh diff.
+        String body = om.writeValueAsString(Map.of(
+                "code", "K_TEST-001", "name", "Khuôn test 1", "customer", "Denso",
+                "runnerType", "Cold", "maintShotThreshold", 100000, "maxMaintDays", 240));
+
+        mockMvc.perform(put("/molds/1").servletPath("/molds/1")
+                        .contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.runnerType").value("Cold"));
+
+        String resp = mockMvc.perform(get("/molds/1/activities").servletPath("/molds/1/activities")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        List<Map<String, Object>> data = om.readValue(
+                om.readTree(resp).get("data").toString(),
+                om.getTypeFactory().constructCollectionType(List.class, Map.class));
+
+        // Timeline cũ -> mới: bản ghi cuối cùng phải là UPDATE vừa phát sinh, detail chứa "runnerType".
+        Map<String, Object> last = data.get(data.size() - 1);
+        assertThat(last.get("action")).isEqualTo("UPDATE");
+        assertThat((String) last.get("detail")).contains("runnerType");
     }
 }

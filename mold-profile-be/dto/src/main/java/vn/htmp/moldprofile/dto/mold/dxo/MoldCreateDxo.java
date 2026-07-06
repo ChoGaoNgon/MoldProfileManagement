@@ -7,6 +7,7 @@ import vn.htmp.moldprofile.dto.common.PRM;
 import vn.htmp.moldprofile.entity.generator.Mold;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.enums.EMoldStage;
+import vn.htmp.moldprofile.framework.enums.EMoldStatus;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -15,7 +16,7 @@ import java.util.Date;
 public class MoldCreateDxo extends DXO {
     private String code, name, customer, model, hiCode, dieNo, type, gateType, waterScrew,
             sprueDia, size, surface, moldTemp, plasticColor, plasticProp, coreMaterial,
-            specialNote, hskClass, hskPos, moldPos, condition, status, maintNote, note;
+            specialNote, hskClass, hskPos, moldPos, condition, status, runnerType, maintNote, note;
     private Integer cavity, hotRunner, oilValve, locatingRing, insertSets, lifters, sliders,
             datePins, connectors, gasCoils, dateYear, dateMonth, dateDay, maxMaintDays;
     private BigDecimal weight;
@@ -29,6 +30,10 @@ public class MoldCreateDxo extends DXO {
         m.setStage(EMoldStage.DEVELOP.getCode());
         m.setTotalShots(0L);
         m.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
+        // Khuôn mới mặc định trạng thái "Hoạt động" nếu không nhập (spec §3.2/§4.3).
+        if (m.getStatus() == null || m.getStatus().isBlank()) {
+            m.setStatus(EMoldStatus.ACTIVE.getCode());
+        }
         return m;
     }
 
