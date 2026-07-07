@@ -42,6 +42,13 @@ httpClient.interceptors.request.use((config) => {
     config.headers.set('Authorization', `Bearer ${auth.token}`)
   }
 
+  // Body FormData (upload multipart): GỠ Content-Type mặc định (application/json) để trình duyệt
+  // tự đặt 'multipart/form-data; boundary=...'. Nếu giữ json, request multipart bị gửi dưới dạng
+  // json → BE (endpoint consumes=multipart/form-data) từ chối "Content-Type not supported".
+  if (config.data instanceof FormData) {
+    config.headers.delete('Content-Type')
+  }
+
   log.debug(`→ ${config.method?.toUpperCase()} ${config.url} [req=${requestId}]`, config.params ?? '')
   return config
 })
