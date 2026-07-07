@@ -136,6 +136,13 @@
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
         </table>
 
+        <table tableName="mold_trials" domainObjectName="MoldTrial" mapperName="MoldTrialMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
+        <table tableName="mold_trial_files" domainObjectName="MoldTrialFile" mapperName="MoldTrialFileMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
+
         <table tableName="documents" domainObjectName="Document" mapperName="DocumentMapper">
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
         </table>

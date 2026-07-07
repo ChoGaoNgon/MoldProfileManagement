@@ -204,6 +204,12 @@ VALUES (1, 'documentCategory', 'MOLD',     0, 1, 'system', 'system'),
        (3, 'documentCategory', 'STANDARD', 2, 1, 'system', 'system');
 ALTER TABLE master_data ALTER COLUMN id RESTART WITH 100;
 
+-- route_permissions cho thử khuôn (servletPath) — GET=mold.view(4), POST=mold.edit(6).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET','/molds/{id}/trials',4,'system','system'),
+    ('POST','/molds/{id}/trials',6,'system','system'),
+    ('GET','/mold-trial-files/{fileId}',4,'system','system');
+
 -- route_permissions cho màn Cấu hình quyền §3.7 (permission.manage = id 3)
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
     ('GET',    '/admin/permissions',                 3, 'system', 'system'),
