@@ -3,6 +3,7 @@ package vn.htmp.moldprofile.dto.mold.trial.request;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
 import vn.htmp.moldprofile.dto.common.REQUEST;
 import vn.htmp.moldprofile.dto.mold.trial.dxo.RecordTrialDxo;
@@ -36,7 +37,10 @@ public class RecordTrialRequest extends REQUEST {
 
     private String note;
 
-    @Schema(description = "Ngày ghi nhận, mặc định hôm nay nếu bỏ trống")
+    // @ModelAttribute (multipart form) bind qua WebDataBinder, KHÔNG phải Jackson —
+    // java.util.Date cần @DateTimeFormat để parse chuỗi yyyy-MM-dd FE gửi (thiếu → 400).
+    @Schema(description = "Ngày ghi nhận, mặc định hôm nay nếu bỏ trống", example = "2026-08-01")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
     private Date eventDate;
 
     @Schema(description = "File đính kèm (ảnh/hồ sơ), upload sync")
