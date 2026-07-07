@@ -42,6 +42,8 @@ class MoldTrialControllerIntegrationTest {
     void clean() {
         jdbc.update("DELETE FROM mold_trial_files WHERE trial_id IN (SELECT id FROM mold_trials WHERE mold_id = 1)");
         jdbc.update("DELETE FROM mold_trials WHERE mold_id = 1");
+        // Row "mồ côi" insert thẳng qua jdbc (không qua mold_trials) cho test 404 bảo mật.
+        jdbc.update("DELETE FROM files WHERE storage_path LIKE 'mold_trial_orphan/%'");
     }
 
     // HPM01 = MOLD_ADMIN (full mold.*); HPM02 = MOLD_VIEWER (chỉ mold.view).
@@ -78,6 +80,8 @@ class MoldTrialControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.files.length()").value(1))
                 .andExpect(jsonPath("$.data.files[0].isImage").value(true))
+                // Lombok isXxx() getter dễ bị Jackson strip "is" → sinh dư key "image" cạnh "isImage".
+                .andExpect(jsonPath("$.data.files[0].image").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
         long fileId = om.readTree(resp).path("data").path("files").get(0).path("fileId").asLong();
         byte[] served = mockMvc.perform(get("/mold-trial-files/"+fileId).servletPath("/mold-trial-files/"+fileId)
@@ -87,6 +91,25 @@ class MoldTrialControllerIntegrationTest {
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("inline")))
                 .andReturn().getResponse().getContentAsByteArray();
         assertArrayEquals(png, served);
+    }
+
+    /**
+     * File tồn tại trong bảng {@code files} nhưng KHÔNG có row liên kết trong
+     * {@code mold_trial_files} (mô phỏng file thuộc domain khác, vd CAD, hoặc dữ liệu mồ côi) —
+     * {@code GET /mold-trial-files/{id}} phải trả 404, KHÔNG được serve nhầm file ngoài phạm vi
+     * thử khuôn (rò dữ liệu qua id đoán được).
+     */
+    @Test
+    void serveFile_notLinkedToAnyTrial_returns404() throws Exception {
+        String path = "mold_trial_orphan/" + java.util.UUID.randomUUID() + ".png";
+        jdbc.update("INSERT INTO files (original_name, storage_path, ext, content_type, size_bytes, status, "
+                        + "created_by, updated_by, del_flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                "outside.png", path, "png", "image/png", 10L, "STORED", "HPM01", "HPM01");
+        long fileId = jdbc.queryForObject("SELECT id FROM files WHERE storage_path = ?", Long.class, path);
+
+        mockMvc.perform(get("/mold-trial-files/" + fileId).servletPath("/mold-trial-files/" + fileId)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

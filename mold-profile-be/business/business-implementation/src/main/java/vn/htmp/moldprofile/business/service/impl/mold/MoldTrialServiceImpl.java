@@ -85,6 +85,10 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
 
         List<MoldTrialListResponse.TrialFileData> fileData = new ArrayList<>();
         if (dxo.getFiles() != null) {
+            // Pha 1: validate TOÀN BỘ file (ext + size) trước khi store bất kỳ file nào lên đĩa.
+            // Storage KHÔNG tham gia @Transactional — nếu store rồi mới phát hiện file khác lỗi,
+            // DB rollback nhưng file vật lý đã ghi thành mồ côi trên đĩa (rò file).
+            List<ValidatedTrialFile> validated = new ArrayList<>();
             for (org.springframework.web.multipart.MultipartFile file : dxo.getFiles()) {
                 if (file == null || file.isEmpty()) continue;
                 String original = org.apache.commons.lang3.StringUtils.defaultIfBlank(file.getOriginalFilename(), "unnamed");
@@ -94,19 +98,23 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
                     throw new ServiceException(HttpStatus.BAD_REQUEST, "Định dạng file không hỗ trợ: ." + ext);
                 if (file.getSize() > TrialFile.MAX_SIZE_BYTES)
                     throw new ServiceException(HttpStatus.PAYLOAD_TOO_LARGE, "File vượt 25MB: " + original);
-                String rel = "mold_trial/" + moldId + "/" + java.util.UUID.randomUUID() + "." + ext;
+                validated.add(new ValidatedTrialFile(file, original, ext));
+            }
+            // Pha 2: chỉ store khi TẤT CẢ file đã qua validate ở pha 1.
+            for (ValidatedTrialFile vf : validated) {
+                String rel = "mold_trial/" + moldId + "/" + java.util.UUID.randomUUID() + "." + vf.ext();
                 long written;
-                try (java.io.InputStream in = file.getInputStream()) { written = storage.store(rel, in); }
+                try (java.io.InputStream in = vf.file().getInputStream()) { written = storage.store(rel, in); }
                 catch (java.io.IOException e) { throw new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR, "Lưu file thất bại"); }
                 FileEntity f = new FileEntity();
-                f.setOriginalName(original); f.setStoragePath(rel); f.setExt(ext.toUpperCase());
-                f.setContentType(file.getContentType()); f.setSizeBytes(written);
+                f.setOriginalName(vf.original()); f.setStoragePath(rel); f.setExt(vf.ext().toUpperCase());
+                f.setContentType(vf.file().getContentType()); f.setSizeBytes(written);
                 f.setStatus(EFileStatus.STORED.getCode()); f.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
                 fileMapper.insertSelective(f);
                 MoldTrialFile link = new MoldTrialFile();
                 link.setTrialId(t.getId()); link.setFileId(f.getId()); link.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
                 moldTrialFileMapper.insertSelective(link);
-                fileData.add(new MoldTrialListResponse.TrialFileData(f.getId(), original, f.getContentType(), TrialFile.IMAGE_EXT.contains(ext)));
+                fileData.add(new MoldTrialListResponse.TrialFileData(f.getId(), vf.original(), f.getContentType(), TrialFile.IMAGE_EXT.contains(vf.ext())));
             }
         }
 
@@ -161,4 +169,7 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
             default -> type;
         };
     }
+
+    /** File thử khuôn đã qua validate ext + size ở pha 1, chờ store ở pha 2 (xem {@link #record}). */
+    private record ValidatedTrialFile(org.springframework.web.multipart.MultipartFile file, String original, String ext) {}
 }

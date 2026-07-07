@@ -59,8 +59,21 @@ public class MoldTrialController extends AbstractBaseController {
         org.springframework.core.io.Resource res = moldTrialService.download(fileId);
         ContentDisposition cd = ContentDisposition.inline()
                 .filename(meta.getOriginalName(), java.nio.charset.StandardCharsets.UTF_8).build();
-        MediaType ct = meta.getContentType() != null ? MediaType.parseMediaType(meta.getContentType())
-                : MediaType.APPLICATION_OCTET_STREAM;
+        MediaType ct = resolveContentType(meta.getContentType());
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, cd.toString()).contentType(ct).body(res);
+    }
+
+    /**
+     * content_type lưu ở DB có thể null hoặc không hợp lệ (dữ liệu cũ/legacy, upload từ nguồn
+     * ngoài chuẩn) — không để {@link org.springframework.http.InvalidMediaTypeException} làm vỡ
+     * response thành 500, fallback về octet-stream (trình duyệt tự xử lý như file tải xuống).
+     */
+    private static MediaType resolveContentType(String contentType) {
+        if (contentType == null || contentType.isBlank()) return MediaType.APPLICATION_OCTET_STREAM;
+        try {
+            return MediaType.parseMediaType(contentType);
+        } catch (org.springframework.http.InvalidMediaTypeException e) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
     }
 }
