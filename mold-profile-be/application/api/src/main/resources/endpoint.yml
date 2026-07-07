@@ -16,11 +16,16 @@ endpoint:
     cad:
       upload: /molds/{id}/cad-files
       list:   /molds/{id}/cad-files
+    trial:
+      list:   /molds/{id}/trials
+      record: /molds/{id}/trials
   cad_file:
     status:    /cad-files/{fileId}
     download:  /cad-files/{fileId}/download
     reprocess: /cad-files/{fileId}/reprocess
     delete:    /cad-files/{fileId}
+  mold_trial_file:
+    download: /mold-trial-files/{fileId}
   document:
     list:              /documents
     create:            /documents
