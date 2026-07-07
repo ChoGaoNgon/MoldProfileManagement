@@ -33,6 +33,9 @@ const TABS: PageTab[] = [
   { key: 'trial', label: 'Thử khuôn (NMD)' },
 ]
 
+/** Chỉ khi Sửa 1 khuôn ĐÃ tồn tại (có moldId) mới bật tab (lịch sử/thử khuôn cần moldId). */
+const isEditExisting = computed(() => props.mode === 'edit' && !!props.moldId)
+
 // === Local product codes (chỉ dùng khi mode=create, chưa có moldId) ===
 const localProductCodes = ref<string[]>([])
 const localInput = ref('')
@@ -222,12 +225,12 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
     @close="emit('close')"
   >
     <!-- Thanh tab: chỉ ở chế độ Sửa (create là form 1 mạch) -->
-    <PageTabs v-if="mode === 'edit'" v-model="activeTab" :tabs="TABS" class="mb-4" />
+    <PageTabs v-if="isEditExisting" v-model="activeTab" :tabs="TABS" class="mb-4" />
 
     <!-- ===== Tab: THÔNG TIN (create luôn hiện; edit hiện khi activeTab='info') -->
     <!-- v-show để GIỮ state form khi chuyển tab qua lại -->
     <form
-      v-show="mode === 'create' || activeTab === 'info'"
+      v-show="!isEditExisting || activeTab === 'info'"
       class="flex flex-col gap-6"
       @submit.prevent="submit"
     >
@@ -392,13 +395,13 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
     </form>
 
     <!-- ===== Tab: LỊCH SỬ THAY ĐỔI ===== -->
-    <div v-if="mode === 'edit' && activeTab === 'history'" class="flex flex-col gap-3">
+    <div v-if="isEditExisting && activeTab === 'history'" class="flex flex-col gap-3">
       <MoldHistoryTimeline :activities="history" :loading="historyLoading" />
     </div>
 
     <!-- ===== Tab: THỬ KHUÔN (NMD) — placeholder (nội dung thật ở slice 2) ===== -->
     <div
-      v-if="mode === 'edit' && activeTab === 'trial'"
+      v-if="isEditExisting && activeTab === 'trial'"
       class="flex min-h-[160px] items-center justify-center text-sm text-muted"
     >
       Nội dung thử khuôn (NMD) sẽ bổ sung ở bước sau.
@@ -411,7 +414,7 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
 
     <template #footer>
       <!-- Tab Thông tin (hoặc create): Hủy + Lưu. Tab khác: chỉ Đóng. -->
-      <template v-if="mode === 'create' || activeTab === 'info'">
+      <template v-if="!isEditExisting || activeTab === 'info'">
         <UButton color="neutral" variant="ghost" @click="emit('close')">Hủy</UButton>
         <UButton :loading="isSubmitting" @click="submit">Lưu</UButton>
       </template>

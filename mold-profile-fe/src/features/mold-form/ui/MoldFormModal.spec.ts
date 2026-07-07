@@ -82,6 +82,15 @@ describe('MoldFormModal — tab', () => {
     expect(w.text()).toContain('Thông tin khuôn')
   })
 
+  it('edit: KHÔNG có moldId → KHÔNG có thanh tab (nhất quán với ProductChips)', () => {
+    const w = mount(MoldFormModal, {
+      props: { open: true, mode: 'edit', moldId: undefined },
+      global: { stubs },
+    })
+    expect(w.find('[role="tablist"]').exists()).toBe(false)
+    expect(w.text()).toContain('Thông tin khuôn')
+  })
+
   it('footer: tab info có nút Lưu; tab lịch sử chỉ có Đóng', async () => {
     const w = mountModal('edit')
     const footer = () => w.find('[data-testid="footer"]').text()
