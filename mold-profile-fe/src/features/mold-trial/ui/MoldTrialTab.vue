@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import type { TrialType } from '@/entities/trial'
+import { useMoldTrials } from '../model/useMoldTrials'
+import TrialTimeline from './TrialTimeline.vue'
+import TrialRecordModal from './TrialRecordModal.vue'
+import AppButton from '@/shared/components/AppButton.vue'
+import { createLogger } from '@/shared/utils/logger'
+
+const props = defineProps<{ moldId: number; stage?: string }>()
+const log = createLogger('mold-trial')
+const toast = useToast()
+
+const { trials, isLoading, record, isRecording } = useMoldTrials(() => props.moldId)
+
+// Chỉ ghi nhận khi khuôn còn phát triển (develop/handover).
+const canRecord = computed(() => props.stage === 'develop' || props.stage === 'handover')
+
+const modalOpen = ref(false)
+const modalType = ref<TrialType>('receive')
+const ACTIONS: { type: TrialType; label: string }[] = [
+  { type: 'receive', label: '＋ Nhận bàn giao từ nhà máy' },
+  { type: 'trial', label: '＋ Ghi nhận thử khuôn (OK/NG)' },
+  { type: 'send', label: '＋ Gửi nhà máy sửa' },
+  { type: 'fixed', label: '＋ Nhà máy sửa xong' },
+]
+function open(type: TrialType): void { modalType.value = type; modalOpen.value = true }
+async function onSubmit(form: FormData): Promise<void> {
+  try {
+    await record(form)
+    modalOpen.value = false
+    toast.add({ title: 'Đã ghi nhận thử khuôn', color: 'success' })
+  } catch (err) {
+    log.warn('recordFailed', { moldId: props.moldId, err })
+    toast.add({ title: 'Ghi nhận thất bại', color: 'error' })
+  }
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <div v-if="canRecord" class="flex flex-wrap gap-2">
+      <AppButton v-for="a in ACTIONS" :key="a.type" variant="secondary" @click="open(a.type)">{{ a.label }}</AppButton>
+    </div>
+    <TrialTimeline :trials="trials" :loading="isLoading" />
+    <TrialRecordModal
+      v-if="modalOpen"
+      :open="modalOpen"
+      :type="modalType"
+      :submitting="isRecording"
+      @close="modalOpen = false"
+      @submit="onSubmit"
+    />
+  </div>
+</template>

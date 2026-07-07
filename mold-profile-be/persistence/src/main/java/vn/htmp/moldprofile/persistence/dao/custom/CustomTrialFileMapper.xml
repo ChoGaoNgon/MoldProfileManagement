@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomTrialFileMapper">
+    <resultMap id="RowResult" type="vn.htmp.moldprofile.entity.projection.MoldTrialFileRow">
+        <result column="trial_id" property="trialId" jdbcType="BIGINT"/>
+        <result column="file_id" property="fileId" jdbcType="BIGINT"/>
+        <result column="original_name" property="originalName" jdbcType="VARCHAR"/>
+        <result column="content_type" property="contentType" jdbcType="VARCHAR"/>
+        <result column="ext" property="ext" jdbcType="VARCHAR"/>
+    </resultMap>
+    <select id="findByTrialIds" resultMap="RowResult">
+        SELECT mtf.trial_id, f.id AS file_id, f.original_name, f.content_type, f.ext
+        FROM mold_trial_files mtf JOIN files f ON f.id = mtf.file_id
+        WHERE mtf.del_flag = 0 AND f.del_flag = 0 AND mtf.trial_id IN
+        <foreach item="id" collection="trialIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY mtf.trial_id, f.id
+    </select>
+    <select id="findTrialFile" resultMap="vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper.BaseResultMap">
+        SELECT f.* FROM files f JOIN mold_trial_files mtf ON mtf.file_id = f.id
+        WHERE f.id = #{fileId} AND mtf.del_flag = 0 AND f.del_flag = 0
+        LIMIT 1
+    </select>
+</mapper>

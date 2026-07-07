@@ -11,6 +11,7 @@ import { useMoldForm } from '../model/useMoldForm'
 import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
 import { addProduct } from '@/features/mold-products/api/moldProductApi'
 import { MoldHistoryTimeline, useMoldActivities } from '@/features/mold-history'
+import { MoldTrialTab } from '@/features/mold-trial'
 import PageTabs, { type PageTab } from '@/shared/components/PageTabs.vue'
 
 const log = createLogger('mold-form')
@@ -21,6 +22,7 @@ const props = defineProps<{
   mode: 'create' | 'edit'
   moldId?: number
   initial?: Partial<MoldFormState>
+  stage?: string
 }>()
 
 const emit = defineEmits<{ close: []; saved: [mold: MoldDetail] }>()
@@ -194,6 +196,10 @@ const MOLD_INFO_SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'status', label: 'Trạng thái', select: MOLD_STATUS_OPTIONS },
     ],
   },
+  { title: 'Kế hoạch', fields: [
+    { key: 'planInspectDate', label: 'Hạn kiểm tra', date: true },
+    { key: 'planMpDate', label: 'Hạn bàn giao / chạy MP', date: true },
+  ] },
 ]
 
 /** Section "Thông tin bảo dưỡng" — tách xuống dưới cùng để phân biệt với thông tin khuôn. */
@@ -399,12 +405,9 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
       <MoldHistoryTimeline :activities="history" :loading="historyLoading" />
     </div>
 
-    <!-- ===== Tab: THỬ KHUÔN (NMD) — placeholder (nội dung thật ở slice 2) ===== -->
-    <div
-      v-if="isEditExisting && activeTab === 'trial'"
-      class="flex min-h-[160px] items-center justify-center text-sm text-muted"
-    >
-      Nội dung thử khuôn (NMD) sẽ bổ sung ở bước sau.
+    <!-- ===== Tab: THỬ KHUÔN (NMD) ===== -->
+    <div v-if="isEditExisting && activeTab === 'trial'">
+      <MoldTrialTab :mold-id="props.moldId!" :stage="props.stage" />
     </div>
 
     <!-- datalist gợi ý (luôn render để input `list` hoạt động) -->

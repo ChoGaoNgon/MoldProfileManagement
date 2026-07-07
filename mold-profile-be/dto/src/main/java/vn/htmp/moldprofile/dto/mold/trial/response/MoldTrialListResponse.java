@@ -1,0 +1,76 @@
+package vn.htmp.moldprofile.dto.mold.trial.response;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import vn.htmp.moldprofile.dto.common.RESPONSE;
+import vn.htmp.moldprofile.entity.generator.MoldTrial;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Response danh sách ghi nhận thử khuôn của 1 khuôn (order seq ASC = cũ → mới).
+ * Shape JSON: {@code { "data": [ {...}, ... ] }}.
+ */
+@Data
+@EqualsAndHashCode(callSuper = false)
+public class MoldTrialListResponse extends RESPONSE {
+
+    @JsonProperty("data")
+    private List<TrialData> data;
+
+    public static MoldTrialListResponse of(List<MoldTrial> trials, Map<Long, List<TrialFileData>> filesByTrial) {
+        MoldTrialListResponse r = new MoldTrialListResponse();
+        r.setData(trials.stream()
+                .map(t -> TrialData.of(t, filesByTrial.getOrDefault(t.getId(), List.of())))
+                .collect(Collectors.toList()));
+        return r;
+    }
+
+    @Data
+    public static class TrialData {
+        private Long id;
+        private Integer seq;
+        private String type;
+        private String result;
+        private Integer trialNo;
+        private String defects;
+        private String place;
+        private String note;
+        private Date eventDate;
+        private String createdBy;
+        private List<TrialFileData> files;
+
+        public static TrialData of(MoldTrial t, List<TrialFileData> files) {
+            TrialData d = new TrialData();
+            d.setId(t.getId());
+            d.setSeq(t.getSeq());
+            d.setType(t.getType());
+            d.setResult(t.getResult());
+            d.setTrialNo(t.getTrialNo());
+            d.setDefects(t.getDefects());
+            d.setPlace(t.getPlace());
+            d.setNote(t.getNote());
+            d.setEventDate(t.getEventDate());
+            d.setCreatedBy(t.getCreatedBy());
+            d.setFiles(files);
+            return d;
+        }
+    }
+
+    @Data
+    @AllArgsConstructor
+    public static class TrialFileData {
+        private Long fileId;
+        private String originalName;
+        private String contentType;
+        // Lombok sinh getter isImage() cho field đã có tiền tố "is" → Jackson tự strip "is" thành
+        // property "image". @JsonProperty ép lại đúng key "isImage" (test/FE bám theo key này).
+        @JsonProperty("isImage")
+        private boolean isImage;
+    }
+}

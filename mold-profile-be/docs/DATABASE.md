@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-06-28):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (thử khuôn, bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-07-08):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn, có thêm mốc kế hoạch `plan_inspect_date`/`plan_mp_date` cho thử khuôn NMD) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -79,7 +79,9 @@ erDiagram
 | `mold_products` | **Mã sản phẩm** gắn với khuôn (1 khuôn ↔ N mã SP) | `id` |
 | `files` | **File** generic (upload CAD 2 pha: STORED→PROCESSING→READY/FAILED) | `id` |
 | `mold_cad_files` | Link N–N khuôn ↔ file CAD | `id` |
-| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm | `id` |
+| `mold_trials` | **Thử khuôn (NMD)** — ghi nhận từng bước nhận/thử/gửi sửa/sửa xong | `id` |
+| `mold_trial_files` | Link N–N thử khuôn ↔ file đính kèm (ảnh/hồ sơ, tái dùng `files`) | `id` |
+| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm & thử khuôn | `id` |
 | `documents` | **Tài liệu** logic (thư viện chung, có nhiều version) | `id` |
 | `document_versions` | Phiên bản của tài liệu (trỏ `files`); hiện hành = `version_no` max active | `id` |
 | `master_data` | **Danh mục dùng chung** (§3.8) theo `category_code`; hiện dùng `documentCategory` cho category tài liệu | `id` |
@@ -172,10 +174,11 @@ Thực thể xương sống. PK nghiệp vụ `mold_id` (BIGINT identity); `code
 | Định danh | `mold_id` PK · `code` UNIQUE · `name` · `customer` · `model` · `hi_code` · `die_no` |
 | Thông số NMD | `type` · `cavity` · `gate_type` · `hot_runner` · `runner_type VARCHAR(20)` · `water_screw` · `oil_valve` · `weight DECIMAL(10,2)` · `sprue_dia` · `locating_ring` · `size` · `surface` · `insert_sets` · `lifters` · `sliders` · `date_pins` · `connectors` · `gas_coils` · `date_year/month/day` · `mold_temp` · `plastic_color` · `plastic_prop` · `core_material` · `special_note TEXT` |
 | Tiếp nhận & vị trí | `receive_date` · `hsk_class` · `hsk_pos` · `mold_pos` · `condition` · `status` · `stage VARCHAR(20) NOT NULL DEFAULT 'develop'` |
+| Kế hoạch (NMD) | `plan_inspect_date DATE` · `plan_mp_date DATE` |
 | SX & bảo trì | `warranty_shots` · `total_shots DEFAULT 0` · `last_prod_date` · `last_maint_date` · `shots_at_last_maint` · `shots_after_maint` · `maint_shot_threshold DEFAULT 100000` · `max_maint_days DEFAULT 240` · `maint_note TEXT` · `note TEXT` |
 | Audit + soft delete | `created_by/updated_by VARCHAR(50)` · `created_at/updated_at` · `del_flag` |
 
-> `runner_type` (thêm ở migration `20260706120000`, slice 1 #57) = **kiểu runner Hot/Cold** — KHÁC `hot_runner` (số lượng runner nóng). `status` chuẩn hoá qua enum `EMoldStatus` (`framework/enums`): `active`/`maintenance`/`repair`/`stopped` ↔ Hoạt động/Bảo dưỡng/Sửa chữa/Dừng; khuôn tạo mới default `status=active`.
+> `runner_type` (thêm ở migration `20260706120000`, slice 1 #57) = **kiểu runner Hot/Cold** — KHÁC `hot_runner` (số lượng runner nóng). `status` chuẩn hoá qua enum `EMoldStatus` (`framework/enums`): `active`/`maintenance`/`repair`/`stopped` ↔ Hoạt động/Bảo dưỡng/Sửa chữa/Dừng; khuôn tạo mới default `status=active`. `plan_inspect_date`/`plan_mp_date` (thêm ở migration `20260708100000`) = mốc ngày kế hoạch **hạn kiểm tra** / **hạn bàn giao-chạy MP** cho thử khuôn NMD (nullable, không ràng buộc thứ tự) — FE hiển thị ở section "Kế hoạch" trong form Sửa khuôn.
 
 **Index:** `UNIQUE (code)`; `INDEX (stage) WHERE del_flag=0`; `INDEX (customer) WHERE del_flag=0`. (`stage` ∈ develop/handover/production/maintenance/storage — enum `EMoldStage`.)
 
@@ -220,24 +223,56 @@ Lưu file CAD của khuôn theo cơ chế **bất đồng bộ 2 pha**: pha 1 (�
 
 **Index:** `mold_cad_files (mold_id) WHERE del_flag = 0`. Whitelist ext + giới hạn ≤200MB ở `framework/constants/CadFile` (multipart limit ~210MB).
 
+### `mold_trials` + `mold_trial_files` — thử khuôn NMD
+Ghi nhận từng bước thử khuôn tại NMD trước khi bàn giao SX: nhận bàn giao từ nhà máy / thử khuôn (OK-NG) / gửi nhà máy sửa / nhà máy sửa xong. Tái dùng bảng **`files`** (không tạo bảng file riêng) qua bảng nối `mold_trial_files`. **Upload đồng bộ** (KHÁC CAD/document — KHÔNG 2 pha async): `MoldTrialServiceImpl` validate ext + size **toàn bộ** file trước rồi mới store lần lượt (tránh file mồ côi trên đĩa nếu 1 file lỗi giữa chừng và transaction rollback), set `files.status=STORED` ngay, không qua `FileChecksumProcessor`. File lưu `mold_trial/{moldId}/{uuid}.{ext}`. API: `GET /molds/{id}/trials` (`mold.view`), `POST /molds/{id}/trials` (`mold.edit`, multipart nhiều file — service tự tính `seq`/`trial_no`, publish `activity_log`), `GET /mold-trial-files/{fileId}` (`mold.view`, serve **inline** — verify file thuộc đúng trial trước khi trả, KHÔNG phải `attachment`/octet-stream như CAD). **Lưu ý RBAC:** dùng lại `mold.view`/`mold.edit`, KHÔNG dùng `trial.view`/`trial.record` (đã seed sẵn từ `20260626000000_sso_identity_refactor.sql` nhưng chưa gán route nào).
+
+**`mold_trials`:**
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `mold_id` | BIGINT | NOT NULL, FK → `molds(mold_id)` | Khuôn được thử |
+| `seq` | INT | NOT NULL | Thứ tự bước trong khuôn — service tính = max hiện có + 1 (KHÔNG DB sequence riêng) |
+| `type` | VARCHAR(20) | NOT NULL | `receive`/`trial`/`send`/`fixed` — enum `EMoldTrialType` |
+| `result` | VARCHAR(10) | null | `OK`/`NG` — **bắt buộc** khi `type=trial` (400 nếu thiếu), null cho loại khác |
+| `trial_no` | INT | null | Số lần thử (T1/T2/T3…) — chỉ set khi `type=trial`, đếm riêng theo khuôn (không tính các bước receive/send/fixed) |
+| `defects` | TEXT | null | Mô tả lỗi/NG |
+| `place` | VARCHAR(255) | null | Nơi thử/gửi sửa |
+| `note` | TEXT | null | Ghi chú |
+| `event_date` | DATE | NOT NULL, default `CURRENT_DATE` | Ngày xảy ra sự kiện (client truyền được, mặc định hôm nay) |
+| audit + `del_flag` | | | như quy ước chung |
+
+**Index:** `mold_trials (mold_id) WHERE del_flag = 0`.
+
+**`mold_trial_files`** (link thử khuôn ↔ file):
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | BIGINT | **PK**, identity |
+| `trial_id` | BIGINT | NOT NULL, FK → `mold_trials(id)` |
+| `file_id` | BIGINT | NOT NULL, FK → `files(id)` |
+| audit + `del_flag` | | |
+
+**Index:** `(trial_id) WHERE del_flag=0`; `(file_id) WHERE del_flag=0`. Whitelist ext (ảnh `jpg/jpeg/png/webp/gif` + hồ sơ `pdf/doc/docx/xls/xlsx`) + giới hạn ≤25MB ở `framework/constants/TrialFile`; ảnh (theo `IMAGE_EXT`) FE hiển thị thumbnail + lightbox, file khác hiển thị chip tải.
+
 ### `activity_log` — nhật ký hoạt động
-Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`) và **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
+Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)` / `forTrial(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`), **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`) và **ghi nhận thử khuôn** (`MoldTrialServiceImpl`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
 | `id` | BIGINT | **PK**, identity | |
 | `action` | VARCHAR(20) | NOT NULL | `CREATE`/`UPDATE`/`DELETE` — enum `EActivityAction` |
-| `entity_type` | VARCHAR(30) | NOT NULL | Loại thực thể: `MOLD` / `MOLD_PRODUCT` — enum `EActivityEntityType` |
-| `entity_id` | BIGINT | NOT NULL | Khoá thực thể bị tác động trực tiếp (`mold_id` cho MOLD, `mold_products.id` cho MOLD_PRODUCT) |
-| `mold_id` | BIGINT | null | Khuôn liên quan — luôn có cho cả thao tác SP, để lọc nhật ký theo khuôn |
-| `code` | VARCHAR(100) | null | Mã nghiệp vụ tại thời điểm log (mã khuôn hoặc mã SP) |
-| `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC", "Thêm sản phẩm SP-003 vào khuôn ABC") |
-| `detail` | TEXT | null | JSON (chỉ cho MOLD): CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{from,to}}`; DELETE/thao tác SP → null |
+| `entity_type` | VARCHAR(30) | NOT NULL | Loại thực thể: `MOLD` / `MOLD_PRODUCT` / `MOLD_TRIAL` — enum `EActivityEntityType` |
+| `entity_id` | BIGINT | NOT NULL | Khoá thực thể bị tác động trực tiếp (`mold_id` cho MOLD, `mold_products.id` cho MOLD_PRODUCT, `mold_trials.id` cho MOLD_TRIAL) |
+| `mold_id` | BIGINT | null | Khuôn liên quan — luôn có cho cả thao tác SP/thử khuôn, để lọc nhật ký theo khuôn |
+| `code` | VARCHAR(100) | null | Mã nghiệp vụ tại thời điểm log (mã khuôn hoặc mã SP; null cho thử khuôn) |
+| `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC", "Thêm sản phẩm SP-003 vào khuôn ABC", "Thử khuôn lần T2 — NG") |
+| `detail` | TEXT | null | JSON (chỉ cho MOLD): CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{from,to}}`; DELETE/thao tác SP/thử khuôn → null |
 | audit + `del_flag` | | | `created_by` = empCode người thao tác (AuditInterceptor), `created_at` = thời điểm |
 
 **Index:** `INDEX (created_at)` (timeline); `INDEX (mold_id) WHERE del_flag=0`; `INDEX (entity_type)`.
 **Đọc:** `GET /molds/{id}/activities` (quyền `mold.view`) trả timeline hoạt động của 1 khuôn (tăng dần created_at) — FE hiển thị trên màn chi tiết khuôn. Màn nhật ký toàn hệ thống (`activity.view`) để P6.
-**Phạm vi ghi hiện tại:** CRUD khuôn (`MOLD`) + thêm/xóa mã sản phẩm (`MOLD_PRODUCT`). `detail` (diff) chỉ áp cho `MOLD` qua `MoldDiff.TRACKED` (loại trường vòng đời/đếm shot: stage, total_shots, last*Date…); thao tác SP nắm đủ thông tin qua `action` + `code` + `summary` nên `detail` = null.
+**Phạm vi ghi hiện tại:** CRUD khuôn (`MOLD`) + thêm/xóa mã sản phẩm (`MOLD_PRODUCT`) + ghi nhận thử khuôn (`MOLD_TRIAL`). `detail` (diff) chỉ áp cho `MOLD` qua `MoldDiff.TRACKED` (loại trường vòng đời/đếm shot: stage, total_shots, last*Date…); thao tác SP/thử khuôn nắm đủ thông tin qua `action` + `code`/`summary` nên `detail` = null.
 
 ### `documents` + `document_versions` — thư viện tài liệu (versioning)
 Thư viện tài liệu chung (route FE `documents`) có **nhiều phiên bản** mỗi tài liệu. Tái dùng bảng `files` + `FileStorageService` + upload **async 2 pha** (`FileChecksumProcessor` dùng chung với CAD). File lưu `documents/{documentId}/{uuid}.{ext}`. Whitelist ext `pdf/doc/docx/xls/xlsx/dwg` (`framework/constants/DocFile`), ≤200MB.
@@ -297,7 +332,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | Category | Codes |
 |---|---|
 | Quản lý khuôn | `mold.view`, `mold.create`, `mold.edit`, `mold.delete` |
-| Thử khuôn (NMD) | `trial.view`, `trial.record` |
+| Thử khuôn (NMD) | `trial.view`, `trial.record` *(seed sẵn nhưng chưa gán route — API `/molds/{id}/trials*` thực tế dùng `mold.view`/`mold.edit`, xem bảng `mold_trials`)* |
 | Bàn giao | `handover.view`, `handover.submit`, `handover.approve` |
 | Khuôn sự cố | `incident.view`, `incident.create`, `incident.fix` |
 | Bảo trì & bảo dưỡng | `maintenance.view`, `maintenance.record`, `maintenance.config` |
@@ -331,6 +366,8 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260702100000_rbac_permission_config_routes.sql` | Seed `route_permissions` cho các endpoint màn Cấu hình quyền §3.7 (`/admin/permissions*`, `/admin/employees`, `/admin/permission-groups*`) gate `permission.manage` + backfill `category='Hệ thống'` cho `USER_READ`/`USER_WRITE` |
 | `20260706120000_expand_molds_runner_status.sql` | Thêm **`molds.runner_type VARCHAR(20)`** (kiểu runner Hot/Cold, slice 1 #57) + backfill `status='active'` cho khuôn chưa có trạng thái + seed route `GET /molds/export` → `mold.view` |
 | `20260707000000_route_mold_summary.sql` | Seed route `GET /molds/summary` → `mold.view` (thống kê đếm khuôn, dashboard v1); không đổi schema |
+| `20260708100000_add_mold_plan_dates.sql` | Thêm **`molds.plan_inspect_date`** / **`plan_mp_date`** (DATE, mốc kế hoạch thử khuôn NMD) |
+| `20260708110000_create_mold_trials.sql` | Bảng **`mold_trials`** + **`mold_trial_files`** (thử khuôn NMD, tái dùng `files`) + seed routes `/molds/{id}/trials*` → `mold.view/edit`, `/mold-trial-files/{fileId}` → `mold.view` |
 
 ## Ghi chú / việc còn lại
 

@@ -77,6 +77,10 @@ public class Mold implements Serializable {
 
     private Date receiveDate;
 
+    private Date planInspectDate;
+
+    private Date planMpDate;
+
     private String hskClass;
 
     private String hskPos;
@@ -157,6 +161,8 @@ public class Mold implements Serializable {
         coreMaterial("core_material", "coreMaterial", "VARCHAR", false),
         specialNote("special_note", "specialNote", "VARCHAR", false),
         receiveDate("receive_date", "receiveDate", "DATE", false),
+        planInspectDate("plan_inspect_date", "planInspectDate", "DATE", false),
+        planMpDate("plan_mp_date", "planMpDate", "DATE", false),
         hskClass("hsk_class", "hskClass", "VARCHAR", false),
         hskPos("hsk_pos", "hskPos", "VARCHAR", false),
         moldPos("mold_pos", "moldPos", "VARCHAR", false),

@@ -1,0 +1,21 @@
+import { describe, it, expect, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+vi.mock('./TrialFileThumb.vue', () => ({ default: { name: 'TrialFileThumb', props: ['file'], template: '<div class="thumb-stub" />' } }))
+import TrialTimeline from './TrialTimeline.vue'
+import type { MoldTrial } from '@/entities/trial'
+const trials: MoldTrial[] = [
+  { id:1, seq:1, type:'trial', result:'NG', trialNo:1, defects:'Ba via\nThiếu nhựa', eventDate:'2026-08-01', createdBy:'e1', files:[{fileId:1,originalName:'a.png',contentType:'image/png',isImage:true}] },
+]
+describe('TrialTimeline', () => {
+  it('render T{n} + badge NG + defects + thumb', () => {
+    const w = mount(TrialTimeline, { props: { trials, loading: false } })
+    const text = w.text()
+    expect(text).toContain('T1')
+    expect(text).toContain('Ba via')
+    expect(w.find('.thumb-stub').exists()).toBe(true)
+  })
+  it('rỗng', () => {
+    const w = mount(TrialTimeline, { props: { trials: [], loading: false } })
+    expect(w.text()).toContain('Chưa có ghi nhận')
+  })
+})

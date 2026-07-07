@@ -35,4 +35,9 @@ public class MoldActivityEvent {
         return new MoldActivityEvent(action, EActivityEntityType.MOLD_PRODUCT.getCode(),
                 productId, moldId, code, summary, null);
     }
+
+    /** Sự kiện ghi nhận thử khuôn (luôn CREATE — mold_trials là append-only) — entityId = trialId. */
+    public static MoldActivityEvent forTrial(String action, Long trialId, Long moldId, String code, String summary) {
+        return new MoldActivityEvent(action, EActivityEntityType.MOLD_TRIAL.getCode(), trialId, moldId, code, summary, null);
+    }
 }

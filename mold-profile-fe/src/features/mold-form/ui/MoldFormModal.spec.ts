@@ -25,6 +25,11 @@ vi.mock('@/features/mold-products/ui/ProductChips.vue', () => ({
 }))
 vi.mock('@/features/mold-products/api/moldProductApi', () => ({ addProduct: vi.fn() }))
 
+// Thử khuôn (NMD) — stub tránh vue-query bên trong MoldTrialTab thật.
+vi.mock('@/features/mold-trial', () => ({
+  MoldTrialTab: { name: 'MoldTrialTab', props: ['moldId', 'stage'], template: '<div class="trial-stub" />' },
+}))
+
 import MoldFormModal from './MoldFormModal.vue'
 
 // ModalShell teleport ra body → stub để render slot inline (body + footer) cho test đọc được.
@@ -72,7 +77,7 @@ describe('MoldFormModal — tab', () => {
     expect(w.find('.history-stub').exists()).toBe(true)
     // tab thứ 3 = Thử khuôn (NMD)
     await tabs[2].trigger('click')
-    expect(w.text()).toContain('sẽ bổ sung')
+    expect(w.find('.trial-stub').exists()).toBe(true)
     expect(w.find('.history-stub').exists()).toBe(false)
   })
 

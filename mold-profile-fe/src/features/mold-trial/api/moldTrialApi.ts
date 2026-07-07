@@ -1,0 +1,20 @@
+import { httpClient } from '@/shared/api/httpClient'
+import type { MoldTrial } from '@/entities/trial'
+
+/** Danh sách sự kiện thử khuôn theo thứ tự seq. GET /molds/{moldId}/trials. */
+export async function fetchTrials(moldId: number): Promise<MoldTrial[]> {
+  const { data } = await httpClient.get<{ data: MoldTrial[] }>(`/molds/${moldId}/trials`)
+  return data.data
+}
+
+/** Ghi nhận thử khuôn (multipart). KHÔNG set Content-Type — axios tự đặt boundary từ FormData. */
+export async function recordTrial(moldId: number, form: FormData): Promise<MoldTrial> {
+  const { data } = await httpClient.post<{ data: MoldTrial }>(`/molds/${moldId}/trials`, form)
+  return data.data
+}
+
+/** Tải file/ảnh đính kèm sự kiện thử khuôn. GET /mold-trial-files/{fileId}. */
+export async function fetchTrialFileBlob(fileId: number): Promise<Blob> {
+  const { data } = await httpClient.get(`/mold-trial-files/${fileId}`, { responseType: 'blob' })
+  return data as Blob
+}

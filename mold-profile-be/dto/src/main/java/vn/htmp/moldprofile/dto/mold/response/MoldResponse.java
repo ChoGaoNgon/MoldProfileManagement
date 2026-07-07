@@ -34,7 +34,7 @@ public class MoldResponse extends RESPONSE {
                 datePins, connectors, gasCoils, dateYear, dateMonth, dateDay, maxMaintDays;
         private BigDecimal weight;
         private Long warrantyShots, totalShots, shotsAtLastMaint, shotsAfterMaint, maintShotThreshold;
-        private Date receiveDate, lastProdDate, lastMaintDate, createdAt, updatedAt;
+        private Date receiveDate, planInspectDate, planMpDate, lastProdDate, lastMaintDate, createdAt, updatedAt;
         private String createdBy, updatedBy;
     }
 }

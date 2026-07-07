@@ -60,6 +60,9 @@ export const moldFormSchema = z.object({
   condition: optText,
   status: optText,
   runnerType: optText,
+  // Kế hoạch
+  planInspectDate: optText,
+  planMpDate: optText,
   // Bảo trì & bảo hành
   warrantyShots: optNum,
   maintShotThreshold: z.coerce
@@ -91,6 +94,7 @@ export function emptyMoldForm(): MoldFormState {
     'dateYear', 'dateMonth', 'dateDay',
     'moldTemp', 'plasticColor', 'plasticProp', 'coreMaterial',
     'receiveDate', 'hskClass', 'hskPos', 'moldPos', 'condition', 'status', 'runnerType',
+    'planInspectDate', 'planMpDate',
     'warrantyShots', 'maintShotThreshold', 'maxMaintDays',
     'specialNote', 'maintNote', 'note',
   ]

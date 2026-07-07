@@ -28,6 +28,7 @@ const modalOpen = ref(false)
 const modalMode = ref<'create' | 'edit'>('create')
 const editMoldId = ref<number | undefined>(undefined)
 const editInitial = ref<Partial<MoldFormState> | undefined>(undefined)
+const editStage = ref<string>()
 
 // Sequence token chống race: fetch chi tiết khuôn là async, user có thể mở hàng khác
 // hoặc bấm "Thêm mới" trong lúc chờ, hoặc 2 request resolve không đúng thứ tự bấm.
@@ -49,6 +50,7 @@ async function openEdit(moldId: number): Promise<void> {
     if (seq !== openSeq) return // stale: user đã mở modal khác trong lúc chờ fetch
     editMoldId.value = moldId
     editInitial.value = mapMoldToForm(detail)
+    editStage.value = detail.stage
     modalMode.value = 'edit'
     modalOpen.value = true
   } catch (err) {
@@ -111,6 +113,7 @@ async function onExport(): Promise<void> {
       :mode="modalMode"
       :mold-id="editMoldId"
       :initial="editInitial"
+      :stage="editStage"
       @close="modalOpen = false"
       @saved="modalOpen = false"
     />
