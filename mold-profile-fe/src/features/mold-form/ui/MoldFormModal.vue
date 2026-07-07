@@ -11,6 +11,7 @@ import { useMoldForm } from '../model/useMoldForm'
 import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
 import { addProduct } from '@/features/mold-products/api/moldProductApi'
 import { MoldHistoryTimeline, useMoldActivities } from '@/features/mold-history'
+import PageTabs, { type PageTab } from '@/shared/components/PageTabs.vue'
 
 const log = createLogger('mold-form')
 const toast = useToast()
@@ -23,6 +24,17 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ close: []; saved: [mold: MoldDetail] }>()
+
+/** Tab hiện hành trong modal Sửa (create không dùng tab). */
+const activeTab = ref('info')
+const TABS: PageTab[] = [
+  { key: 'info', label: 'Thông tin' },
+  { key: 'history', label: 'Lịch sử thay đổi' },
+  { key: 'trial', label: 'Thử khuôn (NMD)' },
+]
+
+/** Chỉ khi Sửa 1 khuôn ĐÃ tồn tại (có moldId) mới bật tab (lịch sử/thử khuôn cần moldId). */
+const isEditExisting = computed(() => props.mode === 'edit' && !!props.moldId)
 
 // === Local product codes (chỉ dùng khi mode=create, chưa có moldId) ===
 const localProductCodes = ref<string[]>([])
@@ -209,10 +221,19 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
   <ModalShell
     :open="open"
     :title="mode === 'create' ? 'Thêm khuôn' : 'Sửa khuôn'"
-    :width="820"
+    :width="900"
     @close="emit('close')"
   >
-    <form class="flex flex-col gap-6" @submit.prevent="submit">
+    <!-- Thanh tab: chỉ ở chế độ Sửa (create là form 1 mạch) -->
+    <PageTabs v-if="isEditExisting" v-model="activeTab" :tabs="TABS" class="mb-4" />
+
+    <!-- ===== Tab: THÔNG TIN (create luôn hiện; edit hiện khi activeTab='info') -->
+    <!-- v-show để GIỮ state form khi chuyển tab qua lại -->
+    <form
+      v-show="!isEditExisting || activeTab === 'info'"
+      class="flex flex-col gap-6"
+      @submit.prevent="submit"
+    >
       <!-- ===== Khối: THÔNG TIN KHUÔN ===== -->
       <h2 class="border-b-2 border-primary/40 pb-1.5 text-base font-bold text-ink">
         Thông tin khuôn
@@ -362,31 +383,42 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
         </section>
       </div>
 
-      <!-- ===== Khối: LỊCH SỬ THAY ĐỔI (chỉ hiện khi sửa khuôn đã tồn tại) ===== -->
-      <div v-if="mode === 'edit' && props.moldId" class="flex flex-col gap-3 border-t-4 border-line pt-6">
-        <h2 class="text-base font-bold text-ink">Lịch sử thay đổi</h2>
-        <MoldHistoryTimeline :activities="history" :loading="historyLoading" />
-      </div>
+      <UAlert
+        v-if="saveError"
+        class="mt-1"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        title="Lưu khuôn thất bại"
+        :description="String(saveError?.message ?? '')"
+      />
     </form>
 
-    <!-- datalist gợi ý (tạm hardcode; P1a thay Master Data) -->
+    <!-- ===== Tab: LỊCH SỬ THAY ĐỔI ===== -->
+    <div v-if="isEditExisting && activeTab === 'history'" class="flex flex-col gap-3">
+      <MoldHistoryTimeline :activities="history" :loading="historyLoading" />
+    </div>
+
+    <!-- ===== Tab: THỬ KHUÔN (NMD) — placeholder (nội dung thật ở slice 2) ===== -->
+    <div
+      v-if="isEditExisting && activeTab === 'trial'"
+      class="flex min-h-[160px] items-center justify-center text-sm text-muted"
+    >
+      Nội dung thử khuôn (NMD) sẽ bổ sung ở bước sau.
+    </div>
+
+    <!-- datalist gợi ý (luôn render để input `list` hoạt động) -->
     <datalist v-for="(opts, key) in MOLD_OPTIONS" :id="`opt-${key}`" :key="key">
       <option v-for="o in opts" :key="o" :value="o" />
     </datalist>
 
-    <UAlert
-      v-if="saveError"
-      class="mt-3"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-triangle-alert"
-      title="Lưu khuôn thất bại"
-      :description="String(saveError?.message ?? '')"
-    />
-
     <template #footer>
-      <UButton color="neutral" variant="ghost" @click="emit('close')">Hủy</UButton>
-      <UButton :loading="isSubmitting" @click="submit">Lưu</UButton>
+      <!-- Tab Thông tin (hoặc create): Hủy + Lưu. Tab khác: chỉ Đóng. -->
+      <template v-if="!isEditExisting || activeTab === 'info'">
+        <UButton color="neutral" variant="ghost" @click="emit('close')">Hủy</UButton>
+        <UButton :loading="isSubmitting" @click="submit">Lưu</UButton>
+      </template>
+      <UButton v-else color="neutral" variant="ghost" @click="emit('close')">Đóng</UButton>
     </template>
   </ModalShell>
 </template>
