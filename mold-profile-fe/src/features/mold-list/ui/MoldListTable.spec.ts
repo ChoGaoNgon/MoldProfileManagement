@@ -12,13 +12,15 @@ const row: MoldListItem = {
 }
 
 describe('MoldListTable (variant list)', () => {
-  it('hiển thị cột prototype + mã SP gộp + badge trạng thái', () => {
+  it('hiển thị cột prototype + mã SP gộp + cột Giai đoạn (stage), KHÔNG phải Trạng thái', () => {
     const w = mount(MoldListTable, { props: { rows: [row], loading: false, startIndex: 0, variant: 'list' } })
     const text = w.text()
     expect(text).toContain('KH-MP-001')
     expect(text).toContain('BBB0, CCC1')
     expect(text).toContain('SKD61')
-    expect(text).toContain('Hoạt động')
+    // Danh mục khuôn hiện GIAI ĐOẠN (stage), không hiện status vận hành nữa (tránh nhầm lẫn).
+    expect(text).toContain('Đang sản xuất') // stage=production
+    expect(text).not.toContain('Hoạt động') // status vận hành không còn ở màn danh mục
   })
   it('emit row-click khi bấm hàng', async () => {
     const w = mount(MoldListTable, { props: { rows: [row], loading: false, startIndex: 0, variant: 'list' } })
