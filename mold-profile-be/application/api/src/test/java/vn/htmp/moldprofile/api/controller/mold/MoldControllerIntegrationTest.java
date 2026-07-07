@@ -216,6 +216,24 @@ class MoldControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.stage").value("develop"));
     }
 
+    // ---------- plan_inspect_date / plan_mp_date (slice 2 Task 1) ----------
+
+    @Test
+    void createAndDetailRoundtripPlanDates() throws Exception {
+        String body = "{\"code\":\"K_W-PLAN\",\"name\":\"Khuôn plan\",\"customer\":\"Denso\","
+                + "\"planInspectDate\":\"2026-08-01\",\"planMpDate\":\"2026-08-20\","
+                + "\"maintShotThreshold\":100000,\"maxMaintDays\":240}";
+        String loc = mockMvc.perform(post("/molds").servletPath("/molds").header("Authorization","Bearer "+admin())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long id = om.readTree(loc).path("data").path("moldId").asLong();
+        mockMvc.perform(get("/molds/"+id).servletPath("/molds/"+id).header("Authorization","Bearer "+admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.planInspectDate").exists())
+                .andExpect(jsonPath("$.data.planMpDate").exists());
+    }
+
     @Test
     void updateRunnerTypeIsLoggedInActivities() throws Exception {
         // Seed mold 1: runner_type='Hot' (data.sql) -> đổi sang 'Cold' để sinh diff.

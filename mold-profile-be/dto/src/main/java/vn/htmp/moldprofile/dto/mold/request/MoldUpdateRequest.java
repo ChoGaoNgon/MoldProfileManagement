@@ -63,6 +63,8 @@ public class MoldUpdateRequest extends REQUEST {
     private String coreMaterial;
     private String specialNote;
     private Date receiveDate;
+    private Date planInspectDate;
+    private Date planMpDate;
     private String hskClass;
     private String hskPos;
     private String moldPos;

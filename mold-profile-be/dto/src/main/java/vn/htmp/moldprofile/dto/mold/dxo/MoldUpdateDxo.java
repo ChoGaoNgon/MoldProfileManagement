@@ -20,7 +20,7 @@ public class MoldUpdateDxo extends DXO {
             datePins, connectors, gasCoils, dateYear, dateMonth, dateDay, maxMaintDays;
     private BigDecimal weight;
     private Long warrantyShots, maintShotThreshold;
-    private Date receiveDate;
+    private Date receiveDate, planInspectDate, planMpDate;
 
     /** Sửa: giữ nguyên stage/total_shots (không set) — chỉ cập nhật field nghiệp vụ. */
     public Mold toEntity() {

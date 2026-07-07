@@ -105,6 +105,8 @@ CREATE TABLE molds (
     core_material        VARCHAR(100),
     special_note         TEXT,
     receive_date         DATE,
+    plan_inspect_date    DATE,
+    plan_mp_date         DATE,
     hsk_class            VARCHAR(50),
     hsk_pos              VARCHAR(100),
     mold_pos             VARCHAR(100),
