@@ -82,10 +82,10 @@ async function onExport(): Promise<void> {
 
 <template>
   <section class="flex flex-col gap-4">
-    <header class="flex items-center justify-between gap-3">
+    <header class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-[15px] font-bold text-ink">{{ title }}</h1>
-      <div class="flex items-center gap-2">
-        <AppInput v-model="keyword" placeholder="Tìm mã / tên / khách hàng…" class="w-64" />
+      <div class="flex flex-wrap items-center gap-2">
+        <AppInput v-model="keyword" placeholder="Tìm mã / tên / khách hàng…" class="w-full sm:w-64" />
         <AppButton variant="primary" icon="add" @click="openCreate">Thêm mới</AppButton>
         <AppButton variant="secondary" icon="download" :loading="isExporting" @click="onExport">
           Xuất Excel

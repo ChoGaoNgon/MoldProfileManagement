@@ -33,4 +33,33 @@ describe('DataTable', () => {
     })
     expect(w.findComponent(TablePagination).exists()).toBe(false)
   })
+
+  it('mobile: render 1 thẻ / row với cặp nhãn–giá trị, ẩn cột "no"', () => {
+    const w = mount(DataTable, {
+      props: {
+        columns: [{ key: 'no', label: 'No' }, { key: 'code', label: 'Mã' }],
+        rows: [{ code: 'K1' }, { code: 'K2' }],
+      },
+    })
+    const cards = w.findAll('[data-testid="row-card"]')
+    expect(cards.length).toBe(2)
+    expect(cards[0].text()).toContain('Mã') // nhãn cột
+    expect(cards[0].text()).toContain('K1') // giá trị
+    expect(cards[0].text()).not.toContain('No') // cột 'no' ẩn trên card
+  })
+
+  it('desktop branch (table) vẫn còn trong DOM', () => {
+    const w = mount(DataTable, {
+      props: { columns: [{ key: 'code', label: 'Mã' }], rows: [{ code: 'K1' }] },
+    })
+    expect(w.find('table').exists()).toBe(true)
+  })
+
+  it('card tái dùng slot cell-* (không phải giá trị thô)', () => {
+    const w = mount(DataTable, {
+      props: { columns: [{ key: 'code', label: 'Mã' }], rows: [{ code: 'K1' }] },
+      slots: { 'cell-code': '<b class="slotted">SLOT</b>' },
+    })
+    expect(w.find('[data-testid="row-card"] .slotted').exists()).toBe(true)
+  })
 })

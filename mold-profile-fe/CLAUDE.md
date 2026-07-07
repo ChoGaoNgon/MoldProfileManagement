@@ -124,6 +124,8 @@ App đã redesign theo blueprint `mold-profile-be/docs/superpowers/specs/2026-07
 
 **Layout:** không có sidebar. `widgets/app-header/AppHeader.vue` render **header 2 nhóm tab** (trái "Khuôn MP" 5 tab, phải "Khuôn mới" 2 tab — highlight vàng) dựa trên `TAB_GROUPS` (`shared/config/tokens.ts`, thay cho `NavItem`/`NAV_ITEMS` cũ). `app/layouts/DefaultLayout.vue` chỉ còn `AppHeader` + `<main>`, không còn `app-sidebar` (đã xóa thư mục).
 
+**Responsive:** app đã responsive, ngưỡng desktop là `lg` (≥1024px) — dưới ngưỡng này là mobile. `shared/components/DataTable.vue` reflow sang card dưới `lg` (nhánh desktop `hidden lg:block` giữ nguyên code cũ); `AppHeader` đổi sang menu hamburger (dropdown từ `TAB_GROUPS`, có a11y) dưới `lg`, tab bar ngang giữ nguyên từ `lg` trở lên; `DashboardPage` (grid KPI `sm:grid-cols-3`, grid chart `lg:grid-cols-2`) và `MoldListPage` (toolbar `flex-wrap`, search `sm:w-64`) reflow 1 cột/full-width dưới các breakpoint tương ứng.
+
 **Route (`app/router/index.ts`, 7 route nghiệp vụ + `access-denied`, guard `requiresAuth` giữ nguyên từ hệ cũ):**
 
 | Name | Path | Nhóm | Trạng thái |
