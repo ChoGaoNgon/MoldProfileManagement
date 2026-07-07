@@ -3,6 +3,7 @@ package vn.htmp.moldprofile.dto.mold.trial.request;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
+import org.springframework.web.multipart.MultipartFile;
 import vn.htmp.moldprofile.dto.common.REQUEST;
 import vn.htmp.moldprofile.dto.mold.trial.dxo.RecordTrialDxo;
 import vn.htmp.moldprofile.framework.validation.annotation.RequiredNotBlank;
@@ -11,8 +12,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.Date;
 
 /**
- * Request ghi nhận 1 bước thử khuôn (multipart) — bind form field.
- * File đính kèm ({@code MultipartFile[] files}) sẽ thêm ở Task 5.
+ * Request ghi nhận 1 bước thử khuôn (multipart) — bind form field + file đính kèm.
  */
 @Data
 public class RecordTrialRequest extends REQUEST {
@@ -38,6 +38,9 @@ public class RecordTrialRequest extends REQUEST {
 
     @Schema(description = "Ngày ghi nhận, mặc định hôm nay nếu bỏ trống")
     private Date eventDate;
+
+    @Schema(description = "File đính kèm (ảnh/hồ sơ), upload sync")
+    private MultipartFile[] files;
 
     @Override
     public RecordTrialDxo toDxo() throws IllegalAccessException, InstantiationException, InvocationTargetException {

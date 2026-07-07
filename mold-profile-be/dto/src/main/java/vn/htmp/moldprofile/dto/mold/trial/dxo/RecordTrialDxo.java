@@ -1,6 +1,7 @@
 package vn.htmp.moldprofile.dto.mold.trial.dxo;
 
 import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
 import vn.htmp.moldprofile.dto.common.DXO;
 import vn.htmp.moldprofile.dto.common.PRM;
 
@@ -23,6 +24,8 @@ public class RecordTrialDxo extends DXO {
     private String note;
 
     private Date eventDate;
+
+    private MultipartFile[] files;
 
     @Override
     public <T extends PRM> T toPrm() {

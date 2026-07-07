@@ -12,17 +12,28 @@ import vn.htmp.moldprofile.business.service.mold.MoldTrialService;
 import vn.htmp.moldprofile.dto.mold.trial.dxo.RecordTrialDxo;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse.TrialData;
+import vn.htmp.moldprofile.entity.generator.FileEntity;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.entity.generator.MoldTrial;
+import vn.htmp.moldprofile.entity.generator.MoldTrialFile;
+import vn.htmp.moldprofile.entity.projection.MoldTrialFileRow;
+import vn.htmp.moldprofile.framework.constants.TrialFile;
 import vn.htmp.moldprofile.framework.enums.EActivityAction;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
+import vn.htmp.moldprofile.framework.enums.EFileStatus;
 import vn.htmp.moldprofile.framework.enums.EMoldTrialType;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
+import vn.htmp.moldprofile.framework.storage.FileStorageService;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldTrialMapper;
+import vn.htmp.moldprofile.persistence.dao.custom.CustomTrialFileMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.MoldTrialFileMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldTrialMapper;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,6 +46,10 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
     private final CustomMoldTrialMapper customMoldTrialMapper;
     private final MoldMapper moldMapper;
     private final ApplicationEventPublisher events;
+    private final FileEntityMapper fileMapper;
+    private final MoldTrialFileMapper moldTrialFileMapper;
+    private final CustomTrialFileMapper customTrialFileMapper;
+    private final FileStorageService storage;
 
     @Override
     @Transactional
@@ -68,19 +83,66 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
         t.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
         moldTrialMapper.insertSelective(t);
 
+        List<MoldTrialListResponse.TrialFileData> fileData = new ArrayList<>();
+        if (dxo.getFiles() != null) {
+            for (org.springframework.web.multipart.MultipartFile file : dxo.getFiles()) {
+                if (file == null || file.isEmpty()) continue;
+                String original = org.apache.commons.lang3.StringUtils.defaultIfBlank(file.getOriginalFilename(), "unnamed");
+                int dot = original.lastIndexOf('.');
+                String ext = dot >= 0 && dot < original.length()-1 ? original.substring(dot+1).toLowerCase() : "";
+                if (!TrialFile.ALLOWED_EXT.contains(ext))
+                    throw new ServiceException(HttpStatus.BAD_REQUEST, "Định dạng file không hỗ trợ: ." + ext);
+                if (file.getSize() > TrialFile.MAX_SIZE_BYTES)
+                    throw new ServiceException(HttpStatus.PAYLOAD_TOO_LARGE, "File vượt 25MB: " + original);
+                String rel = "mold_trial/" + moldId + "/" + java.util.UUID.randomUUID() + "." + ext;
+                long written;
+                try (java.io.InputStream in = file.getInputStream()) { written = storage.store(rel, in); }
+                catch (java.io.IOException e) { throw new ServiceException(HttpStatus.INTERNAL_SERVER_ERROR, "Lưu file thất bại"); }
+                FileEntity f = new FileEntity();
+                f.setOriginalName(original); f.setStoragePath(rel); f.setExt(ext.toUpperCase());
+                f.setContentType(file.getContentType()); f.setSizeBytes(written);
+                f.setStatus(EFileStatus.STORED.getCode()); f.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
+                fileMapper.insertSelective(f);
+                MoldTrialFile link = new MoldTrialFile();
+                link.setTrialId(t.getId()); link.setFileId(f.getId()); link.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
+                moldTrialFileMapper.insertSelective(link);
+                fileData.add(new MoldTrialListResponse.TrialFileData(f.getId(), original, f.getContentType(), TrialFile.IMAGE_EXT.contains(ext)));
+            }
+        }
+
         String summary = isTrial ? ("Thử khuôn lần T" + trialNo + " — " + dxo.getResult())
                 : trialTypeLabel(dxo.getType());
         events.publishEvent(MoldActivityEvent.forTrial(EActivityAction.CREATE.getCode(), t.getId(), moldId, null, summary));
-        log.info("MoldTrialRecorded moldId={} seq={} type={} trialNo={}", moldId, seq, dxo.getType(), trialNo);
-        return MoldTrialListResponse.TrialData.of(t, List.of());
+        log.info("MoldTrialRecorded moldId={} seq={} type={} trialNo={} files={}", moldId, seq, dxo.getType(), trialNo, fileData.size());
+        return MoldTrialListResponse.TrialData.of(t, fileData);
     }
 
     @Override
     public MoldTrialListResponse list(Long moldId) {
         ensureMoldExists(moldId);
         List<MoldTrial> trials = customMoldTrialMapper.findByMold(moldId);
-        // Task 5: batch lấy files theo trialId; Task 4 để filesByTrial rỗng.
-        return MoldTrialListResponse.of(trials, Map.of());
+        List<Long> ids = trials.stream().map(MoldTrial::getId).collect(java.util.stream.Collectors.toList());
+        Map<Long, List<MoldTrialListResponse.TrialFileData>> byTrial = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (MoldTrialFileRow r : customTrialFileMapper.findByTrialIds(ids)) {
+                boolean img = r.getExt() != null && TrialFile.IMAGE_EXT.contains(r.getExt().toLowerCase());
+                byTrial.computeIfAbsent(r.getTrialId(), k -> new ArrayList<>())
+                       .add(new MoldTrialListResponse.TrialFileData(r.getFileId(), r.getOriginalName(), r.getContentType(), img));
+            }
+        }
+        return MoldTrialListResponse.of(trials, byTrial);
+    }
+
+    @Override
+    public FileEntity trialFile(Long fileId) {
+        FileEntity f = customTrialFileMapper.findTrialFile(fileId);
+        if (f == null) throw new ServiceException(HttpStatus.NOT_FOUND, "Trial file not found: " + fileId);
+        return f;
+    }
+
+    @Override
+    public org.springframework.core.io.Resource download(Long fileId) {
+        return new org.springframework.core.io.PathResource(storage.resolve(trialFile(fileId).getStoragePath()));
     }
 
     private void ensureMoldExists(Long moldId) {

@@ -7,13 +7,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -63,6 +66,27 @@ class MoldTrialControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(3))
                 .andExpect(jsonPath("$.data[0].type").value("receive")); // seq ASC = cũ→mới
+    }
+
+    @Test
+    void recordWithImageThenServeInline() throws Exception {
+        byte[] png = new byte[]{(byte)0x89,'P','N','G',13,10,26,10,0,0,0,0}; // PNG magic (đủ để test)
+        var part = new MockMultipartFile("files", "loi.png", "image/png", png);
+        String resp = mockMvc.perform(multipart("/molds/1/trials").file(part)
+                        .param("type","trial").param("result","NG").param("defects","Ba via")
+                        .servletPath("/molds/1/trials").header("Authorization","Bearer "+admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.files.length()").value(1))
+                .andExpect(jsonPath("$.data.files[0].isImage").value(true))
+                .andReturn().getResponse().getContentAsString();
+        long fileId = om.readTree(resp).path("data").path("files").get(0).path("fileId").asLong();
+        byte[] served = mockMvc.perform(get("/mold-trial-files/"+fileId).servletPath("/mold-trial-files/"+fileId)
+                        .header("Authorization","Bearer "+admin()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type","image/png"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("inline")))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertArrayEquals(png, served);
     }
 
     @Test

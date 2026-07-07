@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,7 @@ import vn.htmp.moldprofile.business.service.mold.MoldTrialService;
 import vn.htmp.moldprofile.dto.mold.trial.dxo.RecordTrialDxo;
 import vn.htmp.moldprofile.dto.mold.trial.request.RecordTrialRequest;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse;
+import vn.htmp.moldprofile.entity.generator.FileEntity;
 
 import java.util.Map;
 
@@ -46,5 +49,18 @@ public class MoldTrialController extends AbstractBaseController {
         Object data = bindingResultWithValidate(br, req, (RecordTrialDxo dxo) -> moldTrialService.record(dxo));
         Map<String, Object> body = Map.of("data", data);
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
+    @Operation(summary = "Xem/tải file đính kèm thử khuôn (ảnh inline)")
+    @PreAuthorize("hasAuthority('mold.view')")
+    @GetMapping(value = "${endpoint.mold_trial_file.download}")
+    public ResponseEntity<org.springframework.core.io.Resource> file(@PathVariable("fileId") Long fileId) {
+        FileEntity meta = moldTrialService.trialFile(fileId);
+        org.springframework.core.io.Resource res = moldTrialService.download(fileId);
+        ContentDisposition cd = ContentDisposition.inline()
+                .filename(meta.getOriginalName(), java.nio.charset.StandardCharsets.UTF_8).build();
+        MediaType ct = meta.getContentType() != null ? MediaType.parseMediaType(meta.getContentType())
+                : MediaType.APPLICATION_OCTET_STREAM;
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, cd.toString()).contentType(ct).body(res);
     }
 }

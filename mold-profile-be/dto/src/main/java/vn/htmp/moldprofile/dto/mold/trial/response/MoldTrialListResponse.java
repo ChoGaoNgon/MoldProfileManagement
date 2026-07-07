@@ -1,6 +1,7 @@
 package vn.htmp.moldprofile.dto.mold.trial.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import vn.htmp.moldprofile.dto.common.RESPONSE;
@@ -62,10 +63,14 @@ public class MoldTrialListResponse extends RESPONSE {
     }
 
     @Data
+    @AllArgsConstructor
     public static class TrialFileData {
         private Long fileId;
         private String originalName;
         private String contentType;
+        // Lombok sinh getter isImage() cho field đã có tiền tố "is" → Jackson tự strip "is" thành
+        // property "image". @JsonProperty ép lại đúng key "isImage" (test/FE bám theo key này).
+        @JsonProperty("isImage")
         private boolean isImage;
     }
 }
