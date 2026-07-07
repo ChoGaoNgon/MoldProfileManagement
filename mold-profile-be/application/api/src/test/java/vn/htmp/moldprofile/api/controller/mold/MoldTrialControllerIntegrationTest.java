@@ -112,6 +112,27 @@ class MoldTrialControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    /**
+     * FE luôn gửi {@code eventDate} dạng {@code yyyy-MM-dd}. Bind qua {@code @ModelAttribute}
+     * (multipart form) dùng WebDataBinder chứ KHÔNG phải Jackson, nên {@code java.util.Date}
+     * cần {@code @DateTimeFormat} — thiếu thì bind lỗi → 400 (ghi nhận thất bại cả khi có/không file).
+     */
+    @Test
+    void recordWithEventDate_bindsAndPersists() throws Exception {
+        String resp = mockMvc.perform(multipart("/molds/1/trials")
+                        .param("type", "receive").param("eventDate", "2026-08-01")
+                        .servletPath("/molds/1/trials").header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.eventDate").exists())
+                .andReturn().getResponse().getContentAsString();
+        // eventDate phải là ngày FE gửi (2026-08-01), KHÔNG phải hôm nay (mặc định server).
+        // Serialize UTC có thể lùi về 2026-07-31 do offset +07 (Asia/Ho_Chi_Minh) — chấp nhận cả hai.
+        String ed = om.readTree(resp).path("data").path("eventDate").asText();
+        org.junit.jupiter.api.Assertions.assertTrue(
+                ed.startsWith("2026-08-01") || ed.startsWith("2026-07-31"),
+                "eventDate phải giữ đúng ngày FE gửi, nhận: " + ed);
+    }
+
     @Test
     void recordDeniedWithoutEdit() throws Exception {
         mockMvc.perform(multipart("/molds/1/trials").param("type", "receive").servletPath("/molds/1/trials")
