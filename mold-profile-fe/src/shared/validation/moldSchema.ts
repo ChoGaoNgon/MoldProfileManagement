@@ -57,7 +57,8 @@ export const moldFormSchema = z.object({
   hskClass: optText,
   hskPos: optText,
   moldPos: optText,
-  condition: optText,
+  // `condition` (mô tả hiện trạng tự do) đã gỡ khỏi form — trùng nghĩa "Trạng thái"/"Giai đoạn"
+  // gây nhầm. Cột DB giữ nguyên; update selective (bỏ qua null) không ghi đè giá trị cũ.
   status: optText,
   runnerType: optText,
   // Kế hoạch
@@ -93,7 +94,7 @@ export function emptyMoldForm(): MoldFormState {
     'insertSets', 'lifters', 'sliders', 'datePins', 'connectors', 'gasCoils',
     'dateYear', 'dateMonth', 'dateDay',
     'moldTemp', 'plasticColor', 'plasticProp', 'coreMaterial',
-    'receiveDate', 'hskClass', 'hskPos', 'moldPos', 'condition', 'status', 'runnerType',
+    'receiveDate', 'hskClass', 'hskPos', 'moldPos', 'status', 'runnerType',
     'planInspectDate', 'planMpDate',
     'warrantyShots', 'maintShotThreshold', 'maxMaintDays',
     'specialNote', 'maintNote', 'note',

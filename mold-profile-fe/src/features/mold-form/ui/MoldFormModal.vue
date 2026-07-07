@@ -191,7 +191,6 @@ const MOLD_INFO_SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'hskClass', label: 'Phân loại HSK', list: 'hskClass' },
       { key: 'hskPos', label: 'Vị trí HSK' },
       { key: 'moldPos', label: 'Vị trí khuôn', list: 'moldPos' },
-      { key: 'condition', label: 'Tình trạng' },
       { key: 'runnerType', label: 'Runner', select: [{ value: 'Hot', label: 'Hot' }, { value: 'Cold', label: 'Cold' }] },
       { key: 'status', label: 'Trạng thái', select: MOLD_STATUS_OPTIONS },
     ],
