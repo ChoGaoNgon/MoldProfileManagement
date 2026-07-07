@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { MoldListItem } from '@/entities/mold'
-import { MOLD_STATUS_LABEL, moldStatusToBadgeCode, type MoldStatus, STAGE_LABEL, type MoldStage } from '@/entities/mold'
+import { MOLD_STATUS_LABEL, moldStatusToBadgeCode, type MoldStatus } from '@/entities/mold'
 import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
 
@@ -10,7 +10,7 @@ const props = defineProps<{
   loading: boolean
   /** Số thứ tự bắt đầu (cho cột No) = (pageNum-1)*pageSize. */
   startIndex: number
-  /** 'list' = Danh sách (9 cột) · 'location' = Vị trí (5 cột). */
+  /** 'list' = Danh sách (8 cột; giai đoạn hiện ở tiêu đề trang) · 'location' = Vị trí (5 cột). */
   variant: 'list' | 'location'
   /** Phân trang tùy chọn — forward xuống DataTable (chỉ hiện khi đủ cả 3). */
   page?: number
@@ -29,8 +29,6 @@ const LIST_COLUMNS: DataTableColumn[] = [
   { key: 'runnerType', label: 'Runner', align: 'center' },
   { key: 'locatingRing', label: 'Vòng ring', align: 'center' },
   { key: 'size', label: 'Kích thước' },
-  // Giai đoạn vòng đời (develop/handover/production…) — KHÁC cột "Trạng thái" (vận hành) ở màn Vị trí.
-  { key: 'stage', label: 'Giai đoạn', align: 'center' },
 ]
 
 const LOCATION_COLUMNS: DataTableColumn[] = [
@@ -45,9 +43,6 @@ const columns = computed<DataTableColumn[]>(() => (props.variant === 'location' 
 
 function statusLabel(status: string | null): string {
   return status ? (MOLD_STATUS_LABEL[status as MoldStatus] ?? status) : '—'
-}
-function stageLabel(stage: string | null): string {
-  return stage ? (STAGE_LABEL[stage as MoldStage] ?? stage) : '—'
 }
 function joinCodes(codes: string[] | null): string {
   return codes && codes.length ? codes.join(', ') : '—'
@@ -84,11 +79,6 @@ function joinCodes(codes: string[] | null): string {
     <template #cell-locatingRing="{ row }">{{ (row as MoldListItem).locatingRing ?? '—' }}</template>
     <template #cell-size="{ row }">{{ (row as MoldListItem).size ?? '—' }}</template>
     <template #cell-moldPos="{ row }">{{ (row as MoldListItem).moldPos ?? '—' }}</template>
-    <template #cell-stage="{ row }">
-      <span class="inline-block rounded-full bg-[#eef0fb] px-2.5 py-0.5 text-xs font-medium text-[#6b6fbf]">
-        {{ stageLabel((row as MoldListItem).stage) }}
-      </span>
-    </template>
     <template #cell-status="{ row }">
       <StatusBadge
         kind="status"

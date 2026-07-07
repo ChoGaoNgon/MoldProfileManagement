@@ -4,12 +4,16 @@ import { useMoldList, MoldListTable, MOLD_PAGE_SIZE, exportMolds, fetchMoldDetai
 import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
 import type { MoldListItem } from '@/entities/mold'
+import { STAGE_LABEL, type MoldStage } from '@/entities/mold'
 import AppButton from '@/shared/components/AppButton.vue'
 import AppInput from '@/shared/components/AppInput.vue'
 import { createLogger } from '@/shared/utils/logger'
 
 const props = defineProps<{ stage: string; title: string }>()
 const log = createLogger('mold-list-page')
+
+// Giai đoạn hiện 1 lần ở tiêu đề (danh sách đã lọc theo stage nên không lặp lại từng dòng).
+const stageBadge = computed(() => STAGE_LABEL[props.stage as MoldStage] ?? props.stage)
 const toast = useToast()
 
 const pageNum = ref(1)
@@ -85,7 +89,12 @@ async function onExport(): Promise<void> {
 <template>
   <section class="flex flex-col gap-4">
     <header class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-[15px] font-bold text-ink">{{ title }}</h1>
+      <div class="flex items-center gap-2">
+        <h1 class="text-[15px] font-bold text-ink">{{ title }}</h1>
+        <span class="inline-block rounded-full bg-[#eef0fb] px-2.5 py-0.5 text-xs font-medium text-[#6b6fbf]">
+          {{ stageBadge }}
+        </span>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <AppInput v-model="keyword" placeholder="Tìm mã / tên / khách hàng…" class="w-full sm:w-64" />
         <AppButton variant="primary" icon="add" @click="openCreate">Thêm mới</AppButton>
