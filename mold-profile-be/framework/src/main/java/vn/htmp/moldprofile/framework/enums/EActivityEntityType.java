@@ -6,7 +6,8 @@ import lombok.Getter;
 @Getter
 public enum EActivityEntityType {
     MOLD("MOLD"),
-    MOLD_PRODUCT("MOLD_PRODUCT");
+    MOLD_PRODUCT("MOLD_PRODUCT"),
+    MOLD_TRIAL("MOLD_TRIAL");
 
     private final String code;
 
