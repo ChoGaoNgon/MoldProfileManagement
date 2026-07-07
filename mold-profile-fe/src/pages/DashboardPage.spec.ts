@@ -61,4 +61,12 @@ describe('DashboardPage', () => {
       expect(card.props('value')).not.toBe('0')
     }
   })
+
+  it('grid KPI/chart có breakpoint (mobile 1 cột)', () => {
+    const w = mount(DashboardPage)
+    const html = w.html()
+    expect(html).toContain('grid-cols-1')
+    expect(html).toContain('sm:grid-cols-3') // KPI: 3 cột từ sm
+    expect(html).toContain('lg:grid-cols-2') // chart: 2 cột từ lg
+  })
 })

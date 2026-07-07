@@ -54,4 +54,11 @@ describe('MoldListPage', () => {
 
     expect(table.props('page')).toBe(1)
   })
+
+  it('toolbar responsive: flex-wrap + search full-width dưới sm', () => {
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    const html = w.html()
+    expect(html).toContain('flex-wrap')
+    expect(html).toContain('sm:w-64')
+  })
 })
