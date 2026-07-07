@@ -4,7 +4,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Component;
 import vn.htmp.moldprofile.entity.generator.Mold;
-import vn.htmp.moldprofile.framework.enums.EMoldStatus;
+import vn.htmp.moldprofile.framework.enums.EMoldStage;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -22,7 +22,7 @@ public class MoldExcelExporter {
 
     private static final String[] HEADERS = {
             "No", "Mã khuôn", "Mã sản phẩm", "Vật liệu", "Số cavity",
-            "Runner", "Vòng ring", "Kích thước", "Tình trạng"
+            "Runner", "Vòng ring", "Kích thước", "Giai đoạn"
     };
 
     public byte[] buildWorkbook(List<Mold> molds, Map<Long, List<String>> productCodesByMold) {
@@ -53,7 +53,7 @@ public class MoldExcelExporter {
                 row.createCell(5).setCellValue(nz(m.getRunnerType()));
                 if (m.getLocatingRing() != null) row.createCell(6).setCellValue(m.getLocatingRing());
                 row.createCell(7).setCellValue(nz(m.getSize()));
-                row.createCell(8).setCellValue(statusLabel(m.getStatus()));
+                row.createCell(8).setCellValue(stageLabel(m.getStage()));
                 r++;
             }
             for (int c = 0; c < HEADERS.length; c++) sheet.autoSizeColumn(c);
@@ -69,8 +69,8 @@ public class MoldExcelExporter {
         return s == null ? "" : s;
     }
 
-    private static String statusLabel(String code) {
-        EMoldStatus s = EMoldStatus.fromCode(code);
+    private static String stageLabel(String code) {
+        EMoldStage s = EMoldStage.fromCode(code);
         return s != null ? s.getLabel() : nz(code);
     }
 }

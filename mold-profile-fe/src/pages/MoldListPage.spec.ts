@@ -32,11 +32,12 @@ describe('MoldListPage', () => {
     vi.stubGlobal('useToast', () => ({ add: vi.fn() }))
   })
 
-  it('render tiêu đề + nút Thêm mới + Xuất Excel', async () => {
+  it('render tiêu đề + badge giai đoạn + nút Thêm mới + Xuất Excel', async () => {
     const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
     await flushPromises()
     const text = w.text()
     expect(text).toContain('Danh mục khuôn MP')
+    expect(text).toContain('Đang sản xuất') // badge giai đoạn (stage=production) ở tiêu đề
     expect(text).toContain('Thêm mới')
     expect(text).toContain('Xuất Excel')
   })
