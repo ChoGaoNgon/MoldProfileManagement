@@ -1590,6 +1590,96 @@ public class MoldTrialCriteria {
             return (Criteria) this;
         }
 
+        public Criteria andMilestoneIdIsNull() {
+            addCriterion("milestone_id is null");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdIsNotNull() {
+            addCriterion("milestone_id is not null");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdEqualTo(Long value) {
+            addCriterion("milestone_id =", value, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdEqualToColumn(MoldTrial.Column column) {
+            addCriterion(new StringBuilder("milestone_id = ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdNotEqualTo(Long value) {
+            addCriterion("milestone_id <>", value, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdNotEqualToColumn(MoldTrial.Column column) {
+            addCriterion(new StringBuilder("milestone_id <> ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdGreaterThan(Long value) {
+            addCriterion("milestone_id >", value, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdGreaterThanColumn(MoldTrial.Column column) {
+            addCriterion(new StringBuilder("milestone_id > ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdGreaterThanOrEqualTo(Long value) {
+            addCriterion("milestone_id >=", value, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdGreaterThanOrEqualToColumn(MoldTrial.Column column) {
+            addCriterion(new StringBuilder("milestone_id >= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdLessThan(Long value) {
+            addCriterion("milestone_id <", value, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdLessThanColumn(MoldTrial.Column column) {
+            addCriterion(new StringBuilder("milestone_id < ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdLessThanOrEqualTo(Long value) {
+            addCriterion("milestone_id <=", value, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdLessThanOrEqualToColumn(MoldTrial.Column column) {
+            addCriterion(new StringBuilder("milestone_id <= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdIn(List<Long> values) {
+            addCriterion("milestone_id in", values, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdNotIn(List<Long> values) {
+            addCriterion("milestone_id not in", values, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdBetween(Long value1, Long value2) {
+            addCriterion("milestone_id between", value1, value2, "milestoneId");
+            return (Criteria) this;
+        }
+
+        public Criteria andMilestoneIdNotBetween(Long value1, Long value2) {
+            addCriterion("milestone_id not between", value1, value2, "milestoneId");
+            return (Criteria) this;
+        }
+
         public Criteria andTypeLikeInsensitive(String value) {
             addCriterion("upper(type) like", value.toUpperCase(), "type");
             return (Criteria) this;

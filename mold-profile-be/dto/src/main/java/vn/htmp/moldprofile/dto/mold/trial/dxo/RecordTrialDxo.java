@@ -27,6 +27,8 @@ public class RecordTrialDxo extends DXO {
 
     private MultipartFile[] files;
 
+    private Long milestoneId;
+
     @Override
     public <T extends PRM> T toPrm() {
         return null;

@@ -17,6 +17,7 @@
     <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
     <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
     <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
+    <result column="milestone_id" jdbcType="BIGINT" property="milestoneId" />
   </resultMap>
   <sql id="Example_Where_Clause">
     <where>
@@ -78,7 +79,7 @@
   </sql>
   <sql id="Base_Column_List">
     id, mold_id, seq, type, result, trial_no, defects, place, note, event_date, created_by, 
-    created_at, updated_by, updated_at, del_flag
+    created_at, updated_by, updated_at, del_flag, milestone_id
   </sql>
   <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.MoldTrialCriteria" resultMap="BaseResultMap">
     select
@@ -115,12 +116,14 @@
       result, trial_no, defects, 
       place, note, event_date, 
       created_by, created_at, updated_by, 
-      updated_at, del_flag)
+      updated_at, del_flag, milestone_id
+      )
     values (#{moldId,jdbcType=BIGINT}, #{seq,jdbcType=INTEGER}, #{type,jdbcType=VARCHAR}, 
       #{result,jdbcType=VARCHAR}, #{trialNo,jdbcType=INTEGER}, #{defects,jdbcType=VARCHAR}, 
       #{place,jdbcType=VARCHAR}, #{note,jdbcType=VARCHAR}, #{eventDate,jdbcType=DATE}, 
       #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=VARCHAR}, 
-      #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT})
+      #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}, #{milestoneId,jdbcType=BIGINT}
+      )
   </insert>
   <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MoldTrial" useGeneratedKeys="true">
     insert into mold_trials
@@ -167,6 +170,9 @@
       <if test="delFlag != null">
         del_flag,
       </if>
+      <if test="milestoneId != null">
+        milestone_id,
+      </if>
     </trim>
     <trim prefix="values (" suffix=")" suffixOverrides=",">
       <if test="moldId != null">
@@ -210,6 +216,9 @@
       </if>
       <if test="delFlag != null">
         #{delFlag,jdbcType=SMALLINT},
+      </if>
+      <if test="milestoneId != null">
+        #{milestoneId,jdbcType=BIGINT},
       </if>
     </trim>
   </insert>
@@ -267,6 +276,9 @@
       <if test="record.delFlag != null">
         del_flag = #{record.delFlag,jdbcType=SMALLINT},
       </if>
+      <if test="record.milestoneId != null">
+        milestone_id = #{record.milestoneId,jdbcType=BIGINT},
+      </if>
     </set>
     <if test="_parameter != null">
       <include refid="Update_By_Example_Where_Clause" />
@@ -288,7 +300,8 @@
       created_at = #{record.createdAt,jdbcType=TIMESTAMP},
       updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
-      del_flag = #{record.delFlag,jdbcType=SMALLINT}
+      del_flag = #{record.delFlag,jdbcType=SMALLINT},
+      milestone_id = #{record.milestoneId,jdbcType=BIGINT}
     <if test="_parameter != null">
       <include refid="Update_By_Example_Where_Clause" />
     </if>
@@ -338,6 +351,9 @@
       <if test="delFlag != null">
         del_flag = #{delFlag,jdbcType=SMALLINT},
       </if>
+      <if test="milestoneId != null">
+        milestone_id = #{milestoneId,jdbcType=BIGINT},
+      </if>
     </set>
     where id = #{id,jdbcType=BIGINT}
   </update>
@@ -356,7 +372,8 @@
       created_at = #{createdAt,jdbcType=TIMESTAMP},
       updated_by = #{updatedBy,jdbcType=VARCHAR},
       updated_at = #{updatedAt,jdbcType=TIMESTAMP},
-      del_flag = #{delFlag,jdbcType=SMALLINT}
+      del_flag = #{delFlag,jdbcType=SMALLINT},
+      milestone_id = #{milestoneId,jdbcType=BIGINT}
     where id = #{id,jdbcType=BIGINT}
   </update>
   <select id="selectByExampleWithRowbounds" parameterType="vn.htmp.moldprofile.entity.generator.MoldTrialCriteria" resultMap="BaseResultMap">

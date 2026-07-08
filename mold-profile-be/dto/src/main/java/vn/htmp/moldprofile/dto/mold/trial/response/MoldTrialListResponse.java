@@ -44,6 +44,7 @@ public class MoldTrialListResponse extends RESPONSE {
         private Date eventDate;
         private String createdBy;
         private List<TrialFileData> files;
+        private Long milestoneId;
 
         public static TrialData of(MoldTrial t, List<TrialFileData> files) {
             TrialData d = new TrialData();
@@ -58,6 +59,7 @@ public class MoldTrialListResponse extends RESPONSE {
             d.setEventDate(t.getEventDate());
             d.setCreatedBy(t.getCreatedBy());
             d.setFiles(files);
+            d.setMilestoneId(t.getMilestoneId());
             return d;
         }
     }
