@@ -210,6 +210,11 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('POST','/molds/{id}/trials',6,'system','system'),
     ('GET','/mold-trial-files/{fileId}',4,'system','system');
 
+-- route_permissions cho lịch mốc thử khuôn (servletPath) — GET=mold.view(4), PUT=mold.edit(6).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET','/molds/{id}/milestones',4,'system','system'),
+    ('PUT','/molds/{id}/milestones',6,'system','system');
+
 -- route_permissions cho màn Cấu hình quyền §3.7 (permission.manage = id 3)
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
     ('GET',    '/admin/permissions',                 3, 'system', 'system'),

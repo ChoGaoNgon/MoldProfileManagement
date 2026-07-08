@@ -10,7 +10,7 @@ const s = (v: unknown): string => (v === null || v === undefined ? '' : String(v
  * ngày theo UTC — lệch 1 ngày so với ngày thực (giờ VN) mà màn chi tiết hiển thị. Lệch này khiến mỗi
  * lần lưu đẩy receiveDate lùi 1 ngày → nhật ký báo "thay đổi" dù người dùng không sửa.
  */
-const toDateInput = (v: unknown): string => {
+export const toDateInput = (v: unknown): string => {
   if (v === null || v === undefined || v === '') return ''
   const d = new Date(String(v))
   if (Number.isNaN(d.getTime())) return ''
@@ -35,7 +35,6 @@ export function mapMoldToForm(m: MoldDetail): Partial<MoldFormState> {
     hskClass: s(m.hskClass), hskPos: s(m.hskPos), moldPos: s(m.moldPos),
     status: s(m.status),
     runnerType: s(m.runnerType),
-    planInspectDate: toDateInput(m.planInspectDate), planMpDate: toDateInput(m.planMpDate),
     warrantyShots: s(m.warrantyShots),
     maintShotThreshold: s(m.maintShotThreshold ?? 100000),
     maxMaintDays: s(m.maxMaintDays ?? 240),

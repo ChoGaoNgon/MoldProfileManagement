@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMilestoneMapper">
+    <resultMap id="ViewResult" type="vn.htmp.moldprofile.entity.projection.MoldMilestoneView">
+        <result column="id" property="id" jdbcType="BIGINT"/>
+        <result column="code" property="code" jdbcType="VARCHAR"/>
+        <result column="label" property="label" jdbcType="VARCHAR"/>
+        <result column="seq" property="seq" jdbcType="INTEGER"/>
+        <result column="plan_date" property="planDate" jdbcType="DATE"/>
+        <result column="actual_date" property="actualDate" jdbcType="DATE"/>
+        <result column="trial_id" property="trialId" jdbcType="BIGINT"/>
+        <result column="late" property="late" jdbcType="INTEGER"/>
+    </resultMap>
+    <!-- CURRENT_DATE (không phải CURRENT_DATE()/now()) để tương thích cả PostgreSQL lẫn H2 (MODE=PostgreSQL) ở test. -->
+    <select id="findByMold" resultMap="ViewResult">
+        SELECT id, code, label, seq, plan_date, actual_date, trial_id,
+               CASE WHEN (actual_date IS NOT NULL AND actual_date &gt; plan_date)
+                      OR (actual_date IS NULL AND plan_date IS NOT NULL AND plan_date &lt; CURRENT_DATE)
+                    THEN 1 ELSE 0 END AS late
+        FROM mold_milestones
+        WHERE mold_id = #{moldId} AND del_flag = 0
+        ORDER BY seq ASC
+    </select>
+</mapper>

@@ -35,8 +35,6 @@
     <result column="core_material" jdbcType="VARCHAR" property="coreMaterial" />
     <result column="special_note" jdbcType="VARCHAR" property="specialNote" />
     <result column="receive_date" jdbcType="DATE" property="receiveDate" />
-    <result column="plan_inspect_date" jdbcType="DATE" property="planInspectDate" />
-    <result column="plan_mp_date" jdbcType="DATE" property="planMpDate" />
     <result column="hsk_class" jdbcType="VARCHAR" property="hskClass" />
     <result column="hsk_pos" jdbcType="VARCHAR" property="hskPos" />
     <result column="mold_pos" jdbcType="VARCHAR" property="moldPos" />
@@ -123,7 +121,6 @@
     water_screw, oil_valve, weight, sprue_dia, locating_ring, size, surface, insert_sets, 
     lifters, sliders, date_pins, connectors, gas_coils, date_year, date_month, date_day, 
     mold_temp, plastic_color, plastic_prop, core_material, special_note, receive_date,
-    plan_inspect_date, plan_mp_date,
     hsk_class, hsk_pos, mold_pos, condition, status, runner_type, stage, warranty_shots, total_shots,
     last_prod_date, last_maint_date, shots_at_last_maint, shots_after_maint, maint_shot_threshold, 
     max_maint_days, maint_note, note, created_by, created_at, updated_by, updated_at, 
@@ -170,8 +167,7 @@
       connectors, gas_coils, date_year, 
       date_month, date_day, mold_temp, 
       plastic_color, plastic_prop, core_material, 
-      special_note, receive_date, plan_inspect_date,
-      plan_mp_date, hsk_class,
+      special_note, receive_date, hsk_class,
       hsk_pos, mold_pos, condition,
       status, runner_type, stage, warranty_shots,
       total_shots, last_prod_date, last_maint_date, 
@@ -189,8 +185,7 @@
       #{connectors,jdbcType=INTEGER}, #{gasCoils,jdbcType=INTEGER}, #{dateYear,jdbcType=INTEGER}, 
       #{dateMonth,jdbcType=INTEGER}, #{dateDay,jdbcType=INTEGER}, #{moldTemp,jdbcType=VARCHAR}, 
       #{plasticColor,jdbcType=VARCHAR}, #{plasticProp,jdbcType=VARCHAR}, #{coreMaterial,jdbcType=VARCHAR}, 
-      #{specialNote,jdbcType=VARCHAR}, #{receiveDate,jdbcType=DATE}, #{planInspectDate,jdbcType=DATE},
-      #{planMpDate,jdbcType=DATE}, #{hskClass,jdbcType=VARCHAR},
+      #{specialNote,jdbcType=VARCHAR}, #{receiveDate,jdbcType=DATE}, #{hskClass,jdbcType=VARCHAR},
       #{hskPos,jdbcType=VARCHAR}, #{moldPos,jdbcType=VARCHAR}, #{condition,jdbcType=VARCHAR},
       #{status,jdbcType=VARCHAR}, #{runnerType,jdbcType=VARCHAR}, #{stage,jdbcType=VARCHAR}, #{warrantyShots,jdbcType=BIGINT},
       #{totalShots,jdbcType=BIGINT}, #{lastProdDate,jdbcType=DATE}, #{lastMaintDate,jdbcType=DATE}, 
@@ -297,12 +292,6 @@
       </if>
       <if test="receiveDate != null">
         receive_date,
-      </if>
-      <if test="planInspectDate != null">
-        plan_inspect_date,
-      </if>
-      <if test="planMpDate != null">
-        plan_mp_date,
       </if>
       <if test="hskClass != null">
         hsk_class,
@@ -467,12 +456,6 @@
       </if>
       <if test="receiveDate != null">
         #{receiveDate,jdbcType=DATE},
-      </if>
-      <if test="planInspectDate != null">
-        #{planInspectDate,jdbcType=DATE},
-      </if>
-      <if test="planMpDate != null">
-        #{planMpDate,jdbcType=DATE},
       </if>
       <if test="hskClass != null">
         #{hskClass,jdbcType=VARCHAR},
@@ -650,12 +633,6 @@
       <if test="record.receiveDate != null">
         receive_date = #{record.receiveDate,jdbcType=DATE},
       </if>
-      <if test="record.planInspectDate != null">
-        plan_inspect_date = #{record.planInspectDate,jdbcType=DATE},
-      </if>
-      <if test="record.planMpDate != null">
-        plan_mp_date = #{record.planMpDate,jdbcType=DATE},
-      </if>
       <if test="record.hskClass != null">
         hsk_class = #{record.hskClass,jdbcType=VARCHAR},
       </if>
@@ -762,8 +739,6 @@
       core_material = #{record.coreMaterial,jdbcType=VARCHAR},
       special_note = #{record.specialNote,jdbcType=VARCHAR},
       receive_date = #{record.receiveDate,jdbcType=DATE},
-      plan_inspect_date = #{record.planInspectDate,jdbcType=DATE},
-      plan_mp_date = #{record.planMpDate,jdbcType=DATE},
       hsk_class = #{record.hskClass,jdbcType=VARCHAR},
       hsk_pos = #{record.hskPos,jdbcType=VARCHAR},
       mold_pos = #{record.moldPos,jdbcType=VARCHAR},
@@ -889,12 +864,6 @@
       <if test="receiveDate != null">
         receive_date = #{receiveDate,jdbcType=DATE},
       </if>
-      <if test="planInspectDate != null">
-        plan_inspect_date = #{planInspectDate,jdbcType=DATE},
-      </if>
-      <if test="planMpDate != null">
-        plan_mp_date = #{planMpDate,jdbcType=DATE},
-      </if>
       <if test="hskClass != null">
         hsk_class = #{hskClass,jdbcType=VARCHAR},
       </if>
@@ -998,8 +967,6 @@
       core_material = #{coreMaterial,jdbcType=VARCHAR},
       special_note = #{specialNote,jdbcType=VARCHAR},
       receive_date = #{receiveDate,jdbcType=DATE},
-      plan_inspect_date = #{planInspectDate,jdbcType=DATE},
-      plan_mp_date = #{planMpDate,jdbcType=DATE},
       hsk_class = #{hskClass,jdbcType=VARCHAR},
       hsk_pos = #{hskPos,jdbcType=VARCHAR},
       mold_pos = #{moldPos,jdbcType=VARCHAR},

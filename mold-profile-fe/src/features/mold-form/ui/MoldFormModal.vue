@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { reactive, ref, computed, watch } from 'vue'
+import { reactive, ref, computed, watch, onMounted } from 'vue'
 import ModalShell from '@/shared/components/ModalShell.vue'
 import AppSelect from '@/shared/components/AppSelect.vue'
 import { MOLD_OPTIONS } from '@/shared/constants/moldOptions'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
 import type { MoldDetail } from '@/entities/mold'
 import { MOLD_STATUS_OPTIONS } from '@/entities/mold'
+import type { MilestoneInput } from '@/entities/milestone'
 import { createLogger } from '@/shared/utils/logger'
 import { useMoldForm } from '../model/useMoldForm'
+import { toDateInput } from '../model/mapMoldToForm'
 import ProductChips from '@/features/mold-products/ui/ProductChips.vue'
 import { addProduct } from '@/features/mold-products/api/moldProductApi'
 import { MoldHistoryTimeline, useMoldActivities } from '@/features/mold-history'
 import { MoldTrialTab } from '@/features/mold-trial'
+import { MilestonePlanEditor, saveMilestones, fetchMilestones } from '@/features/mold-milestone'
 import PageTabs, { type PageTab } from '@/shared/components/PageTabs.vue'
 
 const log = createLogger('mold-form')
@@ -62,8 +65,27 @@ function removeLocal(code: string): void {
   localProductCodes.value = localProductCodes.value.filter((c) => c !== code)
 }
 
-// isPostSaving: true khi đang lặp addProduct sau create (để giữ loading state trên nút Lưu)
+// isPostSaving: true khi đang lặp addProduct / lưu mốc sau create-sửa (để giữ loading state trên nút Lưu)
 const isPostSaving = ref(false)
+
+// Kế hoạch mốc thử khuôn: sửa động trong form, chỉ ghi thật (bulk PUT) sau khi khuôn lưu thành công.
+const localMilestones = ref<MilestoneInput[]>([])
+
+// Sửa khuôn đã tồn tại: preload mốc đã lên kế hoạch để hiển thị trong editor.
+onMounted(async () => {
+  if (props.mode === 'edit' && props.moldId) {
+    try {
+      const list = await fetchMilestones(props.moldId)
+      localMilestones.value = list.map((ms) => ({
+        code: ms.code,
+        label: ms.label ?? '',
+        planDate: toDateInput(ms.planDate),
+      }))
+    } catch (err) {
+      log.warn('fetchMilestonesFailed', { moldId: props.moldId, err })
+    }
+  }
+})
 
 const { values, errors, submit, isSaving, saveError } = useMoldForm({
   mode: props.mode,
@@ -92,6 +114,21 @@ const { values, errors, submit, isSaving, saveError } = useMoldForm({
         })
       }
     }
+
+    // Ghi kế hoạch mốc (bulk PUT upsert-theo-code, idempotent) — áp dụng CẢ create lẫn sửa.
+    try {
+      isPostSaving.value = true
+      await saveMilestones(m.moldId, localMilestones.value)
+    } catch (err) {
+      log.warn('saveMilestonesFailed', { moldId: m.moldId, err })
+      toast.add({
+        title: 'Lưu kế hoạch mốc thất bại',
+        color: 'warning',
+      })
+    } finally {
+      isPostSaving.value = false
+    }
+
     emit('saved', m)
   },
 })
@@ -195,10 +232,6 @@ const MOLD_INFO_SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'status', label: 'Trạng thái', select: MOLD_STATUS_OPTIONS },
     ],
   },
-  { title: 'Kế hoạch', fields: [
-    { key: 'planInspectDate', label: 'Hạn kiểm tra', date: true },
-    { key: 'planMpDate', label: 'Hạn bàn giao / chạy MP', date: true },
-  ] },
 ]
 
 /** Section "Thông tin bảo dưỡng" — tách xuống dưới cùng để phân biệt với thông tin khuôn. */
@@ -302,6 +335,12 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
             <span v-if="errors[f.key]" class="text-xs text-error">{{ errors[f.key] }}</span>
           </div>
         </div>
+      </section>
+
+      <!-- Section Kế hoạch mốc thử khuôn (thay cho field planInspectDate/planMpDate cũ) -->
+      <section>
+        <h3 class="mb-2 text-sm font-bold text-ink">Kế hoạch mốc thử khuôn</h3>
+        <MilestonePlanEditor v-model="localMilestones" />
       </section>
 
       <!-- Section Sản phẩm -->

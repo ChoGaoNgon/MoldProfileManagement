@@ -19,6 +19,9 @@ endpoint:
     trial:
       list:   /molds/{id}/trials
       record: /molds/{id}/trials
+    milestones:
+      list: /molds/{id}/milestones
+      save: /molds/{id}/milestones
   cad_file:
     status:    /cad-files/{fileId}
     download:  /cad-files/{fileId}/download
