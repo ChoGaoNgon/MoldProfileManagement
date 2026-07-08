@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.generator.MoldMilestoneMapper">
+  <resultMap id="BaseResultMap" type="vn.htmp.moldprofile.entity.generator.MoldMilestone">
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="mold_id" jdbcType="BIGINT" property="moldId" />
+    <result column="code" jdbcType="VARCHAR" property="code" />
+    <result column="label" jdbcType="VARCHAR" property="label" />
+    <result column="seq" jdbcType="INTEGER" property="seq" />
+    <result column="plan_date" jdbcType="DATE" property="planDate" />
+    <result column="actual_date" jdbcType="DATE" property="actualDate" />
+    <result column="trial_id" jdbcType="BIGINT" property="trialId" />
+    <result column="note" jdbcType="VARCHAR" property="note" />
+    <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
+    <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
+    <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
+    <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
+    <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
+  </resultMap>
+  <sql id="Example_Where_Clause">
+    <where>
+      <foreach collection="oredCriteria" item="criteria" separator="or">
+        <if test="criteria.valid">
+          <trim prefix="(" prefixOverrides="and" suffix=")">
+            <foreach collection="criteria.criteria" item="criterion">
+              <choose>
+                <when test="criterion.noValue">
+                  and ${criterion.condition}
+                </when>
+                <when test="criterion.singleValue">
+                  and ${criterion.condition} #{criterion.value}
+                </when>
+                <when test="criterion.betweenValue">
+                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
+                </when>
+                <when test="criterion.listValue">
+                  and ${criterion.condition}
+                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
+                    #{listItem}
+                  </foreach>
+                </when>
+              </choose>
+            </foreach>
+          </trim>
+        </if>
+      </foreach>
+    </where>
+  </sql>
+  <sql id="Update_By_Example_Where_Clause">
+    <where>
+      <foreach collection="example.oredCriteria" item="criteria" separator="or">
+        <if test="criteria.valid">
+          <trim prefix="(" prefixOverrides="and" suffix=")">
+            <foreach collection="criteria.criteria" item="criterion">
+              <choose>
+                <when test="criterion.noValue">
+                  and ${criterion.condition}
+                </when>
+                <when test="criterion.singleValue">
+                  and ${criterion.condition} #{criterion.value}
+                </when>
+                <when test="criterion.betweenValue">
+                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
+                </when>
+                <when test="criterion.listValue">
+                  and ${criterion.condition}
+                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
+                    #{listItem}
+                  </foreach>
+                </when>
+              </choose>
+            </foreach>
+          </trim>
+        </if>
+      </foreach>
+    </where>
+  </sql>
+  <sql id="Base_Column_List">
+    id, mold_id, code, label, seq, plan_date, actual_date, trial_id, note, created_by, 
+    created_at, updated_by, updated_at, del_flag
+  </sql>
+  <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestoneCriteria" resultMap="BaseResultMap">
+    select
+    <if test="distinct">
+      distinct
+    </if>
+    <include refid="Base_Column_List" />
+    from mold_milestones
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+    <if test="orderByClause != null">
+      order by ${orderByClause}
+    </if>
+  </select>
+  <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    select 
+    <include refid="Base_Column_List" />
+    from mold_milestones
+    where id = #{id,jdbcType=BIGINT}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+    delete from mold_milestones
+    where id = #{id,jdbcType=BIGINT}
+  </delete>
+  <delete id="deleteByExample" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestoneCriteria">
+    delete from mold_milestones
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+  </delete>
+  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestone" useGeneratedKeys="true">
+    insert into mold_milestones (mold_id, code, label, 
+      seq, plan_date, actual_date, 
+      trial_id, note, created_by, 
+      created_at, updated_by, updated_at, 
+      del_flag)
+    values (#{moldId,jdbcType=BIGINT}, #{code,jdbcType=VARCHAR}, #{label,jdbcType=VARCHAR}, 
+      #{seq,jdbcType=INTEGER}, #{planDate,jdbcType=DATE}, #{actualDate,jdbcType=DATE}, 
+      #{trialId,jdbcType=BIGINT}, #{note,jdbcType=VARCHAR}, #{createdBy,jdbcType=VARCHAR}, 
+      #{createdAt,jdbcType=TIMESTAMP}, #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, 
+      #{delFlag,jdbcType=SMALLINT})
+  </insert>
+  <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestone" useGeneratedKeys="true">
+    insert into mold_milestones
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="moldId != null">
+        mold_id,
+      </if>
+      <if test="code != null">
+        code,
+      </if>
+      <if test="label != null">
+        label,
+      </if>
+      <if test="seq != null">
+        seq,
+      </if>
+      <if test="planDate != null">
+        plan_date,
+      </if>
+      <if test="actualDate != null">
+        actual_date,
+      </if>
+      <if test="trialId != null">
+        trial_id,
+      </if>
+      <if test="note != null">
+        note,
+      </if>
+      <if test="createdBy != null">
+        created_by,
+      </if>
+      <if test="createdAt != null">
+        created_at,
+      </if>
+      <if test="updatedBy != null">
+        updated_by,
+      </if>
+      <if test="updatedAt != null">
+        updated_at,
+      </if>
+      <if test="delFlag != null">
+        del_flag,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="moldId != null">
+        #{moldId,jdbcType=BIGINT},
+      </if>
+      <if test="code != null">
+        #{code,jdbcType=VARCHAR},
+      </if>
+      <if test="label != null">
+        #{label,jdbcType=VARCHAR},
+      </if>
+      <if test="seq != null">
+        #{seq,jdbcType=INTEGER},
+      </if>
+      <if test="planDate != null">
+        #{planDate,jdbcType=DATE},
+      </if>
+      <if test="actualDate != null">
+        #{actualDate,jdbcType=DATE},
+      </if>
+      <if test="trialId != null">
+        #{trialId,jdbcType=BIGINT},
+      </if>
+      <if test="note != null">
+        #{note,jdbcType=VARCHAR},
+      </if>
+      <if test="createdBy != null">
+        #{createdBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createdAt != null">
+        #{createdAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updatedBy != null">
+        #{updatedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updatedAt != null">
+        #{updatedAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="delFlag != null">
+        #{delFlag,jdbcType=SMALLINT},
+      </if>
+    </trim>
+  </insert>
+  <select id="countByExample" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestoneCriteria" resultType="java.lang.Long">
+    select count(*) from mold_milestones
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+  </select>
+  <update id="updateByExampleSelective" parameterType="map">
+    update mold_milestones
+    <set>
+      <if test="record.id != null">
+        id = #{record.id,jdbcType=BIGINT},
+      </if>
+      <if test="record.moldId != null">
+        mold_id = #{record.moldId,jdbcType=BIGINT},
+      </if>
+      <if test="record.code != null">
+        code = #{record.code,jdbcType=VARCHAR},
+      </if>
+      <if test="record.label != null">
+        label = #{record.label,jdbcType=VARCHAR},
+      </if>
+      <if test="record.seq != null">
+        seq = #{record.seq,jdbcType=INTEGER},
+      </if>
+      <if test="record.planDate != null">
+        plan_date = #{record.planDate,jdbcType=DATE},
+      </if>
+      <if test="record.actualDate != null">
+        actual_date = #{record.actualDate,jdbcType=DATE},
+      </if>
+      <if test="record.trialId != null">
+        trial_id = #{record.trialId,jdbcType=BIGINT},
+      </if>
+      <if test="record.note != null">
+        note = #{record.note,jdbcType=VARCHAR},
+      </if>
+      <if test="record.createdBy != null">
+        created_by = #{record.createdBy,jdbcType=VARCHAR},
+      </if>
+      <if test="record.createdAt != null">
+        created_at = #{record.createdAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="record.updatedBy != null">
+        updated_by = #{record.updatedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="record.updatedAt != null">
+        updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="record.delFlag != null">
+        del_flag = #{record.delFlag,jdbcType=SMALLINT},
+      </if>
+    </set>
+    <if test="_parameter != null">
+      <include refid="Update_By_Example_Where_Clause" />
+    </if>
+  </update>
+  <update id="updateByExample" parameterType="map">
+    update mold_milestones
+    set id = #{record.id,jdbcType=BIGINT},
+      mold_id = #{record.moldId,jdbcType=BIGINT},
+      code = #{record.code,jdbcType=VARCHAR},
+      label = #{record.label,jdbcType=VARCHAR},
+      seq = #{record.seq,jdbcType=INTEGER},
+      plan_date = #{record.planDate,jdbcType=DATE},
+      actual_date = #{record.actualDate,jdbcType=DATE},
+      trial_id = #{record.trialId,jdbcType=BIGINT},
+      note = #{record.note,jdbcType=VARCHAR},
+      created_by = #{record.createdBy,jdbcType=VARCHAR},
+      created_at = #{record.createdAt,jdbcType=TIMESTAMP},
+      updated_by = #{record.updatedBy,jdbcType=VARCHAR},
+      updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
+      del_flag = #{record.delFlag,jdbcType=SMALLINT}
+    <if test="_parameter != null">
+      <include refid="Update_By_Example_Where_Clause" />
+    </if>
+  </update>
+  <update id="updateByPrimaryKeySelective" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestone">
+    update mold_milestones
+    <set>
+      <if test="moldId != null">
+        mold_id = #{moldId,jdbcType=BIGINT},
+      </if>
+      <if test="code != null">
+        code = #{code,jdbcType=VARCHAR},
+      </if>
+      <if test="label != null">
+        label = #{label,jdbcType=VARCHAR},
+      </if>
+      <if test="seq != null">
+        seq = #{seq,jdbcType=INTEGER},
+      </if>
+      <if test="planDate != null">
+        plan_date = #{planDate,jdbcType=DATE},
+      </if>
+      <if test="actualDate != null">
+        actual_date = #{actualDate,jdbcType=DATE},
+      </if>
+      <if test="trialId != null">
+        trial_id = #{trialId,jdbcType=BIGINT},
+      </if>
+      <if test="note != null">
+        note = #{note,jdbcType=VARCHAR},
+      </if>
+      <if test="createdBy != null">
+        created_by = #{createdBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createdAt != null">
+        created_at = #{createdAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updatedBy != null">
+        updated_by = #{updatedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updatedAt != null">
+        updated_at = #{updatedAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="delFlag != null">
+        del_flag = #{delFlag,jdbcType=SMALLINT},
+      </if>
+    </set>
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+  <update id="updateByPrimaryKey" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestone">
+    update mold_milestones
+    set mold_id = #{moldId,jdbcType=BIGINT},
+      code = #{code,jdbcType=VARCHAR},
+      label = #{label,jdbcType=VARCHAR},
+      seq = #{seq,jdbcType=INTEGER},
+      plan_date = #{planDate,jdbcType=DATE},
+      actual_date = #{actualDate,jdbcType=DATE},
+      trial_id = #{trialId,jdbcType=BIGINT},
+      note = #{note,jdbcType=VARCHAR},
+      created_by = #{createdBy,jdbcType=VARCHAR},
+      created_at = #{createdAt,jdbcType=TIMESTAMP},
+      updated_by = #{updatedBy,jdbcType=VARCHAR},
+      updated_at = #{updatedAt,jdbcType=TIMESTAMP},
+      del_flag = #{delFlag,jdbcType=SMALLINT}
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+  <select id="selectByExampleWithRowbounds" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestoneCriteria" resultMap="BaseResultMap">
+    select
+    <if test="distinct">
+      distinct
+    </if>
+    <include refid="Base_Column_List" />
+    from mold_milestones
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+    <if test="orderByClause != null">
+      order by ${orderByClause}
+    </if>
+  </select>
+  <select id="selectOneByExample" parameterType="vn.htmp.moldprofile.entity.generator.MoldMilestoneCriteria" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from mold_milestones
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+    <if test="orderByClause != null">
+      order by ${orderByClause}
+    </if>
+    limit 1
+  </select>
+</mapper>
