@@ -12,6 +12,7 @@ vi.mock('@/features/mold-milestone', () => ({
   useMoldMilestones: () => ({
     milestones: { value: [] }, isLoading: { value: false }, save: vi.fn(), isSaving: { value: false }, saveError: { value: null },
   }),
+  MilestoneTimeline: { name: 'MilestoneTimeline', props: ['milestones'], template: '<div class="mt-stub" />' },
 }))
 import MoldTrialTab from './MoldTrialTab.vue'
 describe('MoldTrialTab', () => {
@@ -27,5 +28,6 @@ describe('MoldTrialTab', () => {
     const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'production' } })
     expect(w.text()).not.toContain('Nhận bàn giao')
     expect(w.find('.tl-stub').exists()).toBe(true)
+    expect(w.find('.mt-stub').exists()).toBe(true)
   })
 })
