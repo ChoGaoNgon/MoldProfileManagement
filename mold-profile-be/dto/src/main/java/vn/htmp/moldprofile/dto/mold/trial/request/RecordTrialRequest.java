@@ -46,6 +46,9 @@ public class RecordTrialRequest extends REQUEST {
     @Schema(description = "File đính kèm (ảnh/hồ sơ), upload sync")
     private MultipartFile[] files;
 
+    @Schema(description = "ID mốc kế hoạch ứng với lần ghi nhận này")
+    private Long milestoneId;
+
     @Override
     public RecordTrialDxo toDxo() throws IllegalAccessException, InstantiationException, InvocationTargetException {
         RecordTrialDxo dxo = new RecordTrialDxo();

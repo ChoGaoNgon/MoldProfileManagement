@@ -16,6 +16,7 @@ import vn.htmp.moldprofile.entity.generator.MoldMilestoneCriteria;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMilestoneMapper;
+import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldTrialMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMilestoneMapper;
 
@@ -32,6 +33,7 @@ public class MoldMilestoneServiceImpl extends AbstractBaseService implements Mol
 
     private final MoldMilestoneMapper moldMilestoneMapper;
     private final CustomMoldMilestoneMapper customMoldMilestoneMapper;
+    private final CustomMoldTrialMapper customMoldTrialMapper;
     private final MoldMapper moldMapper;
 
     @Override
@@ -83,9 +85,10 @@ public class MoldMilestoneServiceImpl extends AbstractBaseService implements Mol
             seq++;
         }
         // Soft-delete mốc có code vắng mặt trong payload mới.
-        // S1 CHƯA reset mold_trials.milestone_id (chưa có cột liên kết ngược) — để S2 khi cần.
+        // S2: reset mold_trials.milestone_id về null trước khi xóa mốc — tránh trial mồ côi trỏ mốc đã xóa.
         for (MoldMilestone ex : existing) {
             if (!payloadCodes.contains(ex.getCode())) {
+                customMoldTrialMapper.clearMilestoneLink(ex.getId());
                 MoldMilestone patch = new MoldMilestone();
                 patch.setId(ex.getId());
                 patch.setDelFlag(EDeleteFlag.DELETED.getCode());

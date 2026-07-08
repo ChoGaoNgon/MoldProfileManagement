@@ -30,6 +30,8 @@ class MoldMilestoneControllerIntegrationTest {
 
     @AfterEach
     void clean() {
+        // mold_trials.milestone_id FK → mold_milestones: xóa trial trước để tránh vỡ FK khi hard-delete mốc test.
+        jdbc.update("DELETE FROM mold_trials WHERE mold_id = 1");
         jdbc.update("DELETE FROM mold_milestones WHERE mold_id IN (1, 2)");
     }
 
@@ -102,5 +104,22 @@ class MoldMilestoneControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"milestones\":[{\"code\":\"\",\"planDate\":\"2026-08-01\"}]}")
                         .header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isBadRequest());
+    }
+
+    /** Slice 2 Task 2: xóa (soft-delete) mốc phải reset mold_trials.milestone_id về null cho trial trỏ mốc đó. */
+    @Test
+    void deleteMilestoneResetsTrialLink() throws Exception {
+        // Tạo mốc T1 + trial gắn T1 (dùng jdbc cho gọn).
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,del_flag,created_by,updated_by) VALUES (1,'T1',0,0,'system','system')");
+        long msId = jdbc.queryForObject("SELECT id FROM mold_milestones WHERE mold_id=1 AND code='T1'", Long.class);
+        jdbc.update("INSERT INTO mold_trials (mold_id,seq,type,event_date,milestone_id,del_flag,created_by,updated_by) "
+                + "VALUES (1,1,'receive',CURRENT_DATE,?,0,'system','system')", msId);
+        // PUT bỏ T1 (payload rỗng) → soft-delete T1 → trial.milestone_id reset null.
+        mockMvc.perform(put("/molds/1/milestones").servletPath("/molds/1/milestones")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"milestones\":[]}")
+                        .header("Authorization","Bearer "+admin()))
+                .andExpect(status().isOk());
+        Long left = jdbc.queryForObject("SELECT COUNT(*) FROM mold_trials WHERE mold_id=1 AND milestone_id=?", Long.class, msId);
+        org.junit.jupiter.api.Assertions.assertEquals(0L, left, "milestone_id phải reset null sau khi xóa mốc");
     }
 }

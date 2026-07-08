@@ -4,4 +4,8 @@
     <select id="findByMold" resultMap="vn.htmp.moldprofile.persistence.dao.generator.MoldTrialMapper.BaseResultMap">
         SELECT * FROM mold_trials WHERE mold_id = #{moldId} AND del_flag = 0 ORDER BY seq ASC
     </select>
+
+    <update id="clearMilestoneLink">
+        UPDATE mold_trials SET milestone_id = NULL WHERE milestone_id = #{milestoneId} AND del_flag = 0
+    </update>
 </mapper>

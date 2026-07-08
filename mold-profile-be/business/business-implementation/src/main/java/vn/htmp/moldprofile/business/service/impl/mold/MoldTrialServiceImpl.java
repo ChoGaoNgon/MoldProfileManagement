@@ -14,6 +14,7 @@ import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse.TrialData;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
+import vn.htmp.moldprofile.entity.generator.MoldMilestone;
 import vn.htmp.moldprofile.entity.generator.MoldTrial;
 import vn.htmp.moldprofile.entity.generator.MoldTrialFile;
 import vn.htmp.moldprofile.entity.projection.MoldTrialFileRow;
@@ -28,6 +29,7 @@ import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldTrialMapper;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomTrialFileMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
+import vn.htmp.moldprofile.persistence.dao.generator.MoldMilestoneMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldTrialFileMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldTrialMapper;
 
@@ -50,6 +52,7 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
     private final MoldTrialFileMapper moldTrialFileMapper;
     private final CustomTrialFileMapper customTrialFileMapper;
     private final FileStorageService storage;
+    private final MoldMilestoneMapper moldMilestoneMapper;
 
     @Override
     @Transactional
@@ -82,6 +85,24 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
         t.setEventDate(dxo.getEventDate() != null ? dxo.getEventDate() : new Date());
         t.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
         moldTrialMapper.insertSelective(t);
+
+        if (dxo.getMilestoneId() != null) {
+            MoldMilestone ms = moldMilestoneMapper.selectByPrimaryKey(dxo.getMilestoneId());
+            if (ms == null || !moldId.equals(ms.getMoldId())
+                    || ms.getDelFlag() == null || !ms.getDelFlag().equals(EDeleteFlag.NOT_DELETED.getCode())) {
+                throw new ServiceException(HttpStatus.BAD_REQUEST, "Mốc không hợp lệ cho khuôn này: " + dxo.getMilestoneId());
+            }
+            MoldTrial linkPatch = new MoldTrial();
+            linkPatch.setId(t.getId());
+            linkPatch.setMilestoneId(dxo.getMilestoneId());
+            moldTrialMapper.updateByPrimaryKeySelective(linkPatch);
+            t.setMilestoneId(dxo.getMilestoneId()); // để TrialData.of trả đúng
+            MoldMilestone msPatch = new MoldMilestone();
+            msPatch.setId(dxo.getMilestoneId());
+            msPatch.setActualDate(t.getEventDate());
+            msPatch.setTrialId(t.getId());
+            moldMilestoneMapper.updateByPrimaryKeySelective(msPatch);
+        }
 
         List<MoldTrialListResponse.TrialFileData> fileData = new ArrayList<>();
         if (dxo.getFiles() != null) {

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import type { TrialType } from '@/entities/trial'
 import { useMoldTrials } from '../model/useMoldTrials'
+import { useMoldMilestones } from '@/features/mold-milestone'
 import TrialTimeline from './TrialTimeline.vue'
 import TrialRecordModal from './TrialRecordModal.vue'
 import AppButton from '@/shared/components/AppButton.vue'
@@ -12,6 +13,7 @@ const log = createLogger('mold-trial')
 const toast = useToast()
 
 const { trials, isLoading, record, isRecording } = useMoldTrials(() => props.moldId)
+const { milestones } = useMoldMilestones(() => props.moldId)
 
 // Chỉ ghi nhận khi khuôn còn phát triển (develop/handover).
 const canRecord = computed(() => props.stage === 'develop' || props.stage === 'handover')
@@ -48,6 +50,7 @@ async function onSubmit(form: FormData): Promise<void> {
       :open="modalOpen"
       :type="modalType"
       :submitting="isRecording"
+      :milestones="milestones"
       @close="modalOpen = false"
       @submit="onSubmit"
     />

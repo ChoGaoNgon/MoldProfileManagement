@@ -7,7 +7,12 @@ vi.mock('../model/useMoldTrials', () => ({
   }),
 }))
 vi.mock('./TrialTimeline.vue', () => ({ default: { name:'TrialTimeline', props:['trials','loading'], template:'<div class="tl-stub" />' } }))
-vi.mock('./TrialRecordModal.vue', () => ({ default: { name:'TrialRecordModal', props:['open','type'], template:'<div />' } }))
+vi.mock('./TrialRecordModal.vue', () => ({ default: { name:'TrialRecordModal', props:['open','type','milestones'], template:'<div />' } }))
+vi.mock('@/features/mold-milestone', () => ({
+  useMoldMilestones: () => ({
+    milestones: { value: [] }, isLoading: { value: false }, save: vi.fn(), isSaving: { value: false }, saveError: { value: null },
+  }),
+}))
 import MoldTrialTab from './MoldTrialTab.vue'
 describe('MoldTrialTab', () => {
   beforeEach(() => vi.stubGlobal('useToast', () => ({ add: vi.fn() })))

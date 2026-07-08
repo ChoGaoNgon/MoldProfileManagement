@@ -40,6 +40,8 @@ class MoldTrialControllerIntegrationTest {
     /** Dọn dữ liệu test ghi nhận trên mold 1 (seed) sau mỗi ca, theo thứ tự FK con trước cha. */
     @AfterEach
     void clean() {
+        // mold_milestones.trial_id FK → mold_trials, phải xóa TRƯỚC mold_trials.
+        jdbc.update("DELETE FROM mold_milestones WHERE mold_id IN (1,2)");
         jdbc.update("DELETE FROM mold_trial_files WHERE trial_id IN (SELECT id FROM mold_trials WHERE mold_id = 1)");
         jdbc.update("DELETE FROM mold_trials WHERE mold_id = 1");
         // Row "mồ côi" insert thẳng qua jdbc (không qua mold_trials) cho test 404 bảo mật.
@@ -131,6 +133,33 @@ class MoldTrialControllerIntegrationTest {
         org.junit.jupiter.api.Assertions.assertTrue(
                 ed.startsWith("2026-08-01") || ed.startsWith("2026-07-31"),
                 "eventDate phải giữ đúng ngày FE gửi, nhận: " + ed);
+    }
+
+    @Test
+    void recordWithMilestoneSetsActual() throws Exception {
+        // Seed 1 mốc T1 cho mold 1 (plan 2026-08-01), chưa actual.
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) "
+                + "VALUES (1,'T1',0,DATE '2026-08-01',0,'system','system')");
+        long msId = jdbc.queryForObject("SELECT id FROM mold_milestones WHERE mold_id=1 AND code='T1'", Long.class);
+        mockMvc.perform(multipart("/molds/1/trials").param("type","trial").param("result","OK")
+                        .param("eventDate","2026-08-05").param("milestoneId", String.valueOf(msId))
+                        .servletPath("/molds/1/trials").header("Authorization","Bearer "+admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.milestoneId").value((int) msId));
+        // milestone.actual_date = eventDate + trial_id set
+        String actual = jdbc.queryForObject("SELECT actual_date FROM mold_milestones WHERE id=?", String.class, msId);
+        org.junit.jupiter.api.Assertions.assertTrue(actual.startsWith("2026-08-05"), "actual=" + actual);
+        Long trialId = jdbc.queryForObject("SELECT trial_id FROM mold_milestones WHERE id=?", Long.class, msId);
+        org.junit.jupiter.api.Assertions.assertNotNull(trialId);
+    }
+
+    @Test
+    void recordWithMilestoneOfOtherMold400() throws Exception {
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,del_flag,created_by,updated_by) VALUES (2,'X',0,0,'system','system')");
+        long msId = jdbc.queryForObject("SELECT id FROM mold_milestones WHERE mold_id=2 AND code='X'", Long.class);
+        mockMvc.perform(multipart("/molds/1/trials").param("type","receive").param("milestoneId", String.valueOf(msId))
+                        .servletPath("/molds/1/trials").header("Authorization","Bearer "+admin()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -240,6 +240,7 @@ Ghi nhận từng bước thử khuôn tại NMD trước khi bàn giao SX: nh�
 | `place` | VARCHAR(255) | null | Nơi thử/gửi sửa |
 | `note` | TEXT | null | Ghi chú |
 | `event_date` | DATE | NOT NULL, default `CURRENT_DATE` | Ngày xảy ra sự kiện (client truyền được, mặc định hôm nay) |
+| `milestone_id` | BIGINT | null, FK → `mold_milestones(id)` | Mốc kế hoạch tương ứng lần ghi nhận này (optional, thêm ở migration `20260708140000`, milestone plan slice 2) — khi set, service validate mốc thuộc cùng khuôn rồi ghi luôn `mold_milestones.actual_date`/`trial_id` (xem bảng `mold_milestones` bên dưới) |
 | audit + `del_flag` | | | như quy ước chung |
 
 **Index:** `mold_trials (mold_id) WHERE del_flag = 0`.
@@ -266,8 +267,8 @@ Lịch mốc **cấu hình per-khuôn** (T0/T1/T2/LPP/EVT…, tên/số lượng
 | `label` | VARCHAR(100) | null | Tên hiển thị mốc |
 | `seq` | INT | NOT NULL | Thứ tự hiển thị — server gán lại theo vị trí trong payload mỗi lần `PUT` |
 | `plan_date` | DATE | null | Ngày kế hoạch |
-| `actual_date` | DATE | null | Ngày thực tế — **chưa dùng ở S1** (để slice sau ghi khi link với `mold_trials`, hiện luôn null) |
-| `trial_id` | BIGINT | null, FK → `mold_trials(id)` | Thử khuôn tương ứng khi mốc hoàn thành — **chưa dùng ở S1**, để slice sau link |
+| `actual_date` | DATE | null | Ngày thực tế mốc hoàn thành — set bởi `MoldTrialServiceImpl.record(...)` (milestone plan **slice 2**) khi ghi nhận thử khuôn có `milestoneId` trỏ tới mốc này (`= trial.event_date`); `PUT /molds/{id}/milestones` (bulk upsert) KHÔNG đụng cột này (giữ nguyên khi update `label`/`seq`/`plan_date`) |
+| `trial_id` | BIGINT | null, FK → `mold_trials(id)` | Thử khuôn tương ứng khi mốc hoàn thành — set cùng lúc với `actual_date` (slice 2); mốc bị xóa khỏi kế hoạch → `CustomMoldTrialMapper.clearMilestoneLink` reset `mold_trials.milestone_id` (chiều ngược) **TRƯỚC** khi soft-delete mốc, nhưng bản thân `mold_milestones.trial_id`/`actual_date` KHÔNG bị xóa theo (giữ lịch sử) |
 | `note` | VARCHAR(255) | null | Ghi chú |
 | audit + `del_flag` | | | như quy ước chung |
 
@@ -390,6 +391,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260708110000_create_mold_trials.sql` | Bảng **`mold_trials`** + **`mold_trial_files`** (thử khuôn NMD, tái dùng `files`) + seed routes `/molds/{id}/trials*` → `mold.view/edit`, `/mold-trial-files/{fileId}` → `mold.view` |
 | `20260708120000_drop_plan_dates.sql` | **Milestone plan slice 1**: DROP **`molds.plan_inspect_date`** / **`plan_mp_date`** — thay bằng lịch mốc cấu hình (`mold_milestones`) |
 | `20260708130000_create_mold_milestones.sql` | Bảng **`mold_milestones`** (lịch mốc kế hoạch thử khuôn per-khuôn, FK `mold_trials` cho slice sau) + seed routes `/molds/{id}/milestones` (GET→`mold.view`, PUT→`mold.edit`) |
+| `20260708140000_link_trial_milestone.sql` | **Milestone plan slice 2**: thêm **`mold_trials.milestone_id`** (nullable, FK → `mold_milestones(id)`) — link ghi nhận thử khuôn với mốc kế hoạch tương ứng |
 
 ## Ghi chú / việc còn lại
 

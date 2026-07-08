@@ -40,6 +40,8 @@ public class MoldTrial implements Serializable {
 
     private Short delFlag;
 
+    private Long milestoneId;
+
     private static final long serialVersionUID = 1L;
 
     public enum Column {
@@ -57,7 +59,8 @@ public class MoldTrial implements Serializable {
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
         updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
-        delFlag("del_flag", "delFlag", "SMALLINT", false);
+        delFlag("del_flag", "delFlag", "SMALLINT", false),
+        milestoneId("milestone_id", "milestoneId", "BIGINT", false);
 
         private static final String BEGINNING_DELIMITER = "\"";
 

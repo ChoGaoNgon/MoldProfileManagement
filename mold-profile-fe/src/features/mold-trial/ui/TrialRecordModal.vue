@@ -2,13 +2,14 @@
 import { ref, computed, watch } from 'vue'
 import type { TrialType } from '@/entities/trial'
 import { TRIAL_TYPE_LABEL } from '@/entities/trial'
+import type { Milestone } from '@/entities/milestone'
 import ModalShell from '@/shared/components/ModalShell.vue'
 import AppSelect from '@/shared/components/AppSelect.vue'
 import AppInput from '@/shared/components/AppInput.vue'
 import AppButton from '@/shared/components/AppButton.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
 
-const props = defineProps<{ open: boolean; type: TrialType; submitting?: boolean }>()
+const props = defineProps<{ open: boolean; type: TrialType; submitting?: boolean; milestones?: Milestone[] }>()
 const emit = defineEmits<{ close: []; submit: [FormData] }>()
 
 const isTrial = computed(() => props.type === 'trial')
@@ -27,11 +28,18 @@ const files = ref<File[]>([])
 const previews = ref<{ name: string; url: string | null }[]>([])
 const fileInput = ref<HTMLInputElement>()
 const dragging = ref(false)
+// '' = "Không gắn mốc" — khớp AppSelect model string|number|null + item value ''.
+const milestoneId = ref<number | string>('')
 
 // Reset khi mở lại
 watch(() => props.open, (o) => {
-  if (o) { result.value = 'OK'; defects.value = ''; place.value = ''; note.value = ''; eventDate.value = today(); clearFiles() }
+  if (o) { result.value = 'OK'; defects.value = ''; place.value = ''; note.value = ''; eventDate.value = today(); milestoneId.value = ''; clearFiles() }
 })
+
+const milestoneItems = computed(() => [
+  { value: '', label: 'Không gắn mốc' },
+  ...(props.milestones ?? []).map((m) => ({ value: m.id, label: m.label ? m.code + ' — ' + m.label : m.code })),
+])
 
 /** Thêm file (dùng chung cho chọn qua input lẫn kéo-thả), sinh preview ảnh. */
 function addFiles(list: FileList | null | undefined): void {
@@ -78,6 +86,7 @@ function onSubmit(): void {
   if (isSend.value && place.value) fd.append('place', place.value)
   if (note.value) fd.append('note', note.value)
   fd.append('eventDate', eventDate.value)
+  if (milestoneId.value) fd.append('milestoneId', String(milestoneId.value))
   files.value.forEach((f) => fd.append('files', f))
   emit('submit', fd)
 }
@@ -104,6 +113,10 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
       <div class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Ngày</label>
         <AppInput v-model="eventDate" type="date" />
+      </div>
+      <div v-if="milestones && milestones.length" class="flex flex-col gap-1">
+        <label class="text-xs font-semibold text-ink-soft">Ứng với mốc</label>
+        <AppSelect v-model="milestoneId" :items="milestoneItems" placeholder="Chọn mốc…" />
       </div>
       <div class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Ghi chú</label>
