@@ -76,6 +76,9 @@ public class MoldMilestoneServiceImpl extends AbstractBaseService implements Mol
                 m.setPlanDate(item.getPlanDate());
                 m.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
                 moldMilestoneMapper.insertSelective(m);
+                // Payload trùng code chưa tồn tại (2 dòng cùng code mới) → dòng sau phải rơi vào
+                // nhánh UPDATE (dedup last-wins) thay vì insert lần 2, tránh row mồ côi trùng code.
+                byCode.put(m.getCode(), m);
             }
             seq++;
         }

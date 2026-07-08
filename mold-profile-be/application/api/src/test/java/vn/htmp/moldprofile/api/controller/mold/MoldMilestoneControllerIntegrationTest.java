@@ -11,6 +11,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -68,5 +69,38 @@ class MoldMilestoneControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"milestones\":[]}")
                         .header("Authorization", "Bearer " + noMoldPermission()))
                 .andExpect(status().isForbidden());
+    }
+
+    /** Review T3 #1: payload trùng code chưa tồn tại → dedup last-wins, KHÔNG tạo row mồ côi trùng code. */
+    @Test
+    void putDuplicateCodeDedup() throws Exception {
+        String body = "{\"milestones\":[{\"code\":\"T2\",\"planDate\":\"2026-08-01\"},"
+                + "{\"code\":\"T2\",\"planDate\":\"2026-09-01\"}]}";
+        mockMvc.perform(put("/molds/1/milestones").servletPath("/molds/1/milestones")
+                        .contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/molds/1/milestones").servletPath("/molds/1/milestones")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].code").value("T2"));
+    }
+
+    @Test
+    void saveMoldNotFound() throws Exception {
+        mockMvc.perform(put("/molds/9999/milestones").servletPath("/molds/9999/milestones")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"milestones\":[]}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void putBlankCodeBadRequest() throws Exception {
+        mockMvc.perform(put("/molds/1/milestones").servletPath("/molds/1/milestones")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"milestones\":[{\"code\":\"\",\"planDate\":\"2026-08-01\"}]}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isBadRequest());
     }
 }
