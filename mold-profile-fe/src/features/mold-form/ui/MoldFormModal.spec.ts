@@ -30,6 +30,24 @@ vi.mock('@/features/mold-trial', () => ({
   MoldTrialTab: { name: 'MoldTrialTab', props: ['moldId', 'stage'], template: '<div class="trial-stub" />' },
 }))
 
+// Kế hoạch mốc thử khuôn — stub editor + api (tránh vue-query, không cần gọi HTTP thật).
+vi.mock('@/features/mold-milestone', () => ({
+  MilestonePlanEditor: {
+    name: 'MilestonePlanEditor',
+    props: ['modelValue'],
+    template: '<div class="ms-editor-stub" />',
+  },
+  useMoldMilestones: () => ({
+    milestones: { value: [] },
+    isLoading: { value: false },
+    save: vi.fn(),
+    isSaving: { value: false },
+    saveError: { value: null },
+  }),
+  saveMilestones: vi.fn(),
+  fetchMilestones: vi.fn().mockResolvedValue([]),
+}))
+
 import MoldFormModal from './MoldFormModal.vue'
 
 // ModalShell teleport ra body → stub để render slot inline (body + footer) cho test đọc được.
@@ -103,5 +121,14 @@ describe('MoldFormModal — tab', () => {
     await w.findAll('[role="tab"]')[1].trigger('click')
     expect(footer()).toContain('Đóng')
     expect(footer()).not.toContain('Lưu')
+  })
+
+  it('hiện editor Kế hoạch mốc thử khuôn trong tab Thông tin (cả create và edit)', () => {
+    const wCreate = mountModal('create')
+    expect(wCreate.text()).toContain('Kế hoạch mốc thử khuôn')
+    expect(wCreate.find('.ms-editor-stub').exists()).toBe(true)
+
+    const wEdit = mountModal('edit')
+    expect(wEdit.find('.ms-editor-stub').exists()).toBe(true)
   })
 })
