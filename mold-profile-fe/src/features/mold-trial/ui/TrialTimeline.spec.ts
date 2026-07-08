@@ -17,6 +17,16 @@ const trials: MoldTrial[] = [
 const trialsWithConditions: MoldTrial[] = [
   { ...trials[0]!, conditions: [{ id:1, seq:1, category:'Ba via', description:null, errorCode:null, cause:null, resolved:false, resolvedAt:null, files:[] }] },
 ]
+const trialsWithProgress: MoldTrial[] = [
+  {
+    ...trials[0]!,
+    conditions: [
+      { id:1, seq:1, category:'Ba via', description:null, errorCode:null, cause:null, resolved:true, resolvedAt:'2026-08-02', files:[] },
+      { id:2, seq:2, category:'Thiếu nhựa', description:null, errorCode:null, cause:null, resolved:false, resolvedAt:null, files:[] },
+      { id:3, seq:3, category:'Xước bề mặt', description:null, errorCode:null, cause:null, resolved:false, resolvedAt:null, files:[] },
+    ],
+  },
+]
 describe('TrialTimeline', () => {
   it('render T{n} + badge NG + defects + thumb', () => {
     const w = mount(TrialTimeline, { props: { trials, loading: false } })
@@ -41,5 +51,25 @@ describe('TrialTimeline', () => {
     const w = mount(TrialTimeline, { props: { trials: trialsWithConditions, loading: false } })
     await w.find('.condition-table-stub').trigger('click')
     expect(w.emitted('toggle-resolved')?.[0]).toEqual([{ conditionId: 1, resolved: true, resolvedAt: '2026-08-01' }])
+  })
+  it('trial type=trial có 3 conditions (1 resolved) → hiện "1/3" + "33%"', () => {
+    const w = mount(TrialTimeline, { props: { trials: trialsWithProgress, loading: false } })
+    const text = w.text()
+    expect(text).toContain('1/3')
+    expect(text).toContain('33%')
+  })
+  it('trial không có conditions → không hiện progress', () => {
+    const w = mount(TrialTimeline, { props: { trials, loading: false } })
+    expect(w.text()).not.toContain('Đã giải quyết')
+  })
+  it('type khác (không phải trial) có conditions → không hiện progress', () => {
+    const receiveWithConditions: MoldTrial[] = [
+      {
+        id: 2, seq: 1, type: 'receive', eventDate: '2026-08-01', createdBy: 'e1', files: [],
+        conditions: [{ id: 1, seq: 1, category: 'Ba via', description: null, errorCode: null, cause: null, resolved: false, resolvedAt: null, files: [] }],
+      },
+    ]
+    const w = mount(TrialTimeline, { props: { trials: receiveWithConditions, loading: false } })
+    expect(w.text()).not.toContain('Đã giải quyết')
   })
 })
