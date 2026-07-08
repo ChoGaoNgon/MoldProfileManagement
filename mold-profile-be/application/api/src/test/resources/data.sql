@@ -218,6 +218,11 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
 -- Route KPI khuôn mới (Dashboard KPI slice 4) → mold.view.
 INSERT INTO route_permissions (http_method,path_pattern,permission_id,created_by,updated_by) VALUES ('GET','/molds/new-mold-kpi',4,'system','system');
 
+-- route_permissions cho hiện trạng thử khuôn (mold_trial_conditions) — GET file=mold.view(4), PATCH resolve=mold.edit(6).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',   '/mold-trial-cond-files/{fileId}',      4, 'system', 'system'),
+    ('PATCH', '/mold-trial-conditions/{conditionId}', 6, 'system', 'system');
+
 -- route_permissions cho màn Cấu hình quyền §3.7 (permission.manage = id 3)
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
     ('GET',    '/admin/permissions',                 3, 'system', 'system'),
