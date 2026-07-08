@@ -31,6 +31,7 @@ import vn.htmp.moldprofile.dto.mold.response.MoldListResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
+import vn.htmp.moldprofile.dto.mold.response.NewMoldKpiResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.lang.reflect.InvocationTargetException;
@@ -124,5 +125,12 @@ public class MoldController extends AbstractBaseController {
     @GetMapping(value = "${endpoint.mold.summary}")
     public ResponseEntity<MoldSummaryResponse> summary() {
         return ResponseEntity.ok(moldService.getSummary());
+    }
+
+    @Operation(summary = "KPI Khuôn mới — đúng kế hoạch/bị chậm + top thử NG (Dashboard)")
+    @PreAuthorize("hasAuthority('mold.view')")
+    @GetMapping(value = "${endpoint.mold.new_mold_kpi}")
+    public ResponseEntity<NewMoldKpiResponse> newMoldKpi() {
+        return ResponseEntity.ok(moldService.getNewMoldKpi());
     }
 }

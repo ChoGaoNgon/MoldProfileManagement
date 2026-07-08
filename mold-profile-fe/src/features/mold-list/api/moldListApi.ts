@@ -10,6 +10,8 @@ export interface MoldListParams {
   pageSize: number
   keyword?: string
   stage?: string
+  /** Chỉ lấy khuôn bị chậm (đã qua mốc kế hoạch mà chưa có mốc thực tế — BE tính EXISTS mốc đỏ). */
+  delayed?: boolean
 }
 
 /**

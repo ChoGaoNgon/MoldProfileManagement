@@ -9,6 +9,7 @@ endpoint:
     activities: /molds/{id}/activities
     export:     /molds/export
     summary:    /molds/summary
+    new_mold_kpi: /molds/new-mold-kpi
     products:
       list:   /molds/{id}/products
       add:    /molds/{id}/products

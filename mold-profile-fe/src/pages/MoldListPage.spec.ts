@@ -1,6 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
+// route.query mutable giữa các test (đọc ?delayed=1); router.replace spy để assert ghi query.
+const { routeQuery, routerReplace } = vi.hoisted(() => ({
+  routeQuery: { value: {} as Record<string, string> },
+  routerReplace: vi.fn(),
+}))
+
+vi.mock('vue-router', async () => {
+  const actual = await vi.importActual<typeof import('vue-router')>('vue-router')
+  return {
+    ...actual,
+    useRoute: () => ({ query: routeQuery.value }),
+    useRouter: () => ({ replace: routerReplace }),
+  }
+})
+
 vi.mock('@/features/mold-list', () => ({
   useMoldList: () => ({
     molds: { value: [] },
@@ -30,6 +45,8 @@ describe('MoldListPage', () => {
   // để mount không ReferenceError.
   beforeEach(() => {
     vi.stubGlobal('useToast', () => ({ add: vi.fn() }))
+    routeQuery.value = {}
+    routerReplace.mockClear()
   })
 
   it('render tiêu đề + badge giai đoạn + nút Thêm mới + Xuất Excel', async () => {
@@ -61,5 +78,32 @@ describe('MoldListPage', () => {
     const html = w.html()
     expect(html).toContain('flex-wrap')
     expect(html).toContain('sm:w-64')
+  })
+
+  it('đọc ?delayed=1 → hiện toggle bị chậm', async () => {
+    routeQuery.value = { delayed: '1' }
+    const w = mount(MoldListPage, { props: { stage: 'develop', title: 'Danh mục khuôn mới' } })
+    await flushPromises()
+    expect(w.text()).toContain('Chỉ hiện bị chậm')
+  })
+
+  it('bật toggle "Chỉ hiện bị chậm" reset về trang 1 + ghi ?delayed=1; tắt → xóa query', async () => {
+    const w = mount(MoldListPage, { props: { stage: 'develop', title: 'Danh mục khuôn mới' } })
+    await flushPromises()
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('update:page', 3)
+    expect(table.props('page')).toBe(3)
+
+    const checkbox = w.find('input[type="checkbox"]')
+    await checkbox.setValue(true)
+    await flushPromises()
+
+    expect(table.props('page')).toBe(1)
+    expect(routerReplace).toHaveBeenLastCalledWith({ query: { delayed: '1' } })
+
+    await checkbox.setValue(false)
+    await flushPromises()
+    expect(routerReplace).toHaveBeenLastCalledWith({ query: { delayed: undefined } })
   })
 })

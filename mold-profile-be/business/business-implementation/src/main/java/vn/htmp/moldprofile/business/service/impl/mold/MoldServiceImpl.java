@@ -21,11 +21,14 @@ import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
+import vn.htmp.moldprofile.dto.mold.response.NewMoldKpiResponse;
 import vn.htmp.moldprofile.entity.generator.ActivityLog;
 import vn.htmp.moldprofile.entity.generator.ActivityLogCriteria;
 import vn.htmp.moldprofile.entity.generator.Mold;
 import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.entity.projection.MoldCountByKey;
+import vn.htmp.moldprofile.entity.projection.MoldNewCount;
+import vn.htmp.moldprofile.entity.projection.NgTrialRow;
 import vn.htmp.moldprofile.framework.enums.EActivityAction;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
 import vn.htmp.moldprofile.framework.enums.EMoldStage;
@@ -56,7 +59,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
     @Override
     public Page<Mold> listMolds(MoldListDxo dxo) {
         return PageHelper.startPage(dxo.getPageNum(), dxo.getPageSize())
-                .doSelectPage(() -> customMoldMapper.findList(dxo.getKeyword(), dxo.getStage()));
+                .doSelectPage(() -> customMoldMapper.findList(dxo.getKeyword(), dxo.getStage(), dxo.getDelayed()));
     }
 
     @Override
@@ -154,7 +157,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
 
     @Override
     public byte[] exportMolds(MoldListDxo dxo) {
-        List<Mold> molds = customMoldMapper.findList(dxo.getKeyword(), dxo.getStage());
+        List<Mold> molds = customMoldMapper.findList(dxo.getKeyword(), dxo.getStage(), dxo.getDelayed());
         List<Long> ids = molds.stream().map(Mold::getMoldId).collect(java.util.stream.Collectors.toList());
         Map<Long, List<String>> products = moldProductService.listCodesByMoldIds(ids);
         log.info("MoldExport count={} stage={} keyword={}", molds.size(), dxo.getStage(), dxo.getKeyword());
@@ -188,6 +191,16 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         log.info("MoldSummary total={} production={} develop={}",
                 total, byStage.get("production"), byStage.get("develop"));
         return MoldSummaryResponse.of(total, byStage, byStatus);
+    }
+
+    @Override
+    public NewMoldKpiResponse getNewMoldKpi() {
+        MoldNewCount c = customMoldMapper.countNewMold();
+        long total = c.getTotal() != null ? c.getTotal() : 0L;
+        long delayed = c.getDelayed() != null ? c.getDelayed() : 0L;
+        List<NgTrialRow> top = customMoldMapper.topNgTrials();
+        log.info("NewMoldKpi total={} delayed={} topNg={}", total, delayed, top.size());
+        return NewMoldKpiResponse.of(total, total - delayed, delayed, top);
     }
 
     /** Lấy khuôn active theo id; 404 nếu không tồn tại / đã xóa mềm. */

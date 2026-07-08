@@ -36,6 +36,12 @@ class MoldControllerIntegrationTest {
     /** Mold do test tạo dùng prefix code 'K_W' → xóa cứng sau mỗi test, KHÔNG đụng seed (mold 1,2). */
     @AfterEach
     void cleanTestMolds() {
+        // Dọn mold_trials/mold_milestones của mold 9101 (KPI test, newMoldKpiDelayedByMilestone)
+        // TRƯỚC khi xóa molds K_W% vì trỏ mold_id (FK ở Postgres thật).
+        jdbc.update("DELETE FROM mold_trials WHERE mold_id = 9101");
+        jdbc.update("DELETE FROM mold_milestones WHERE mold_id = 9101");
+        // Xóa mold_milestones của mold test TRƯỚC vì FK trỏ tới molds.
+        jdbc.update("DELETE FROM mold_milestones WHERE mold_id IN (SELECT mold_id FROM molds WHERE code LIKE 'K_W%')");
         jdbc.update("DELETE FROM molds WHERE code LIKE 'K_W%'");
         // updateRunnerTypeIsLoggedInActivities đổi runner_type của mold 1 (seed) sang 'Cold' để sinh diff;
         // khôi phục lại 'Hot' (thứ tự chạy test trong lớp không đảm bảo) để không phá các test khác
@@ -290,6 +296,51 @@ class MoldControllerIntegrationTest {
     void summaryDeniedWithoutPermission() throws Exception {
         mockMvc.perform(get("/molds/summary").servletPath("/molds/summary")
                         .header("Authorization", "Bearer " + noMoldPermission()))
+                .andExpect(status().isForbidden());
+    }
+
+    // ---------- Filter delayed = mốc đỏ (Dashboard KPI slice 4, task 1) ----------
+
+    @Test
+    void listFilterDelayedByMilestone() throws Exception {
+        // Khuôn develop có mốc đỏ (chưa làm + plan quá hạn) → lọt filter.
+        jdbc.update("INSERT INTO molds (code,name,customer,stage,status,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES ('K_W-LATEM','Khuôn trễ mốc','Denso','develop','active',100000,240,'system','system')");
+        long mid = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_W-LATEM'", Long.class);
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) "
+                + "VALUES (?,'T1',0,DATE '2026-07-01',0,'system','system')", mid); // plan quá khứ, chưa actual → đỏ
+        // Khuôn develop mốc còn hạn → không lọt.
+        jdbc.update("INSERT INTO molds (code,name,customer,stage,status,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES ('K_W-OKM','Khuôn đúng hạn','Denso','develop','active',100000,240,'system','system')");
+        long mid2 = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_W-OKM'", Long.class);
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) "
+                + "VALUES (?,'T1',0,DATE '2999-01-01',0,'system','system')", mid2);
+        mockMvc.perform(get("/molds").servletPath("/molds").param("stage","develop").param("delayed","true")
+                        .header("Authorization","Bearer "+admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.code=='K_W-LATEM')]").exists())
+                .andExpect(jsonPath("$.data[?(@.code=='K_W-OKM')]").doesNotExist());
+    }
+
+    // ---------- KPI Khuôn mới (Dashboard KPI slice 4, task 2) ----------
+
+    @Test
+    void newMoldKpiDelayedByMilestone() throws Exception {
+        jdbc.update("INSERT INTO molds (mold_id,code,name,customer,stage,status,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES (9101,'K_W-KPI-D','Trễ','Denso','develop','active',100000,240,'system','system')");
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) VALUES (9101,'T1',0,DATE '2026-07-01',0,'system','system')"); // đỏ
+        jdbc.update("INSERT INTO mold_trials (mold_id,seq,type,result,trial_no,event_date,del_flag,created_by,updated_by) VALUES "
+                + "(9101,1,'trial','NG',1,CURRENT_DATE,0,'system','system'),(9101,2,'trial','NG',2,CURRENT_DATE,0,'system','system')");
+        mockMvc.perform(get("/molds/new-mold-kpi").servletPath("/molds/new-mold-kpi").header("Authorization","Bearer "+admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.delayed").value(1))
+                .andExpect(jsonPath("$.data.topNgTrials[0].code").value("K_W-KPI-D"))
+                .andExpect(jsonPath("$.data.topNgTrials[0].ngCount").value(2));
+    }
+
+    @Test
+    void newMoldKpiDeniedWithoutPermission() throws Exception {
+        mockMvc.perform(get("/molds/new-mold-kpi").servletPath("/molds/new-mold-kpi").header("Authorization","Bearer "+noMoldPermission()))
                 .andExpect(status().isForbidden());
     }
 }
