@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.custom.CustomTrialConditionMapper">
+    <resultMap id="RowResult" type="vn.htmp.moldprofile.entity.projection.TrialConditionRow">
+        <result column="id" jdbcType="BIGINT" property="id"/>
+        <result column="trial_id" jdbcType="BIGINT" property="trialId"/>
+        <result column="seq" jdbcType="INTEGER" property="seq"/>
+        <result column="category" jdbcType="VARCHAR" property="category"/>
+        <result column="description" jdbcType="VARCHAR" property="description"/>
+        <result column="error_code" jdbcType="VARCHAR" property="errorCode"/>
+        <result column="cause" jdbcType="VARCHAR" property="cause"/>
+        <result column="resolved" jdbcType="SMALLINT" property="resolved"/>
+    </resultMap>
+    <resultMap id="FileRowResult" type="vn.htmp.moldprofile.entity.projection.TrialConditionFileRow">
+        <result column="condition_id" jdbcType="BIGINT" property="conditionId"/>
+        <result column="file_id" jdbcType="BIGINT" property="fileId"/>
+        <result column="original_name" jdbcType="VARCHAR" property="originalName"/>
+        <result column="content_type" jdbcType="VARCHAR" property="contentType"/>
+        <result column="ext" jdbcType="VARCHAR" property="ext"/>
+    </resultMap>
+    <select id="findByTrialIds" resultMap="RowResult">
+        SELECT c.id, c.trial_id, c.seq, c.category, c.description, c.error_code, c.cause, c.resolved
+        FROM mold_trial_conditions c
+        WHERE c.del_flag = 0 AND c.trial_id IN
+        <foreach item="id" collection="trialIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY c.trial_id, c.seq
+    </select>
+    <select id="findFilesByConditionIds" resultMap="FileRowResult">
+        SELECT mcf.condition_id, f.id AS file_id, f.original_name, f.content_type, f.ext
+        FROM mold_trial_condition_files mcf JOIN files f ON f.id = mcf.file_id
+        WHERE mcf.del_flag = 0 AND f.del_flag = 0 AND mcf.condition_id IN
+        <foreach item="id" collection="conditionIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY mcf.condition_id, f.id
+    </select>
+    <select id="findCondFile" resultMap="vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper.BaseResultMap">
+        SELECT f.* FROM files f JOIN mold_trial_condition_files mcf ON mcf.file_id = f.id
+        WHERE f.id = #{fileId} AND mcf.del_flag = 0 AND f.del_flag = 0
+        LIMIT 1
+    </select>
+</mapper>

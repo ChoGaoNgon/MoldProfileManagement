@@ -42,6 +42,10 @@ class MoldTrialControllerIntegrationTest {
     void clean() {
         // mold_milestones.trial_id FK → mold_trials, phải xóa TRƯỚC mold_trials.
         jdbc.update("DELETE FROM mold_milestones WHERE mold_id IN (1,2)");
+        // mold_trial_condition_files → mold_trial_conditions (FK trial_id) phải xóa TRƯỚC mold_trial_files/mold_trials.
+        jdbc.update("DELETE FROM mold_trial_condition_files WHERE condition_id IN "
+                + "(SELECT id FROM mold_trial_conditions WHERE trial_id IN (SELECT id FROM mold_trials WHERE mold_id = 1))");
+        jdbc.update("DELETE FROM mold_trial_conditions WHERE trial_id IN (SELECT id FROM mold_trials WHERE mold_id = 1)");
         jdbc.update("DELETE FROM mold_trial_files WHERE trial_id IN (SELECT id FROM mold_trials WHERE mold_id = 1)");
         jdbc.update("DELETE FROM mold_trials WHERE mold_id = 1");
         // Row "mồ côi" insert thẳng qua jdbc (không qua mold_trials) cho test 404 bảo mật.
@@ -159,6 +163,48 @@ class MoldTrialControllerIntegrationTest {
         long msId = jdbc.queryForObject("SELECT id FROM mold_milestones WHERE mold_id=2 AND code='X'", Long.class);
         mockMvc.perform(multipart("/molds/1/trials").param("type","receive").param("milestoneId", String.valueOf(msId))
                         .servletPath("/molds/1/trials").header("Authorization","Bearer "+admin()))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * Ghi nhận kèm "hiện trạng" (conditions): JSON {@code conditions} + file phẳng
+     * {@code conditionFiles} chia theo {@code fileCount} từng dòng. Verify condition trả về
+     * trong response record kèm files, và ảnh serve inline qua endpoint riêng
+     * {@code /mold-trial-cond-files/{fileId}} (KHÔNG lẫn với {@code /mold-trial-files}).
+     */
+    @Test
+    void recordWithConditions() throws Exception {
+        byte[] png = new byte[]{(byte)0x89,'P','N','G',13,10,26,10,0,0,0,0}; // PNG magic (đủ để test)
+        var condFile = new MockMultipartFile("conditionFiles", "hientrang.png", "image/png", png);
+        String conditions = "[{\"category\":\"Ba via\",\"description\":\"Via o canh khuon\","
+                + "\"errorCode\":\"E01\",\"cause\":\"Ap luc cao\",\"fileCount\":1}]";
+        String resp = mockMvc.perform(multipart("/molds/1/trials").file(condFile)
+                        .param("type", "trial").param("result", "NG").param("conditions", conditions)
+                        .servletPath("/molds/1/trials").header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.conditions.length()").value(1))
+                .andExpect(jsonPath("$.data.conditions[0].category").value("Ba via"))
+                .andExpect(jsonPath("$.data.conditions[0].errorCode").value("E01"))
+                .andExpect(jsonPath("$.data.conditions[0].resolved").value(false))
+                .andExpect(jsonPath("$.data.conditions[0].files.length()").value(1))
+                .andReturn().getResponse().getContentAsString();
+        long fileId = om.readTree(resp).path("data").path("conditions").get(0).path("files").get(0).path("fileId").asLong();
+        byte[] served = mockMvc.perform(get("/mold-trial-cond-files/" + fileId).servletPath("/mold-trial-cond-files/" + fileId)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("inline")))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertArrayEquals(png, served);
+    }
+
+    /** Tổng {@code fileCount} khai báo trong {@code conditions} lệch với số {@code conditionFiles} thực nhận → 400. */
+    @Test
+    void conditionsFileCountMismatch400() throws Exception {
+        String conditions = "[{\"category\":\"Ba via\",\"fileCount\":2}]"; // khai 2 nhưng không gửi file nào
+        mockMvc.perform(multipart("/molds/1/trials")
+                        .param("type", "receive").param("conditions", conditions)
+                        .servletPath("/molds/1/trials").header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isBadRequest());
     }
 
