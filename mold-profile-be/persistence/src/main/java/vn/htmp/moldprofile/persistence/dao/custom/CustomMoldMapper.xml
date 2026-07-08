@@ -48,4 +48,36 @@
         WHERE del_flag = 0 AND status IS NOT NULL
         GROUP BY status
     </select>
+
+    <resultMap id="NewCountResult" type="vn.htmp.moldprofile.entity.projection.MoldNewCount">
+        <result column="total" property="total" jdbcType="BIGINT"/>
+        <result column="delayed" property="delayed" jdbcType="BIGINT"/>
+    </resultMap>
+    <select id="countNewMold" resultMap="NewCountResult">
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN EXISTS (
+                     SELECT 1 FROM mold_milestones ms
+                     WHERE ms.mold_id = m.mold_id AND ms.del_flag = 0
+                       AND ((ms.actual_date IS NOT NULL AND ms.actual_date &gt; ms.plan_date)
+                         OR (ms.actual_date IS NULL AND ms.plan_date IS NOT NULL AND ms.plan_date &lt; CURRENT_DATE)))
+                   THEN 1 ELSE 0 END) AS delayed
+        FROM molds m
+        WHERE m.del_flag = 0 AND m.stage IN ('develop','handover')
+    </select>
+
+    <resultMap id="NgTrialResult" type="vn.htmp.moldprofile.entity.projection.NgTrialRow">
+        <result column="mold_id" property="moldId" jdbcType="BIGINT"/>
+        <result column="code" property="code" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="ng_count" property="ngCount" jdbcType="BIGINT"/>
+    </resultMap>
+    <select id="topNgTrials" resultMap="NgTrialResult">
+        SELECT t.mold_id, m.code, m.name, COUNT(*) AS ng_count
+        FROM mold_trials t
+        JOIN molds m ON m.mold_id = t.mold_id AND m.del_flag = 0 AND m.stage IN ('develop','handover')
+        WHERE t.del_flag = 0 AND t.type = 'trial' AND t.result = 'NG'
+        GROUP BY t.mold_id, m.code, m.name
+        ORDER BY ng_count DESC
+        LIMIT 10
+    </select>
 </mapper>

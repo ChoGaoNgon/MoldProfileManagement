@@ -7,6 +7,7 @@ import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
+import vn.htmp.moldprofile.dto.mold.response.NewMoldKpiResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.util.Collection;
@@ -50,4 +51,10 @@ public interface MoldService {
 
     /** Thống kê đếm khuôn theo stage/status (Dashboard). */
     MoldSummaryResponse getSummary();
+
+    /**
+     * KPI khuôn mới (stage develop/handover): total/onTime/delayed (delayed = có ≥1 mốc đỏ)
+     * + top 10 khuôn mới nhiều lượt thử NG nhất (Dashboard).
+     */
+    NewMoldKpiResponse getNewMoldKpi();
 }
