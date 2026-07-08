@@ -29,6 +29,10 @@ public class RecordTrialDxo extends DXO {
 
     private Long milestoneId;
 
+    private String conditions;
+
+    private MultipartFile[] conditionFiles;
+
     @Override
     public <T extends PRM> T toPrm() {
         return null;

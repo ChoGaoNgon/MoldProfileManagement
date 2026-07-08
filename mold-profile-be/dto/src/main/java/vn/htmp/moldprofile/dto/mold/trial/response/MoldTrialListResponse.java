@@ -23,10 +23,12 @@ public class MoldTrialListResponse extends RESPONSE {
     @JsonProperty("data")
     private List<TrialData> data;
 
-    public static MoldTrialListResponse of(List<MoldTrial> trials, Map<Long, List<TrialFileData>> filesByTrial) {
+    public static MoldTrialListResponse of(List<MoldTrial> trials, Map<Long, List<TrialFileData>> filesByTrial,
+            Map<Long, List<ConditionData>> conditionsByTrial) {
         MoldTrialListResponse r = new MoldTrialListResponse();
         r.setData(trials.stream()
-                .map(t -> TrialData.of(t, filesByTrial.getOrDefault(t.getId(), List.of())))
+                .map(t -> TrialData.of(t, filesByTrial.getOrDefault(t.getId(), List.of()),
+                        conditionsByTrial.getOrDefault(t.getId(), List.of())))
                 .collect(Collectors.toList()));
         return r;
     }
@@ -45,8 +47,14 @@ public class MoldTrialListResponse extends RESPONSE {
         private String createdBy;
         private List<TrialFileData> files;
         private Long milestoneId;
+        private List<ConditionData> conditions;
 
+        /** Overload dùng khi chưa có "hiện trạng" cần điền (record() khi request không gửi {@code conditions}). */
         public static TrialData of(MoldTrial t, List<TrialFileData> files) {
+            return of(t, files, List.of());
+        }
+
+        public static TrialData of(MoldTrial t, List<TrialFileData> files, List<ConditionData> conditions) {
             TrialData d = new TrialData();
             d.setId(t.getId());
             d.setSeq(t.getSeq());
@@ -60,6 +68,7 @@ public class MoldTrialListResponse extends RESPONSE {
             d.setCreatedBy(t.getCreatedBy());
             d.setFiles(files);
             d.setMilestoneId(t.getMilestoneId());
+            d.setConditions(conditions);
             return d;
         }
     }
@@ -74,5 +83,21 @@ public class MoldTrialListResponse extends RESPONSE {
         // property "image". @JsonProperty ép lại đúng key "isImage" (test/FE bám theo key này).
         @JsonProperty("isImage")
         private boolean isImage;
+    }
+
+    /** 1 dòng "hiện trạng" ghi nhận theo trial (bảng động: hạng mục/mô tả/mã lỗi/nguyên nhân/ảnh). */
+    @Data
+    @AllArgsConstructor
+    public static class ConditionData {
+        private Long id;
+        private Integer seq;
+        private String category;
+        private String description;
+        private String errorCode;
+        private String cause;
+        // Lombok sinh getter isResolved() (chuẩn cho boolean, KHÔNG có tiền tố "is" trong tên field
+        // như TrialFileData.isImage) → Jackson map đúng property "resolved", không cần @JsonProperty.
+        private boolean resolved;
+        private List<TrialFileData> files;
     }
 }

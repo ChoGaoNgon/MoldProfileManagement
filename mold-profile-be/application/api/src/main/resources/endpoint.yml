@@ -30,6 +30,8 @@ endpoint:
     delete:    /cad-files/{fileId}
   mold_trial_file:
     download: /mold-trial-files/{fileId}
+  mold_trial_cond_file:
+    download: /mold-trial-cond-files/{fileId}
   document:
     list:              /documents
     create:            /documents

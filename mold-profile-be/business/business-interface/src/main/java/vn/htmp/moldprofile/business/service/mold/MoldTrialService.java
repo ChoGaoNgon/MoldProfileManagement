@@ -21,4 +21,10 @@ public interface MoldTrialService {
 
     /** Resource file vật lý để serve inline (đã verify qua {@link #trialFile(Long)}). */
     org.springframework.core.io.Resource download(Long fileId);
+
+    /** Metadata ảnh "hiện trạng"; 404 nếu không tồn tại hoặc không thuộc {@code mold_trial_condition_files} active. */
+    FileEntity conditionFile(Long fileId);
+
+    /** Resource file vật lý để serve inline (đã verify qua {@link #conditionFile(Long)}). */
+    org.springframework.core.io.Resource downloadCondition(Long fileId);
 }

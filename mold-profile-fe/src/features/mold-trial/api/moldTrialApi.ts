@@ -18,3 +18,9 @@ export async function fetchTrialFileBlob(fileId: number): Promise<Blob> {
   const { data } = await httpClient.get(`/mold-trial-files/${fileId}`, { responseType: 'blob' })
   return data as Blob
 }
+
+/** Tải ảnh đính kèm 1 "hiện trạng" (mold_trial_conditions). GET /mold-trial-cond-files/{fileId}. */
+export async function fetchTrialCondFileBlob(fileId: number): Promise<Blob> {
+  const { data } = await httpClient.get(`/mold-trial-cond-files/${fileId}`, { responseType: 'blob' })
+  return data as Blob
+}

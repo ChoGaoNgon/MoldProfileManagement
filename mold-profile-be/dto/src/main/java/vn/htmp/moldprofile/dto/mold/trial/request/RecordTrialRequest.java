@@ -49,6 +49,13 @@ public class RecordTrialRequest extends REQUEST {
     @Schema(description = "ID mốc kế hoạch ứng với lần ghi nhận này")
     private Long milestoneId;
 
+    @Schema(description = "Hiện trạng ghi nhận, JSON mảng "
+            + "[{category,description,errorCode,cause,fileCount}] — fileCount = số ảnh của dòng đó trong conditionFiles")
+    private String conditions;
+
+    @Schema(description = "File ảnh hiện trạng, phẳng theo thứ tự dòng trong conditions (chia theo fileCount)")
+    private MultipartFile[] conditionFiles;
+
     @Override
     public RecordTrialDxo toDxo() throws IllegalAccessException, InstantiationException, InvocationTargetException {
         RecordTrialDxo dxo = new RecordTrialDxo();
