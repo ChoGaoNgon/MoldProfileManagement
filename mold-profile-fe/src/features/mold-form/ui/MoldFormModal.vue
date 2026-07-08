@@ -195,10 +195,6 @@ const MOLD_INFO_SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'status', label: 'Trạng thái', select: MOLD_STATUS_OPTIONS },
     ],
   },
-  { title: 'Kế hoạch', fields: [
-    { key: 'planInspectDate', label: 'Hạn kiểm tra', date: true },
-    { key: 'planMpDate', label: 'Hạn bàn giao / chạy MP', date: true },
-  ] },
 ]
 
 /** Section "Thông tin bảo dưỡng" — tách xuống dưới cùng để phân biệt với thông tin khuôn. */

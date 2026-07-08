@@ -76,8 +76,6 @@ export interface MoldDetail {
   maxMaintDays?: number | null
   maintNote?: string | null
   note?: string | null
-  planInspectDate?: string | null
-  planMpDate?: string | null
   createdAt?: string | null
   updatedAt?: string | null
 }
