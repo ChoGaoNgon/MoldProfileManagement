@@ -25,7 +25,8 @@ export function useMoldTrials(moldId: MaybeRefOrGetter<number>) {
   })
 
   const resolveCondition = useMutation({
-    mutationFn: (p: { conditionId: number; resolved: boolean }) => patchConditionResolved(p.conditionId, p.resolved),
+    mutationFn: (p: { conditionId: number; resolved: boolean; resolvedAt: string | null }) =>
+      patchConditionResolved(p.conditionId, p.resolved, p.resolvedAt),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['mold-trials', idRef.value] }),
   })
 
@@ -36,7 +37,8 @@ export function useMoldTrials(moldId: MaybeRefOrGetter<number>) {
     record: (form: FormData) => record.mutateAsync(form),
     isRecording: record.isPending,
     recordError: record.error,
-    toggleResolved: (conditionId: number, resolved: boolean) => resolveCondition.mutateAsync({ conditionId, resolved }),
+    toggleResolved: (conditionId: number, resolved: boolean, resolvedAt: string | null) =>
+      resolveCondition.mutateAsync({ conditionId, resolved, resolvedAt }),
     isResolving: resolveCondition.isPending,
   }
 }

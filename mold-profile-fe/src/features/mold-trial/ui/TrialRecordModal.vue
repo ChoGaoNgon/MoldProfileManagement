@@ -15,13 +15,13 @@ const emit = defineEmits<{ close: []; submit: [FormData] }>()
 
 const isTrial = computed(() => props.type === 'trial')
 const isSend = computed(() => props.type === 'send')
+const isReceive = computed(() => props.type === 'receive')
 
 function today(): string {
   const d = new Date(); const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 const result = ref<string>('OK')
-const defects = ref('')
 const place = ref('')
 const note = ref('')
 const eventDate = ref(today())
@@ -35,7 +35,7 @@ const conditionRows = ref<ConditionRow[]>([])
 
 // Reset khi mở lại
 watch(() => props.open, (o) => {
-  if (o) { result.value = 'OK'; defects.value = ''; place.value = ''; note.value = ''; eventDate.value = today(); milestoneId.value = ''; conditionRows.value = []; clearFiles() }
+  if (o) { result.value = 'OK'; place.value = ''; note.value = ''; eventDate.value = today(); milestoneId.value = ''; conditionRows.value = []; clearFiles() }
 })
 
 const milestoneItems = computed(() => [
@@ -84,7 +84,7 @@ function iconFor(name: string): string {
 function onSubmit(): void {
   const fd = new FormData()
   fd.append('type', props.type)
-  if (isTrial.value) { fd.append('result', result.value); if (defects.value) fd.append('defects', defects.value) }
+  if (isTrial.value) fd.append('result', result.value)
   if (isSend.value && place.value) fd.append('place', place.value)
   if (note.value) fd.append('note', note.value)
   fd.append('eventDate', eventDate.value)
@@ -108,11 +108,6 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
         <label class="text-xs font-semibold text-ink-soft">Kết quả *</label>
         <AppSelect v-model="result" :items="RESULT_ITEMS" />
       </div>
-      <div v-if="isTrial" class="flex flex-col gap-1">
-        <label class="text-xs font-semibold text-ink-soft">Các lỗi NG (mỗi dòng một lỗi)</label>
-        <textarea v-model="defects" rows="3" placeholder="Ba via tại đường phân khuôn&#10;Thiếu nhựa góc R"
-          class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none" />
-      </div>
       <div v-if="isSend" class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Nơi sửa</label>
         <AppInput v-model="place" placeholder="Xưởng cơ khí khuôn HTMP — Tổ sửa khuôn 2" />
@@ -126,9 +121,9 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
         <AppSelect v-model="milestoneId" :items="milestoneItems" placeholder="Chọn mốc…" />
       </div>
 
-      <div class="flex flex-col gap-2">
-        <label class="text-xs font-semibold text-ink-soft">Ghi nhận hiện trạng</label>
-        <ConditionEditor v-model="conditionRows" />
+      <div v-if="isReceive || isTrial" class="flex flex-col gap-2">
+        <label class="text-xs font-semibold text-ink-soft">{{ isTrial ? 'Ghi nhận hiện trạng NG' : 'Ghi nhận hiện trạng' }}</label>
+        <ConditionEditor v-model="conditionRows" :mode="isTrial ? 'ng' : 'basic'" />
       </div>
 
       <div class="flex flex-col gap-1">

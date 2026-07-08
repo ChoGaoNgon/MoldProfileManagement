@@ -1,10 +1,25 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { TrialCondition } from '@/entities/trial'
 import AppCheckbox from '@/shared/components/AppCheckbox.vue'
+import AppInput from '@/shared/components/AppInput.vue'
 import TrialCondFileThumb from './TrialCondFileThumb.vue'
 
-defineProps<{ conditions: TrialCondition[] }>()
-const emit = defineEmits<{ 'toggle-resolved': [payload: { conditionId: number; resolved: boolean }] }>()
+// 'basic' (receive/send/fixed): chỉ 4 cột đọc — không theo dõi mã lỗi/nguyên nhân/giải quyết.
+// 'ng' (trial): đủ 7 cột, có checkbox + ngày xử lý cho từng lỗi NG.
+const props = withDefaults(defineProps<{ conditions: TrialCondition[]; mode?: 'basic' | 'ng' }>(), { mode: 'ng' })
+const emit = defineEmits<{
+  'toggle-resolved': [payload: { conditionId: number; resolved: boolean; resolvedAt: string | null }]
+}>()
+
+const isNg = computed(() => props.mode === 'ng')
+
+/** Ngày hôm nay dạng yyyy-MM-dd theo giờ local — mặc định khi tick giải quyết mà chưa chọn ngày. */
+function today(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
 </script>
 
 <template>
@@ -16,9 +31,9 @@ const emit = defineEmits<{ 'toggle-resolved': [payload: { conditionId: number; r
           <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Hạng mục</th>
           <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Mô tả thực tế</th>
           <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Hình ảnh</th>
-          <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Mã lỗi</th>
-          <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Nguyên nhân</th>
-          <th class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Tình hình giải quyết</th>
+          <th v-if="isNg" class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Mã lỗi</th>
+          <th v-if="isNg" class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Nguyên nhân</th>
+          <th v-if="isNg" class="px-2 py-1.5 text-left text-[11px] font-semibold text-ink-soft">Tình hình giải quyết</th>
         </tr>
       </thead>
       <tbody>
@@ -31,14 +46,22 @@ const emit = defineEmits<{ 'toggle-resolved': [payload: { conditionId: number; r
               <TrialCondFileThumb v-for="f in c.files" :key="f.fileId" :file="f" />
             </div>
           </td>
-          <td class="px-2 py-1.5 text-ink-soft">{{ c.errorCode }}</td>
-          <td class="px-2 py-1.5 text-ink-soft">{{ c.cause }}</td>
-          <td class="px-2 py-1.5">
-            <AppCheckbox
-              :model-value="c.resolved"
-              :label="c.resolved ? 'Đã giải quyết' : 'Chưa'"
-              @update:model-value="(v) => emit('toggle-resolved', { conditionId: c.id, resolved: v })"
-            />
+          <td v-if="isNg" class="px-2 py-1.5 text-ink-soft">{{ c.errorCode }}</td>
+          <td v-if="isNg" class="px-2 py-1.5 text-ink-soft">{{ c.cause }}</td>
+          <td v-if="isNg" class="px-2 py-1.5">
+            <div class="flex flex-col gap-1">
+              <AppCheckbox
+                :model-value="c.resolved"
+                :label="c.resolved ? 'Đã giải quyết' : 'Chưa'"
+                @update:model-value="(v) => emit('toggle-resolved', { conditionId: c.id, resolved: v, resolvedAt: v ? (c.resolvedAt ?? today()) : null })"
+              />
+              <AppInput
+                v-if="c.resolved"
+                type="date"
+                :model-value="c.resolvedAt ?? today()"
+                @update:model-value="(d) => emit('toggle-resolved', { conditionId: c.id, resolved: true, resolvedAt: (d as string) || today() })"
+              />
+            </div>
           </td>
         </tr>
       </tbody>

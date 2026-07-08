@@ -36,6 +36,8 @@ public class MoldTrialCondition implements Serializable {
 
     private Short delFlag;
 
+    private Date resolvedAt;
+
     private static final long serialVersionUID = 1L;
 
     public enum Column {
@@ -51,7 +53,8 @@ public class MoldTrialCondition implements Serializable {
         createdAt("created_at", "createdAt", "TIMESTAMP", false),
         updatedBy("updated_by", "updatedBy", "VARCHAR", false),
         updatedAt("updated_at", "updatedAt", "TIMESTAMP", false),
-        delFlag("del_flag", "delFlag", "SMALLINT", false);
+        delFlag("del_flag", "delFlag", "SMALLINT", false),
+        resolvedAt("resolved_at", "resolvedAt", "DATE", false);
 
         private static final String BEGINNING_DELIMITER = "\"";
 

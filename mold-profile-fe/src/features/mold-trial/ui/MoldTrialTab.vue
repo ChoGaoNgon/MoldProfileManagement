@@ -37,9 +37,9 @@ async function onSubmit(form: FormData): Promise<void> {
     toast.add({ title: 'Ghi nhận thất bại', color: 'error' })
   }
 }
-async function onToggleResolved(p: { conditionId: number; resolved: boolean }): Promise<void> {
+async function onToggleResolved(p: { conditionId: number; resolved: boolean; resolvedAt: string | null }): Promise<void> {
   try {
-    await toggleResolved(p.conditionId, p.resolved)
+    await toggleResolved(p.conditionId, p.resolved, p.resolvedAt)
   } catch (err) {
     log.warn('resolveFailed', { ...p, err })
     toast.add({ title: 'Cập nhật thất bại', color: 'error' })

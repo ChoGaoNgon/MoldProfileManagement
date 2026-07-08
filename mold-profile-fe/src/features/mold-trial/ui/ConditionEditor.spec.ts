@@ -24,4 +24,18 @@ describe('ConditionEditor', () => {
     const w = mount(ConditionEditor, { props: { modelValue: [] } })
     expect(w.text()).toContain('Chưa có hiện trạng')
   })
+
+  it('mode="basic": ẩn input Mã lỗi + Nguyên nhân', async () => {
+    const w = mount(ConditionEditor, { props: { modelValue: [], mode: 'basic' } })
+    await w.find('[data-testid="add-condition"]').trigger('click')
+    expect(w.find('input[placeholder="Mã lỗi"]').exists()).toBe(false)
+    expect(w.find('textarea[placeholder="Nguyên nhân"]').exists()).toBe(false)
+  })
+
+  it('mode="ng" (mặc định): hiện input Mã lỗi + Nguyên nhân', async () => {
+    const w = mount(ConditionEditor, { props: { modelValue: [] } })
+    await w.find('[data-testid="add-condition"]').trigger('click')
+    expect(w.find('input[placeholder="Mã lỗi"]').exists()).toBe(true)
+    expect(w.find('textarea[placeholder="Nguyên nhân"]').exists()).toBe(true)
+  })
 })

@@ -2,6 +2,8 @@ package vn.htmp.moldprofile.entity.projection;
 
 import lombok.Data;
 
+import java.util.Date;
+
 /** Projection {@code mold_trial_conditions} cho batch list "hiện trạng" theo tập trialId (order seq). */
 @Data
 public class TrialConditionRow {
@@ -13,4 +15,5 @@ public class TrialConditionRow {
     private String errorCode;
     private String cause;
     private Integer resolved;
+    private Date resolvedAt;
 }

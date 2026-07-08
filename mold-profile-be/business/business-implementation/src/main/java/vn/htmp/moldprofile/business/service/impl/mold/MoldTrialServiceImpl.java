@@ -217,7 +217,7 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
                 condFileData.add(new MoldTrialListResponse.TrialFileData(f.getId(), vf.original(), f.getContentType(), TrialFile.IMAGE_EXT.contains(vf.ext())));
             }
             result.add(new ConditionData(cond.getId(), cond.getSeq(), cond.getCategory(), cond.getDescription(),
-                    cond.getErrorCode(), cond.getCause(), false, condFileData));
+                    cond.getErrorCode(), cond.getCause(), false, null, condFileData));
         }
         return result;
     }
@@ -278,7 +278,7 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
             boolean resolved = r.getResolved() != null && r.getResolved() != 0;
             byTrial.computeIfAbsent(r.getTrialId(), k -> new ArrayList<>())
                     .add(new ConditionData(r.getId(), r.getSeq(), r.getCategory(), r.getDescription(), r.getErrorCode(),
-                            r.getCause(), resolved, filesByCondition.getOrDefault(r.getId(), List.of())));
+                            r.getCause(), resolved, r.getResolvedAt(), filesByCondition.getOrDefault(r.getId(), List.of())));
         }
         return byTrial;
     }
@@ -326,15 +326,17 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
             throw new ServiceException(HttpStatus.NOT_FOUND, "Không tìm thấy hiện trạng: " + dxo.getConditionId());
         }
         boolean resolved = Boolean.TRUE.equals(dxo.getResolved());
-        MoldTrialCondition patch = new MoldTrialCondition();
-        patch.setId(c.getId());
-        patch.setResolved(resolved ? (short) 1 : (short) 0);
-        moldTrialConditionMapper.updateByPrimaryKeySelective(patch);
-        log.info("ResolveCondition conditionId={} resolved={}", c.getId(), resolved);
+        c.setResolved(resolved ? (short) 1 : (short) 0);
+        // Bỏ tick → xóa hẳn ngày giải quyết (NULL). updateByPrimaryKeySelective (generated) BỎ QUA
+        // field null nên không set được resolved_at=NULL — dùng updateByPrimaryKey (FULL update trên
+        // entity đã selectByPrimaryKey ở trên, giữ nguyên các cột khác) để set null được.
+        c.setResolvedAt(resolved ? (dxo.getResolvedAt() != null ? dxo.getResolvedAt() : new Date()) : null);
+        moldTrialConditionMapper.updateByPrimaryKey(c);
+        log.info("ResolveCondition conditionId={} resolved={} resolvedAt={}", c.getId(), resolved, c.getResolvedAt());
         List<MoldTrialListResponse.TrialFileData> files =
                 filesByConditionIds(List.of(c.getId())).getOrDefault(c.getId(), List.of());
         return new ConditionData(c.getId(), c.getSeq(), c.getCategory(),
-                c.getDescription(), c.getErrorCode(), c.getCause(), resolved, files);
+                c.getDescription(), c.getErrorCode(), c.getCause(), resolved, c.getResolvedAt(), files);
     }
 
     private void ensureMoldExists(Long moldId) {
