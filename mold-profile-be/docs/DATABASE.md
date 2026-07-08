@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-07-08):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn, có thêm mốc kế hoạch `plan_inspect_date`/`plan_mp_date` cho thử khuôn NMD) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-07-08):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`mold_milestones`** (lịch mốc kế hoạch thử khuôn cấu hình per-khuôn — thay 2 cột `plan_inspect_date`/`plan_mp_date` đã gỡ) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -81,6 +81,7 @@ erDiagram
 | `mold_cad_files` | Link N–N khuôn ↔ file CAD | `id` |
 | `mold_trials` | **Thử khuôn (NMD)** — ghi nhận từng bước nhận/thử/gửi sửa/sửa xong | `id` |
 | `mold_trial_files` | Link N–N thử khuôn ↔ file đính kèm (ảnh/hồ sơ, tái dùng `files`) | `id` |
+| `mold_milestones` | **Lịch mốc kế hoạch thử khuôn** — mốc cấu hình per-khuôn (T0/T1/T2/LPP/EVT…), thay `plan_inspect_date`/`plan_mp_date` cũ | `id` |
 | `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm & thử khuôn | `id` |
 | `documents` | **Tài liệu** logic (thư viện chung, có nhiều version) | `id` |
 | `document_versions` | Phiên bản của tài liệu (trỏ `files`); hiện hành = `version_no` max active | `id` |
@@ -174,11 +175,10 @@ Thực thể xương sống. PK nghiệp vụ `mold_id` (BIGINT identity); `code
 | Định danh | `mold_id` PK · `code` UNIQUE · `name` · `customer` · `model` · `hi_code` · `die_no` |
 | Thông số NMD | `type` · `cavity` · `gate_type` · `hot_runner` · `runner_type VARCHAR(20)` · `water_screw` · `oil_valve` · `weight DECIMAL(10,2)` · `sprue_dia` · `locating_ring` · `size` · `surface` · `insert_sets` · `lifters` · `sliders` · `date_pins` · `connectors` · `gas_coils` · `date_year/month/day` · `mold_temp` · `plastic_color` · `plastic_prop` · `core_material` · `special_note TEXT` |
 | Tiếp nhận & vị trí | `receive_date` · `hsk_class` · `hsk_pos` · `mold_pos` · `condition` · `status` · `stage VARCHAR(20) NOT NULL DEFAULT 'develop'` |
-| Kế hoạch (NMD) | `plan_inspect_date DATE` · `plan_mp_date DATE` |
 | SX & bảo trì | `warranty_shots` · `total_shots DEFAULT 0` · `last_prod_date` · `last_maint_date` · `shots_at_last_maint` · `shots_after_maint` · `maint_shot_threshold DEFAULT 100000` · `max_maint_days DEFAULT 240` · `maint_note TEXT` · `note TEXT` |
 | Audit + soft delete | `created_by/updated_by VARCHAR(50)` · `created_at/updated_at` · `del_flag` |
 
-> `runner_type` (thêm ở migration `20260706120000`, slice 1 #57) = **kiểu runner Hot/Cold** — KHÁC `hot_runner` (số lượng runner nóng). `status` chuẩn hoá qua enum `EMoldStatus` (`framework/enums`): `active`/`maintenance`/`repair`/`stopped` ↔ Hoạt động/Bảo dưỡng/Sửa chữa/Dừng; khuôn tạo mới default `status=active`. `plan_inspect_date`/`plan_mp_date` (thêm ở migration `20260708100000`) = mốc ngày kế hoạch **hạn kiểm tra** / **hạn bàn giao-chạy MP** cho thử khuôn NMD (nullable, không ràng buộc thứ tự) — FE hiển thị ở section "Kế hoạch" trong form Sửa khuôn.
+> `runner_type` (thêm ở migration `20260706120000`, slice 1 #57) = **kiểu runner Hot/Cold** — KHÁC `hot_runner` (số lượng runner nóng). `status` chuẩn hoá qua enum `EMoldStatus` (`framework/enums`): `active`/`maintenance`/`repair`/`stopped` ↔ Hoạt động/Bảo dưỡng/Sửa chữa/Dừng; khuôn tạo mới default `status=active`. **`plan_inspect_date`/`plan_mp_date`** (thêm ở migration `20260708100000`, mốc kế hoạch đơn "hạn kiểm tra"/"hạn bàn giao-chạy MP") **đã bị DROP bởi migration `20260708120000`** (milestone plan slice 1) — thay bằng lịch mốc cấu hình per-khuôn ở bảng `mold_milestones` (xem bên dưới).
 
 **Index:** `UNIQUE (code)`; `INDEX (stage) WHERE del_flag=0`; `INDEX (customer) WHERE del_flag=0`. (`stage` ∈ develop/handover/production/maintenance/storage — enum `EMoldStage`.)
 
@@ -254,6 +254,26 @@ Ghi nhận từng bước thử khuôn tại NMD trước khi bàn giao SX: nh�
 | audit + `del_flag` | | |
 
 **Index:** `(trial_id) WHERE del_flag=0`; `(file_id) WHERE del_flag=0`. Whitelist ext (ảnh `jpg/jpeg/png/webp/gif` + hồ sơ `pdf/doc/docx/xls/xlsx`) + giới hạn ≤25MB ở `framework/constants/TrialFile`; ảnh (theo `IMAGE_EXT`) FE hiển thị thumbnail + lightbox, file khác hiển thị chip tải.
+
+### `mold_milestones` — lịch mốc kế hoạch thử khuôn (milestone plan, slice 1)
+Lịch mốc **cấu hình per-khuôn** (T0/T1/T2/LPP/EVT…, tên/số lượng mốc tùy khuôn) — thay cho 2 cột kế hoạch đơn `plan_inspect_date`/`plan_mp_date` đã DROP (xem bảng `molds`). Quản lý qua `GET/PUT /molds/{id}/milestones` (quyền `mold.view`/`mold.edit`); `PUT` là **bulk upsert theo `code`**: dòng có `code` trùng mốc active hiện có → UPDATE `label`/`seq`/`plan_date` (**GIỮ NGUYÊN** `actual_date`/`trial_id`); `code` mới → INSERT; mốc active cũ vắng mặt trong payload → soft-delete. Payload trùng `code` nhiều lần (2 dòng cùng code mới) → dedup last-wins (dòng sau update dòng trước, không tạo row mồ côi trùng code). `seq` do server gán lại theo thứ tự trong payload (KHÔNG nhận từ client).
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `mold_id` | BIGINT | NOT NULL, FK → `molds(mold_id)` | Khuôn sở hữu mốc |
+| `code` | VARCHAR(30) | NOT NULL | Mã mốc (vd `T0`/`T1`/`LPP`/`EVT`) — **định danh bất biến** dùng để upsert, KHÔNG đổi khi update |
+| `label` | VARCHAR(100) | null | Tên hiển thị mốc |
+| `seq` | INT | NOT NULL | Thứ tự hiển thị — server gán lại theo vị trí trong payload mỗi lần `PUT` |
+| `plan_date` | DATE | null | Ngày kế hoạch |
+| `actual_date` | DATE | null | Ngày thực tế — **chưa dùng ở S1** (để slice sau ghi khi link với `mold_trials`, hiện luôn null) |
+| `trial_id` | BIGINT | null, FK → `mold_trials(id)` | Thử khuôn tương ứng khi mốc hoàn thành — **chưa dùng ở S1**, để slice sau link |
+| `note` | VARCHAR(255) | null | Ghi chú |
+| audit + `del_flag` | | | như quy ước chung |
+
+> **Cờ `late` suy runtime** (KHÔNG lưu cột DB) — tính bằng SQL `CASE` ở `CustomMoldMilestoneMapper.findByMold`: `(actual_date IS NOT NULL AND actual_date > plan_date) OR (actual_date IS NULL AND plan_date IS NOT NULL AND plan_date < CURRENT_DATE)`. Dùng `CURRENT_DATE` (không phải hàm `now()`) để tương thích cả PostgreSQL lẫn H2 test. Response projection `MoldMilestoneView`/`MilestoneListResponse` map thành `boolean late`.
+
+**Index:** `mold_milestones (mold_id) WHERE del_flag = 0`.
 
 ### `activity_log` — nhật ký hoạt động
 Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)` / `forTrial(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`), **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`) và **ghi nhận thử khuôn** (`MoldTrialServiceImpl`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
@@ -366,8 +386,10 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260702100000_rbac_permission_config_routes.sql` | Seed `route_permissions` cho các endpoint màn Cấu hình quyền §3.7 (`/admin/permissions*`, `/admin/employees`, `/admin/permission-groups*`) gate `permission.manage` + backfill `category='Hệ thống'` cho `USER_READ`/`USER_WRITE` |
 | `20260706120000_expand_molds_runner_status.sql` | Thêm **`molds.runner_type VARCHAR(20)`** (kiểu runner Hot/Cold, slice 1 #57) + backfill `status='active'` cho khuôn chưa có trạng thái + seed route `GET /molds/export` → `mold.view` |
 | `20260707000000_route_mold_summary.sql` | Seed route `GET /molds/summary` → `mold.view` (thống kê đếm khuôn, dashboard v1); không đổi schema |
-| `20260708100000_add_mold_plan_dates.sql` | Thêm **`molds.plan_inspect_date`** / **`plan_mp_date`** (DATE, mốc kế hoạch thử khuôn NMD) |
+| `20260708100000_add_mold_plan_dates.sql` | Thêm **`molds.plan_inspect_date`** / **`plan_mp_date`** (DATE, mốc kế hoạch thử khuôn NMD) — **đã DROP bởi `20260708120000`** |
 | `20260708110000_create_mold_trials.sql` | Bảng **`mold_trials`** + **`mold_trial_files`** (thử khuôn NMD, tái dùng `files`) + seed routes `/molds/{id}/trials*` → `mold.view/edit`, `/mold-trial-files/{fileId}` → `mold.view` |
+| `20260708120000_drop_plan_dates.sql` | **Milestone plan slice 1**: DROP **`molds.plan_inspect_date`** / **`plan_mp_date`** — thay bằng lịch mốc cấu hình (`mold_milestones`) |
+| `20260708130000_create_mold_milestones.sql` | Bảng **`mold_milestones`** (lịch mốc kế hoạch thử khuôn per-khuôn, FK `mold_trials` cho slice sau) + seed routes `/molds/{id}/milestones` (GET→`mold.view`, PUT→`mold.edit`) |
 
 ## Ghi chú / việc còn lại
 
