@@ -1,7 +1,14 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 vi.mock('./TrialFileThumb.vue', () => ({ default: { name: 'TrialFileThumb', props: ['file'], template: '<div class="thumb-stub" />' } }))
-vi.mock('./ConditionTable.vue', () => ({ default: { name: 'ConditionTable', props: ['conditions'], template: '<div class="condition-table-stub" />' } }))
+vi.mock('./ConditionTable.vue', () => ({
+  default: {
+    name: 'ConditionTable',
+    props: ['conditions'],
+    emits: ['toggle-resolved'],
+    template: '<div class="condition-table-stub" @click="$emit(\'toggle-resolved\', { conditionId: 1, resolved: true })" />',
+  },
+}))
 import TrialTimeline from './TrialTimeline.vue'
 import type { MoldTrial } from '@/entities/trial'
 const trials: MoldTrial[] = [
@@ -29,5 +36,10 @@ describe('TrialTimeline', () => {
   it('trial không có conditions → không hiện ConditionTable', () => {
     const w = mount(TrialTimeline, { props: { trials, loading: false } })
     expect(w.find('.condition-table-stub').exists()).toBe(false)
+  })
+  it('re-emit toggle-resolved từ ConditionTable', async () => {
+    const w = mount(TrialTimeline, { props: { trials: trialsWithConditions, loading: false } })
+    await w.find('.condition-table-stub').trigger('click')
+    expect(w.emitted('toggle-resolved')?.[0]).toEqual([{ conditionId: 1, resolved: true }])
   })
 })

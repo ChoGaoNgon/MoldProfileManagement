@@ -28,20 +28,27 @@ const conditions: TrialCondition[] = [
 ]
 
 describe('ConditionTable', () => {
-  it('render cột STT/Hạng mục/Mô tả/Mã lỗi/Nguyên nhân + trạng thái resolved', () => {
+  it('render cột STT/Hạng mục/Mô tả/Mã lỗi/Nguyên nhân', () => {
     const w = mount(ConditionTable, { props: { conditions } })
     const text = w.text()
     expect(text).toContain('Ba via')
     expect(text).toContain('Ba via tại đường phân khuôn')
     expect(text).toContain('E01')
     expect(text).toContain('Khuôn mòn')
-    expect(text).toContain('Chưa')
-    expect(text).toContain('Đã giải quyết')
     expect(w.find('.cond-thumb-stub').exists()).toBe(true)
   })
 
   it('rỗng → không render bảng', () => {
     const w = mount(ConditionTable, { props: { conditions: [] } })
     expect(w.find('table').exists()).toBe(false)
+  })
+
+  it('checkbox theo resolved + emit toggle-resolved khi click', async () => {
+    const w = mount(ConditionTable, { props: { conditions } })
+    const boxes = w.findAll('input[type=checkbox]')
+    expect(boxes).toHaveLength(2)
+    expect((boxes[1]!.element as HTMLInputElement).checked).toBe(true)
+    await boxes[0]!.setValue(true)
+    expect(w.emitted('toggle-resolved')?.[0]).toEqual([{ conditionId: 1, resolved: true }])
   })
 })
