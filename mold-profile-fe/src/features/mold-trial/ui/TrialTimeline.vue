@@ -4,6 +4,7 @@ import { TRIAL_TYPE_LABEL, trialResultToBadgeCode } from '@/entities/trial'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
 import TrialFileThumb from './TrialFileThumb.vue'
 import ConditionTable from './ConditionTable.vue'
+import NgStat from './NgStat.vue'
 
 defineProps<{ trials: MoldTrial[]; loading: boolean }>()
 const emit = defineEmits<{
@@ -22,13 +23,6 @@ function fmt(d: string): string {
 }
 function defectLines(defects: string | null | undefined): string[] {
   return defects ? defects.split('\n').map((s) => s.trim()).filter(Boolean) : []
-}
-
-/** % NG đã giải quyết trong 1 lần thử (chỉ có ý nghĩa với `type='trial'`). */
-function ngProgress(t: MoldTrial): { done: number; total: number; pct: number } {
-  const total = t.conditions?.length ?? 0
-  const done = t.conditions?.filter((c) => c.resolved).length ?? 0
-  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 }
 }
 </script>
 
@@ -52,14 +46,12 @@ function ngProgress(t: MoldTrial): { done: number; total: number; pct: number } 
         <div v-if="t.files.length" class="mt-2 flex flex-wrap gap-2">
           <TrialFileThumb v-for="f in t.files" :key="f.fileId" :file="f" />
         </div>
-        <div v-if="t.type === 'trial' && t.conditions?.length" class="mt-2 flex flex-col gap-1">
-          <span class="text-[11px] text-ink-soft">
-            Đã giải quyết {{ ngProgress(t).done }}/{{ ngProgress(t).total }} NG · {{ ngProgress(t).pct }}%
-          </span>
-          <div class="h-1.5 rounded bg-line">
-            <div :style="{ width: ngProgress(t).pct + '%' }" class="h-full rounded bg-brand-500" />
-          </div>
-        </div>
+        <NgStat
+          v-if="t.type === 'trial' && t.conditions?.length"
+          class="mt-2"
+          :total="t.conditions.length"
+          :done="t.conditions.filter((c) => c.resolved).length"
+        />
         <ConditionTable
           v-if="t.conditions?.length"
           :conditions="t.conditions"

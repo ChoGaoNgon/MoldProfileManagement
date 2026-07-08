@@ -52,17 +52,21 @@ describe('TrialTimeline', () => {
     await w.find('.condition-table-stub').trigger('click')
     expect(w.emitted('toggle-resolved')?.[0]).toEqual([{ conditionId: 1, resolved: true, resolvedAt: '2026-08-01' }])
   })
-  it('trial type=trial có 3 conditions (1 resolved) → hiện "1/3" + "33%"', () => {
+  it('trial type=trial có 3 conditions (1 resolved) → hiện NgStat total=3, done=1, pending=2', () => {
     const w = mount(TrialTimeline, { props: { trials: trialsWithProgress, loading: false } })
     const text = w.text()
-    expect(text).toContain('1/3')
-    expect(text).toContain('33%')
+    expect(text).toContain('Vấn đề')
+    expect(text).toContain('Đã đóng')
+    expect(text).toContain('Chờ xử lý')
+    expect(text).toContain('3') // total
+    expect(text).toContain('1') // done
+    expect(text).toContain('2') // pending
   })
-  it('trial không có conditions → không hiện progress', () => {
+  it('trial không có conditions → không hiện NgStat', () => {
     const w = mount(TrialTimeline, { props: { trials, loading: false } })
-    expect(w.text()).not.toContain('Đã giải quyết')
+    expect(w.text()).not.toContain('Chờ xử lý')
   })
-  it('type khác (không phải trial) có conditions → không hiện progress', () => {
+  it('type khác (không phải trial) có conditions → không hiện NgStat', () => {
     const receiveWithConditions: MoldTrial[] = [
       {
         id: 2, seq: 1, type: 'receive', eventDate: '2026-08-01', createdBy: 'e1', files: [],
@@ -70,6 +74,6 @@ describe('TrialTimeline', () => {
       },
     ]
     const w = mount(TrialTimeline, { props: { trials: receiveWithConditions, loading: false } })
-    expect(w.text()).not.toContain('Đã giải quyết')
+    expect(w.text()).not.toContain('Chờ xử lý')
   })
 })
