@@ -13,12 +13,14 @@ export function useMoldList(
   pageNum: MaybeRefOrGetter<number>,
   keyword: MaybeRefOrGetter<string>,
   stage: MaybeRefOrGetter<string>,
+  delayed: MaybeRefOrGetter<boolean> = false,
 ) {
   const params = computed(() => ({
     pageNum: toValue(pageNum),
     pageSize: MOLD_PAGE_SIZE,
     keyword: toValue(keyword) || undefined,
     stage: toValue(stage) || undefined,
+    delayed: toValue(delayed) || undefined,
   }))
 
   const query = useQuery({

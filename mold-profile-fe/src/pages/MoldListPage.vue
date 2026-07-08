@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useMoldList, MoldListTable, MOLD_PAGE_SIZE, exportMolds, fetchMoldDetail } from '@/features/mold-list'
 import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
@@ -7,6 +8,7 @@ import type { MoldListItem } from '@/entities/mold'
 import { STAGE_LABEL, type MoldStage } from '@/entities/mold'
 import AppButton from '@/shared/components/AppButton.vue'
 import AppInput from '@/shared/components/AppInput.vue'
+import AppCheckbox from '@/shared/components/AppCheckbox.vue'
 import { createLogger } from '@/shared/utils/logger'
 
 const props = defineProps<{ stage: string; title: string }>()
@@ -15,16 +17,31 @@ const log = createLogger('mold-list-page')
 // Giai đoạn hiện 1 lần ở tiêu đề (danh sách đã lọc theo stage nên không lặp lại từng dòng).
 const stageBadge = computed(() => STAGE_LABEL[props.stage as MoldStage] ?? props.stage)
 const toast = useToast()
+const route = useRoute()
+const router = useRouter()
 
 const pageNum = ref(1)
 const keyword = ref('')
-const { molds, page, isLoading, isFetching } = useMoldList(pageNum, keyword, () => props.stage)
+// Khởi tạo từ query để share link/refresh giữ nguyên filter (vd link từ KPI "chậm mốc" ở Dashboard).
+const delayedOnly = ref(route.query.delayed === '1')
+const { molds, page, isLoading, isFetching } = useMoldList(
+  pageNum,
+  keyword,
+  () => props.stage,
+  () => delayedOnly.value,
+)
 
 const startIndex = computed(() => (pageNum.value - 1) * MOLD_PAGE_SIZE)
 
 // Đổi từ khóa tìm kiếm phải quay về trang 1 — tránh trang hiện tại vượt quá tổng số trang mới.
 watch(keyword, () => {
   pageNum.value = 1
+})
+
+// Đổi filter delayed cũng phải quay về trang 1, đồng thời đồng bộ lên URL để share/refresh giữ filter.
+watch(delayedOnly, (v) => {
+  pageNum.value = 1
+  router.replace({ query: { ...route.query, delayed: v ? '1' : undefined } })
 })
 
 // Modal Thêm/Sửa
@@ -97,6 +114,7 @@ async function onExport(): Promise<void> {
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <AppInput v-model="keyword" placeholder="Tìm mã / tên / khách hàng…" class="w-full sm:w-64" />
+        <AppCheckbox v-model="delayedOnly" label="Chỉ hiện bị chậm" />
         <AppButton variant="primary" icon="add" @click="openCreate">Thêm mới</AppButton>
         <AppButton variant="secondary" icon="download" :loading="isExporting" @click="onExport">
           Xuất Excel
