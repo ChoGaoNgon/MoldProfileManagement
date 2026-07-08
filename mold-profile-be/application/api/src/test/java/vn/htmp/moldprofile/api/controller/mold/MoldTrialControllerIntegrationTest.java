@@ -251,6 +251,39 @@ class MoldTrialControllerIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    /**
+     * PATCH resolve nhận thêm {@code resolvedAt} (ngày FE nhập tay) — set khi tick, xóa (NULL)
+     * khi bỏ tick. Verify cả JSON response lẫn cột DB (custom full update phải set NULL được,
+     * KHÔNG dùng {@code updateByPrimaryKeySelective} — method đó bỏ qua field null).
+     */
+    @Test
+    void resolveConditionSetsResolvedAt() throws Exception {
+        long condId = seedOneCondition();
+        mockMvc.perform(patch("/mold-trial-conditions/" + condId).servletPath("/mold-trial-conditions/" + condId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":true,\"resolvedAt\":\"2026-08-15\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.resolved").value(true))
+                .andExpect(jsonPath("$.data.resolvedAt").value(org.hamcrest.Matchers.startsWith("2026-08-15")));
+        // bỏ tick → resolved_at null
+        mockMvc.perform(patch("/mold-trial-conditions/" + condId).servletPath("/mold-trial-conditions/" + condId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":false,\"resolvedAt\":null}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.resolved").value(false));
+        Object ra = jdbc.queryForMap("SELECT resolved_at FROM mold_trial_conditions WHERE id=?", condId).get("resolved_at");
+        org.junit.jupiter.api.Assertions.assertNull(ra, "resolved_at phải null sau khi bỏ tick");
+    }
+
+    /** Tick "đã giải quyết" nhưng không gửi {@code resolvedAt} → server mặc định hôm nay. */
+    @Test
+    void resolveTrueWithoutDateDefaultsToday() throws Exception {
+        long condId = seedOneCondition();
+        mockMvc.perform(patch("/mold-trial-conditions/" + condId).servletPath("/mold-trial-conditions/" + condId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":true}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.resolvedAt").isNotEmpty());
+    }
+
     /** Ghi nhận 1 trial kèm 1 "hiện trạng" (0 file, cho gọn) → trả {@code conditions[0].id}. */
     private long seedOneCondition() throws Exception {
         String conditions = "[{\"category\":\"Ba via\",\"description\":\"Via o canh khuon\","

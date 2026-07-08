@@ -1,5 +1,6 @@
 package vn.htmp.moldprofile.dto.mold.trial.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -98,6 +99,8 @@ public class MoldTrialListResponse extends RESPONSE {
         // Lombok sinh getter isResolved() (chuẩn cho boolean, KHÔNG có tiền tố "is" trong tên field
         // như TrialFileData.isImage) → Jackson map đúng property "resolved", không cần @JsonProperty.
         private boolean resolved;
+        @JsonFormat(pattern = "yyyy-MM-dd")
+        private Date resolvedAt;
         private List<TrialFileData> files;
     }
 }

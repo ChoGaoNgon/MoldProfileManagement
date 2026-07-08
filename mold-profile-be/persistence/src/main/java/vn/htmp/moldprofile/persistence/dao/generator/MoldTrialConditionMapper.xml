@@ -15,6 +15,7 @@
     <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
     <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
     <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
+    <result column="resolved_at" jdbcType="DATE" property="resolvedAt" />
   </resultMap>
   <sql id="Example_Where_Clause">
     <where>
@@ -76,7 +77,7 @@
   </sql>
   <sql id="Base_Column_List">
     id, trial_id, seq, category, description, error_code, cause, resolved, created_by, 
-    created_at, updated_by, updated_at, del_flag
+    created_at, updated_by, updated_at, del_flag, resolved_at
   </sql>
   <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.MoldTrialConditionCriteria" resultMap="BaseResultMap">
     select
@@ -112,13 +113,13 @@
     insert into mold_trial_conditions (trial_id, seq, category, 
       description, error_code, cause, 
       resolved, created_by, created_at, 
-      updated_by, updated_at, del_flag
-      )
+      updated_by, updated_at, del_flag, 
+      resolved_at)
     values (#{trialId,jdbcType=BIGINT}, #{seq,jdbcType=INTEGER}, #{category,jdbcType=VARCHAR}, 
       #{description,jdbcType=VARCHAR}, #{errorCode,jdbcType=VARCHAR}, #{cause,jdbcType=VARCHAR}, 
       #{resolved,jdbcType=SMALLINT}, #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, 
-      #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}
-      )
+      #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}, 
+      #{resolvedAt,jdbcType=DATE})
   </insert>
   <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MoldTrialCondition" useGeneratedKeys="true">
     insert into mold_trial_conditions
@@ -159,6 +160,9 @@
       <if test="delFlag != null">
         del_flag,
       </if>
+      <if test="resolvedAt != null">
+        resolved_at,
+      </if>
     </trim>
     <trim prefix="values (" suffix=")" suffixOverrides=",">
       <if test="trialId != null">
@@ -196,6 +200,9 @@
       </if>
       <if test="delFlag != null">
         #{delFlag,jdbcType=SMALLINT},
+      </if>
+      <if test="resolvedAt != null">
+        #{resolvedAt,jdbcType=DATE},
       </if>
     </trim>
   </insert>
@@ -247,6 +254,9 @@
       <if test="record.delFlag != null">
         del_flag = #{record.delFlag,jdbcType=SMALLINT},
       </if>
+      <if test="record.resolvedAt != null">
+        resolved_at = #{record.resolvedAt,jdbcType=DATE},
+      </if>
     </set>
     <if test="_parameter != null">
       <include refid="Update_By_Example_Where_Clause" />
@@ -266,7 +276,8 @@
       created_at = #{record.createdAt,jdbcType=TIMESTAMP},
       updated_by = #{record.updatedBy,jdbcType=VARCHAR},
       updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
-      del_flag = #{record.delFlag,jdbcType=SMALLINT}
+      del_flag = #{record.delFlag,jdbcType=SMALLINT},
+      resolved_at = #{record.resolvedAt,jdbcType=DATE}
     <if test="_parameter != null">
       <include refid="Update_By_Example_Where_Clause" />
     </if>
@@ -310,6 +321,9 @@
       <if test="delFlag != null">
         del_flag = #{delFlag,jdbcType=SMALLINT},
       </if>
+      <if test="resolvedAt != null">
+        resolved_at = #{resolvedAt,jdbcType=DATE},
+      </if>
     </set>
     where id = #{id,jdbcType=BIGINT}
   </update>
@@ -326,7 +340,8 @@
       created_at = #{createdAt,jdbcType=TIMESTAMP},
       updated_by = #{updatedBy,jdbcType=VARCHAR},
       updated_at = #{updatedAt,jdbcType=TIMESTAMP},
-      del_flag = #{delFlag,jdbcType=SMALLINT}
+      del_flag = #{delFlag,jdbcType=SMALLINT},
+      resolved_at = #{resolvedAt,jdbcType=DATE}
     where id = #{id,jdbcType=BIGINT}
   </update>
   <select id="selectByExampleWithRowbounds" parameterType="vn.htmp.moldprofile.entity.generator.MoldTrialConditionCriteria" resultMap="BaseResultMap">

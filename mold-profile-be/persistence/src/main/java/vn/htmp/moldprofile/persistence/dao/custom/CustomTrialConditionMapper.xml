@@ -10,6 +10,7 @@
         <result column="error_code" jdbcType="VARCHAR" property="errorCode"/>
         <result column="cause" jdbcType="VARCHAR" property="cause"/>
         <result column="resolved" jdbcType="SMALLINT" property="resolved"/>
+        <result column="resolved_at" jdbcType="DATE" property="resolvedAt"/>
     </resultMap>
     <resultMap id="FileRowResult" type="vn.htmp.moldprofile.entity.projection.TrialConditionFileRow">
         <result column="condition_id" jdbcType="BIGINT" property="conditionId"/>
@@ -19,7 +20,7 @@
         <result column="ext" jdbcType="VARCHAR" property="ext"/>
     </resultMap>
     <select id="findByTrialIds" resultMap="RowResult">
-        SELECT c.id, c.trial_id, c.seq, c.category, c.description, c.error_code, c.cause, c.resolved
+        SELECT c.id, c.trial_id, c.seq, c.category, c.description, c.error_code, c.cause, c.resolved, c.resolved_at
         FROM mold_trial_conditions c
         WHERE c.del_flag = 0 AND c.trial_id IN
         <foreach item="id" collection="trialIds" open="(" separator="," close=")">#{id}</foreach>

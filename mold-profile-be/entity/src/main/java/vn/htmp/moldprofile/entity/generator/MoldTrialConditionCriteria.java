@@ -2,6 +2,7 @@ package vn.htmp.moldprofile.entity.generator;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 
 public class MoldTrialConditionCriteria {
@@ -141,6 +142,32 @@ public class MoldTrialConditionCriteria {
                 throw new RuntimeException("Between values for " + property + " cannot be null");
             }
             criteria.add(new Criterion(condition, value1, value2));
+        }
+
+        protected void addCriterionForJDBCDate(String condition, Date value, String property) {
+            if (value == null) {
+                throw new RuntimeException("Value for " + property + " cannot be null");
+            }
+            addCriterion(condition, new java.sql.Date(value.getTime()), property);
+        }
+
+        protected void addCriterionForJDBCDate(String condition, List<Date> values, String property) {
+            if (values == null || values.size() == 0) {
+                throw new RuntimeException("Value list for " + property + " cannot be null or empty");
+            }
+            List<java.sql.Date> dateList = new ArrayList<java.sql.Date>();
+            Iterator<Date> iter = values.iterator();
+            while (iter.hasNext()) {
+                dateList.add(new java.sql.Date(iter.next().getTime()));
+            }
+            addCriterion(condition, dateList, property);
+        }
+
+        protected void addCriterionForJDBCDate(String condition, Date value1, Date value2, String property) {
+            if (value1 == null || value2 == null) {
+                throw new RuntimeException("Between values for " + property + " cannot be null");
+            }
+            addCriterion(condition, new java.sql.Date(value1.getTime()), new java.sql.Date(value2.getTime()), property);
         }
 
         public Criteria andIdIsNull() {
@@ -1370,6 +1397,96 @@ public class MoldTrialConditionCriteria {
 
         public Criteria andDelFlagNotBetween(Short value1, Short value2) {
             addCriterion("del_flag not between", value1, value2, "delFlag");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtIsNull() {
+            addCriterion("resolved_at is null");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtIsNotNull() {
+            addCriterion("resolved_at is not null");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtEqualTo(Date value) {
+            addCriterionForJDBCDate("resolved_at =", value, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtEqualToColumn(MoldTrialCondition.Column column) {
+            addCriterion(new StringBuilder("resolved_at = ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtNotEqualTo(Date value) {
+            addCriterionForJDBCDate("resolved_at <>", value, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtNotEqualToColumn(MoldTrialCondition.Column column) {
+            addCriterion(new StringBuilder("resolved_at <> ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtGreaterThan(Date value) {
+            addCriterionForJDBCDate("resolved_at >", value, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtGreaterThanColumn(MoldTrialCondition.Column column) {
+            addCriterion(new StringBuilder("resolved_at > ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtGreaterThanOrEqualTo(Date value) {
+            addCriterionForJDBCDate("resolved_at >=", value, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtGreaterThanOrEqualToColumn(MoldTrialCondition.Column column) {
+            addCriterion(new StringBuilder("resolved_at >= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtLessThan(Date value) {
+            addCriterionForJDBCDate("resolved_at <", value, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtLessThanColumn(MoldTrialCondition.Column column) {
+            addCriterion(new StringBuilder("resolved_at < ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtLessThanOrEqualTo(Date value) {
+            addCriterionForJDBCDate("resolved_at <=", value, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtLessThanOrEqualToColumn(MoldTrialCondition.Column column) {
+            addCriterion(new StringBuilder("resolved_at <= ").append(column.getEscapedColumnName()).toString());
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtIn(List<Date> values) {
+            addCriterionForJDBCDate("resolved_at in", values, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtNotIn(List<Date> values) {
+            addCriterionForJDBCDate("resolved_at not in", values, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtBetween(Date value1, Date value2) {
+            addCriterionForJDBCDate("resolved_at between", value1, value2, "resolvedAt");
+            return (Criteria) this;
+        }
+
+        public Criteria andResolvedAtNotBetween(Date value1, Date value2) {
+            addCriterionForJDBCDate("resolved_at not between", value1, value2, "resolvedAt");
             return (Criteria) this;
         }
 

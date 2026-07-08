@@ -4,6 +4,8 @@ import lombok.Data;
 import vn.htmp.moldprofile.dto.common.DXO;
 import vn.htmp.moldprofile.dto.common.PRM;
 
+import java.util.Date;
+
 @Data
 public class ResolveConditionDxo extends DXO {
 
@@ -11,6 +13,8 @@ public class ResolveConditionDxo extends DXO {
     private Long conditionId;
 
     private Boolean resolved;
+
+    private Date resolvedAt;
 
     @Override
     public <T extends PRM> T toPrm() {
