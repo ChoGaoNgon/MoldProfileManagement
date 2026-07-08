@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import AppInput from '@/shared/components/AppInput.vue'
 import AppButton from '@/shared/components/AppButton.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
@@ -12,6 +12,10 @@ export interface ConditionRow {
   cause: string
   files: File[]
 }
+
+const props = withDefaults(defineProps<{ mode?: 'basic' | 'ng' }>(), { mode: 'ng' })
+// basic (vd nhận bàn giao) không cần phân loại lỗi/nguyên nhân — chỉ trial (NG) mới cần.
+const isNg = computed(() => props.mode === 'ng')
 
 const model = defineModel<ConditionRow[]>({ default: () => [] })
 
@@ -87,13 +91,14 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
           <AppIcon name="close" :size="18" />
         </button>
       </div>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid gap-2" :class="isNg ? 'grid-cols-2' : 'grid-cols-1'">
         <AppInput
           :model-value="row.category"
           placeholder="Hạng mục"
           @update:model-value="(v: string) => update(i, 'category', v)"
         />
         <AppInput
+          v-if="isNg"
           :model-value="row.errorCode"
           placeholder="Mã lỗi"
           @update:model-value="(v: string) => update(i, 'errorCode', v)"
@@ -107,6 +112,7 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
         @input="update(i, 'description', ($event.target as HTMLTextAreaElement).value)"
       />
       <textarea
+        v-if="isNg"
         :value="row.cause"
         placeholder="Nguyên nhân"
         rows="2"
