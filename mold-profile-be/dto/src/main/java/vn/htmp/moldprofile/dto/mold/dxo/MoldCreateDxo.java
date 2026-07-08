@@ -21,7 +21,7 @@ public class MoldCreateDxo extends DXO {
             datePins, connectors, gasCoils, dateYear, dateMonth, dateDay, maxMaintDays;
     private BigDecimal weight;
     private Long warrantyShots, maintShotThreshold;
-    private Date receiveDate, planInspectDate, planMpDate;
+    private Date receiveDate;
 
     /** Khuôn mới luôn ở giai đoạn develop (spec §5); audit do AuditInterceptor điền. */
     public Mold toEntity() {
