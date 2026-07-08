@@ -3,6 +3,7 @@ import type { MoldTrial } from '@/entities/trial'
 import { TRIAL_TYPE_LABEL, trialResultToBadgeCode } from '@/entities/trial'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
 import TrialFileThumb from './TrialFileThumb.vue'
+import ConditionTable from './ConditionTable.vue'
 
 defineProps<{ trials: MoldTrial[]; loading: boolean }>()
 
@@ -41,6 +42,7 @@ function defectLines(defects: string | null | undefined): string[] {
         <div v-if="t.files.length" class="mt-2 flex flex-wrap gap-2">
           <TrialFileThumb v-for="f in t.files" :key="f.fileId" :file="f" />
         </div>
+        <ConditionTable v-if="t.conditions?.length" :conditions="t.conditions" />
       </div>
     </div>
   </div>
