@@ -65,6 +65,16 @@ class MoldMilestoneControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.length()").value(1));
     }
 
+    /** Part B: mốc đã ghi nhận actual_date (dù trễ plan) = đúng tiến độ, KHÔNG late. */
+    @Test
+    void milestoneWithActualNotLateEvenIfAfterPlan() throws Exception {
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,actual_date,del_flag,created_by,updated_by) "
+                + "VALUES (1,'T0',0,DATE '2026-07-01',DATE '2026-07-05',0,'system','system')");
+        mockMvc.perform(get("/molds/1/milestones").servletPath("/molds/1/milestones").header("Authorization","Bearer "+admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.code=='T0')].late").value(org.hamcrest.Matchers.hasItem(false)));
+    }
+
     @Test
     void putDeniedWithoutEdit() throws Exception {
         mockMvc.perform(put("/molds/1/milestones").servletPath("/molds/1/milestones")

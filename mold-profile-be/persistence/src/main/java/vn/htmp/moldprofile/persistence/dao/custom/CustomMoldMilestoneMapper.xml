@@ -12,10 +12,11 @@
         <result column="late" property="late" jdbcType="INTEGER"/>
     </resultMap>
     <!-- CURRENT_DATE (không phải CURRENT_DATE()/now()) để tương thích cả PostgreSQL lẫn H2 (MODE=PostgreSQL) ở test. -->
+    <!-- Mốc đã có actual_date (dù trễ plan) = đã ghi nhận thực tế → coi là đúng tiến độ, KHÔNG late.
+         late CHỈ khi chưa làm (actual_date NULL) và đã quá hạn plan_date. -->
     <select id="findByMold" resultMap="ViewResult">
         SELECT id, code, label, seq, plan_date, actual_date, trial_id,
-               CASE WHEN (actual_date IS NOT NULL AND actual_date &gt; plan_date)
-                      OR (actual_date IS NULL AND plan_date IS NOT NULL AND plan_date &lt; CURRENT_DATE)
+               CASE WHEN actual_date IS NULL AND plan_date IS NOT NULL AND plan_date &lt; CURRENT_DATE
                     THEN 1 ELSE 0 END AS late
         FROM mold_milestones
         WHERE mold_id = #{moldId} AND del_flag = 0
