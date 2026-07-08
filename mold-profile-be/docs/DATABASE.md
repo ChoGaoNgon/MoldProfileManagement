@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-07-08):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`mold_milestones`** (lịch mốc kế hoạch thử khuôn cấu hình per-khuôn — thay 2 cột `plan_inspect_date`/`plan_mp_date` đã gỡ) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-07-08):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`mold_milestones`** (lịch mốc kế hoạch thử khuôn cấu hình per-khuôn — thay 2 cột `plan_inspect_date`/`plan_mp_date` đã gỡ) + **`mold_trial_conditions`/`mold_trial_condition_files`** (ghi nhận hiện trạng thử khuôn slice 1 — bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân + ảnh, con của 1 trial, tái dùng `files`) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -82,6 +82,8 @@ erDiagram
 | `mold_trials` | **Thử khuôn (NMD)** — ghi nhận từng bước nhận/thử/gửi sửa/sửa xong | `id` |
 | `mold_trial_files` | Link N–N thử khuôn ↔ file đính kèm (ảnh/hồ sơ, tái dùng `files`) | `id` |
 | `mold_milestones` | **Lịch mốc kế hoạch thử khuôn** — mốc cấu hình per-khuôn (T0/T1/T2/LPP/EVT…), thay `plan_inspect_date`/`plan_mp_date` cũ | `id` |
+| `mold_trial_conditions` | **Hiện trạng thử khuôn** (slice 1) — bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân, con của 1 `mold_trials` | `id` |
+| `mold_trial_condition_files` | Link N–N hiện trạng ↔ file đính kèm (ảnh, tái dùng `files`) | `id` |
 | `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm & thử khuôn | `id` |
 | `documents` | **Tài liệu** logic (thư viện chung, có nhiều version) | `id` |
 | `document_versions` | Phiên bản của tài liệu (trỏ `files`); hiện hành = `version_no` max active | `id` |
@@ -276,6 +278,36 @@ Lịch mốc **cấu hình per-khuôn** (T0/T1/T2/LPP/EVT…, tên/số lượng
 
 **Index:** `mold_milestones (mold_id) WHERE del_flag = 0`.
 
+### `mold_trial_conditions` + `mold_trial_condition_files` — hiện trạng thử khuôn (slice 1)
+Ghi nhận **"hiện trạng"** (bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân + ảnh) đính kèm mỗi lần ghi nhận thử khuôn — con của 1 `mold_trials` (N dòng/trial). Nhận cùng lúc với trial gốc qua `POST /molds/{id}/trials`: field `conditions` là **JSON string** `[{category,description,errorCode,cause,fileCount}]`, `conditionFiles` là **mảng file phẳng** — `MoldTrialServiceImpl.recordConditions` chia lại theo `fileCount` từng dòng theo đúng thứ tự (tổng `fileCount` khai báo phải khớp số file thực nhận, lệch → 400). Tái dùng bảng **`files`** (không tạo bảng file riêng) qua bảng nối `mold_trial_condition_files`, cùng cơ chế `mold_trial_files`. **Upload đồng bộ** (SYNC, cùng transaction với trial gốc): validate ext + size **toàn bộ** `conditionFiles` trước (dùng chung hằng số `framework/constants/TrialFile` — KHÔNG có constants riêng cho condition), rồi mới insert từng condition + store file lần lượt (tránh file mồ côi nếu lỗi giữa chừng rồi rollback). File lưu `mold_trial_cond/{moldId}/{uuid}.{ext}` (khác thư mục `mold_trial/{moldId}/...` của file đính kèm trial gốc). API: `GET /mold-trial-cond-files/{fileId}` (`mold.view`, serve **inline**, verify file thuộc đúng condition qua `MoldTrialService.conditionFile`). `GET /molds/{id}/trials` trả thêm `conditions[]` trong mỗi `TrialData` (batch 2 query tổng, KHÔNG N+1). Route `PATCH /mold-trial-conditions/{conditionId}` (`mold.edit`) đã **seed sẵn** ở migration này nhưng **CHƯA có controller/service** — toggle `resolved` để slice 2.
+
+**`mold_trial_conditions`:**
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `trial_id` | BIGINT | NOT NULL, FK → `mold_trials(id)` | Lần ghi nhận thử khuôn chứa hiện trạng này |
+| `seq` | INT | NOT NULL | Thứ tự dòng — tính **per-trial** (reset về 1 mỗi lần ghi nhận), KHÁC `mold_trials.seq` (per-mold) |
+| `category` | VARCHAR(255) | null | Hạng mục |
+| `description` | TEXT | null | Mô tả |
+| `error_code` | VARCHAR(100) | null | Mã lỗi |
+| `cause` | TEXT | null | Nguyên nhân |
+| `resolved` | SMALLINT | NOT NULL, default 0 | Đã xử lý — mặc định 0 khi tạo; toggle qua `PATCH /mold-trial-conditions/{id}` (slice 2, **chưa implement**) |
+| audit + `del_flag` | | | như quy ước chung |
+
+**Index:** `(trial_id) WHERE del_flag = 0`.
+
+**`mold_trial_condition_files`** (link hiện trạng ↔ file):
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | BIGINT | **PK**, identity |
+| `condition_id` | BIGINT | NOT NULL, FK → `mold_trial_conditions(id)` |
+| `file_id` | BIGINT | NOT NULL, FK → `files(id)` |
+| audit + `del_flag` | | |
+
+**Index:** `(condition_id) WHERE del_flag = 0`. Whitelist ext/size dùng chung `framework/constants/TrialFile` với file đính kèm trial gốc (ảnh `jpg/jpeg/png/webp/gif` + hồ sơ `pdf/doc/docx/xls/xlsx`, ≤25MB).
+
 ### `activity_log` — nhật ký hoạt động
 Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)` / `forTrial(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`), **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`) và **ghi nhận thử khuôn** (`MoldTrialServiceImpl`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
 
@@ -392,6 +424,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260708120000_drop_plan_dates.sql` | **Milestone plan slice 1**: DROP **`molds.plan_inspect_date`** / **`plan_mp_date`** — thay bằng lịch mốc cấu hình (`mold_milestones`) |
 | `20260708130000_create_mold_milestones.sql` | Bảng **`mold_milestones`** (lịch mốc kế hoạch thử khuôn per-khuôn, FK `mold_trials` cho slice sau) + seed routes `/molds/{id}/milestones` (GET→`mold.view`, PUT→`mold.edit`) |
 | `20260708140000_link_trial_milestone.sql` | **Milestone plan slice 2**: thêm **`mold_trials.milestone_id`** (nullable, FK → `mold_milestones(id)`) — link ghi nhận thử khuôn với mốc kế hoạch tương ứng |
+| `20260708160000_create_mold_trial_conditions.sql` | **Ghi nhận hiện trạng thử khuôn slice 1**: bảng **`mold_trial_conditions`** + **`mold_trial_condition_files`** (tái dùng `files`) + seed routes `GET /mold-trial-cond-files/{fileId}`→`mold.view`, `PATCH /mold-trial-conditions/{conditionId}`→`mold.edit` (route PATCH seed sẵn cho slice 2, chưa có controller) |
 
 ## Ghi chú / việc còn lại
 
