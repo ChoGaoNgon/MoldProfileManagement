@@ -4,9 +4,9 @@ vi.mock('./TrialFileThumb.vue', () => ({ default: { name: 'TrialFileThumb', prop
 vi.mock('./ConditionTable.vue', () => ({
   default: {
     name: 'ConditionTable',
-    props: ['conditions'],
+    props: ['conditions', 'mode'],
     emits: ['toggle-resolved'],
-    template: '<div class="condition-table-stub" @click="$emit(\'toggle-resolved\', { conditionId: 1, resolved: true })" />',
+    template: '<div class="condition-table-stub" @click="$emit(\'toggle-resolved\', { conditionId: 1, resolved: true, resolvedAt: \'2026-08-01\' })" />',
   },
 }))
 import TrialTimeline from './TrialTimeline.vue'
@@ -15,7 +15,7 @@ const trials: MoldTrial[] = [
   { id:1, seq:1, type:'trial', result:'NG', trialNo:1, defects:'Ba via\nThiếu nhựa', eventDate:'2026-08-01', createdBy:'e1', files:[{fileId:1,originalName:'a.png',contentType:'image/png',isImage:true}] },
 ]
 const trialsWithConditions: MoldTrial[] = [
-  { ...trials[0]!, conditions: [{ id:1, seq:1, category:'Ba via', description:null, errorCode:null, cause:null, resolved:false, files:[] }] },
+  { ...trials[0]!, conditions: [{ id:1, seq:1, category:'Ba via', description:null, errorCode:null, cause:null, resolved:false, resolvedAt:null, files:[] }] },
 ]
 describe('TrialTimeline', () => {
   it('render T{n} + badge NG + defects + thumb', () => {
@@ -40,6 +40,6 @@ describe('TrialTimeline', () => {
   it('re-emit toggle-resolved từ ConditionTable', async () => {
     const w = mount(TrialTimeline, { props: { trials: trialsWithConditions, loading: false } })
     await w.find('.condition-table-stub').trigger('click')
-    expect(w.emitted('toggle-resolved')?.[0]).toEqual([{ conditionId: 1, resolved: true }])
+    expect(w.emitted('toggle-resolved')?.[0]).toEqual([{ conditionId: 1, resolved: true, resolvedAt: '2026-08-01' }])
   })
 })

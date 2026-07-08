@@ -6,7 +6,9 @@ import TrialFileThumb from './TrialFileThumb.vue'
 import ConditionTable from './ConditionTable.vue'
 
 defineProps<{ trials: MoldTrial[]; loading: boolean }>()
-const emit = defineEmits<{ 'toggle-resolved': [p: { conditionId: number; resolved: boolean }] }>()
+const emit = defineEmits<{
+  'toggle-resolved': [p: { conditionId: number; resolved: boolean; resolvedAt: string | null }]
+}>()
 
 function title(t: MoldTrial): string {
   const base = TRIAL_TYPE_LABEL[t.type]
@@ -46,6 +48,7 @@ function defectLines(defects: string | null | undefined): string[] {
         <ConditionTable
           v-if="t.conditions?.length"
           :conditions="t.conditions"
+          :mode="t.type === 'trial' ? 'ng' : 'basic'"
           @toggle-resolved="(p) => emit('toggle-resolved', p)"
         />
       </div>

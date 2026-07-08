@@ -19,6 +19,7 @@ export interface TrialCondition {
   errorCode: string | null
   cause: string | null
   resolved: boolean
+  resolvedAt: string | null
   files: TrialFile[]
 }
 

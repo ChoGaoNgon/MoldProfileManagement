@@ -13,7 +13,7 @@ vi.mock('./TrialTimeline.vue', () => ({
     name: 'TrialTimeline',
     props: ['trials', 'loading'],
     emits: ['toggle-resolved'],
-    template: '<div class="tl-stub" @click="$emit(\'toggle-resolved\', { conditionId: 1, resolved: true })" />',
+    template: '<div class="tl-stub" @click="$emit(\'toggle-resolved\', { conditionId: 1, resolved: true, resolvedAt: \'2026-08-01\' })" />',
   },
 }))
 vi.mock('./TrialRecordModal.vue', () => ({ default: { name:'TrialRecordModal', props:['open','type','milestones'], template:'<div />' } }))
@@ -45,6 +45,6 @@ describe('MoldTrialTab', () => {
   it('toggle-resolved từ TrialTimeline → gọi toggleResolved', async () => {
     const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
     await w.find('.tl-stub').trigger('click')
-    expect(toggleResolvedMock).toHaveBeenCalledWith(1, true)
+    expect(toggleResolvedMock).toHaveBeenCalledWith(1, true, '2026-08-01')
   })
 })
