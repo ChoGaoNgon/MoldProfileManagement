@@ -8,6 +8,7 @@ import AppSelect from '@/shared/components/AppSelect.vue'
 import AppInput from '@/shared/components/AppInput.vue'
 import AppButton from '@/shared/components/AppButton.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import ConditionEditor, { type ConditionRow } from './ConditionEditor.vue'
 
 const props = defineProps<{ open: boolean; type: TrialType; submitting?: boolean; milestones?: Milestone[] }>()
 const emit = defineEmits<{ close: []; submit: [FormData] }>()
@@ -30,10 +31,11 @@ const fileInput = ref<HTMLInputElement>()
 const dragging = ref(false)
 // '' = "Không gắn mốc" — khớp AppSelect model string|number|null + item value ''.
 const milestoneId = ref<number | string>('')
+const conditionRows = ref<ConditionRow[]>([])
 
 // Reset khi mở lại
 watch(() => props.open, (o) => {
-  if (o) { result.value = 'OK'; defects.value = ''; place.value = ''; note.value = ''; eventDate.value = today(); milestoneId.value = ''; clearFiles() }
+  if (o) { result.value = 'OK'; defects.value = ''; place.value = ''; note.value = ''; eventDate.value = today(); milestoneId.value = ''; conditionRows.value = []; clearFiles() }
 })
 
 const milestoneItems = computed(() => [
@@ -88,6 +90,11 @@ function onSubmit(): void {
   fd.append('eventDate', eventDate.value)
   if (milestoneId.value) fd.append('milestoneId', String(milestoneId.value))
   files.value.forEach((f) => fd.append('files', f))
+  // BE chia conditionFiles phẳng theo fileCount từng dòng (đúng thứ tự) — xem MoldTrialServiceImpl.record.
+  fd.append('conditions', JSON.stringify(conditionRows.value.map((r) => ({
+    category: r.category, description: r.description, errorCode: r.errorCode, cause: r.cause, fileCount: r.files.length,
+  }))))
+  conditionRows.value.forEach((r) => r.files.forEach((f) => fd.append('conditionFiles', f)))
   emit('submit', fd)
 }
 const RESULT_ITEMS = [{ value: 'OK', label: 'OK — Đạt' }, { value: 'NG', label: 'NG — Không đạt' }]
@@ -118,6 +125,12 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
         <label class="text-xs font-semibold text-ink-soft">Ứng với mốc</label>
         <AppSelect v-model="milestoneId" :items="milestoneItems" placeholder="Chọn mốc…" />
       </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-semibold text-ink-soft">Ghi nhận hiện trạng</label>
+        <ConditionEditor v-model="conditionRows" />
+      </div>
+
       <div class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Ghi chú</label>
         <textarea v-model="note" rows="2"

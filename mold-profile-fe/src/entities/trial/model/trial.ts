@@ -10,6 +10,18 @@ export interface TrialFile {
   isImage: boolean
 }
 
+/** 1 dòng "hiện trạng" ghi nhận theo trial — khớp BE MoldTrialListResponse.ConditionData. */
+export interface TrialCondition {
+  id: number
+  seq: number
+  category: string | null
+  description: string | null
+  errorCode: string | null
+  cause: string | null
+  resolved: boolean
+  files: TrialFile[]
+}
+
 /** Sự kiện thử khuôn — khớp BE MoldTrialListResponse.MoldTrialItemData. */
 export interface MoldTrial {
   id: number
@@ -23,6 +35,7 @@ export interface MoldTrial {
   eventDate: string
   createdBy: string | null
   files: TrialFile[]
+  conditions?: TrialCondition[]
 }
 
 export const TRIAL_TYPE_LABEL: Record<TrialType, string> = {
