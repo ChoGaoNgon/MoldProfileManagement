@@ -36,6 +36,8 @@ class MoldControllerIntegrationTest {
     /** Mold do test tạo dùng prefix code 'K_W' → xóa cứng sau mỗi test, KHÔNG đụng seed (mold 1,2). */
     @AfterEach
     void cleanTestMolds() {
+        // Xóa mold_milestones của mold test TRƯỚC vì FK trỏ tới molds.
+        jdbc.update("DELETE FROM mold_milestones WHERE mold_id IN (SELECT mold_id FROM molds WHERE code LIKE 'K_W%')");
         jdbc.update("DELETE FROM molds WHERE code LIKE 'K_W%'");
         // updateRunnerTypeIsLoggedInActivities đổi runner_type của mold 1 (seed) sang 'Cold' để sinh diff;
         // khôi phục lại 'Hot' (thứ tự chạy test trong lớp không đảm bảo) để không phá các test khác
@@ -291,5 +293,28 @@ class MoldControllerIntegrationTest {
         mockMvc.perform(get("/molds/summary").servletPath("/molds/summary")
                         .header("Authorization", "Bearer " + noMoldPermission()))
                 .andExpect(status().isForbidden());
+    }
+
+    // ---------- Filter delayed = mốc đỏ (Dashboard KPI slice 4, task 1) ----------
+
+    @Test
+    void listFilterDelayedByMilestone() throws Exception {
+        // Khuôn develop có mốc đỏ (chưa làm + plan quá hạn) → lọt filter.
+        jdbc.update("INSERT INTO molds (code,name,customer,stage,status,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES ('K_W-LATEM','Khuôn trễ mốc','Denso','develop','active',100000,240,'system','system')");
+        long mid = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_W-LATEM'", Long.class);
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) "
+                + "VALUES (?,'T1',0,DATE '2026-07-01',0,'system','system')", mid); // plan quá khứ, chưa actual → đỏ
+        // Khuôn develop mốc còn hạn → không lọt.
+        jdbc.update("INSERT INTO molds (code,name,customer,stage,status,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES ('K_W-OKM','Khuôn đúng hạn','Denso','develop','active',100000,240,'system','system')");
+        long mid2 = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_W-OKM'", Long.class);
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) "
+                + "VALUES (?,'T1',0,DATE '2999-01-01',0,'system','system')", mid2);
+        mockMvc.perform(get("/molds").servletPath("/molds").param("stage","develop").param("delayed","true")
+                        .header("Authorization","Bearer "+admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.code=='K_W-LATEM')]").exists())
+                .andExpect(jsonPath("$.data[?(@.code=='K_W-OKM')]").doesNotExist());
     }
 }

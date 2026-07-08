@@ -10,6 +10,7 @@ import vn.htmp.moldprofile.dto.common.PRM;
 public class MoldListDxo extends PaginatedListDxo {
     private String keyword;
     private String stage;
+    private Boolean delayed;
 
     @Override
     public <T extends PRM> T toPrm() {

@@ -18,6 +18,9 @@ public class MoldListRequest extends PaginatedListRequest {
     @Schema(description = "Lọc theo giai đoạn", example = "production")
     private String stage;
 
+    @Schema(description = "Chỉ khuôn có mốc bị chậm")
+    private Boolean delayed;
+
     @Override
     public MoldListDxo toDxo() throws IllegalAccessException, InstantiationException, InvocationTargetException {
         MoldListDxo dxo = new MoldListDxo();
@@ -25,6 +28,7 @@ public class MoldListRequest extends PaginatedListRequest {
         dxo.setPageSize(getPageSize());
         dxo.setKeyword(keyword);
         dxo.setStage(stage);
+        dxo.setDelayed(delayed);
         return dxo;
     }
 }

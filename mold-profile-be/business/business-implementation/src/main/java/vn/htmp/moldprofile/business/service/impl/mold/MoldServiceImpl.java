@@ -56,7 +56,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
     @Override
     public Page<Mold> listMolds(MoldListDxo dxo) {
         return PageHelper.startPage(dxo.getPageNum(), dxo.getPageSize())
-                .doSelectPage(() -> customMoldMapper.findList(dxo.getKeyword(), dxo.getStage()));
+                .doSelectPage(() -> customMoldMapper.findList(dxo.getKeyword(), dxo.getStage(), dxo.getDelayed()));
     }
 
     @Override
@@ -154,7 +154,7 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
 
     @Override
     public byte[] exportMolds(MoldListDxo dxo) {
-        List<Mold> molds = customMoldMapper.findList(dxo.getKeyword(), dxo.getStage());
+        List<Mold> molds = customMoldMapper.findList(dxo.getKeyword(), dxo.getStage(), dxo.getDelayed());
         List<Long> ids = molds.stream().map(Mold::getMoldId).collect(java.util.stream.Collectors.toList());
         Map<Long, List<String>> products = moldProductService.listCodesByMoldIds(ids);
         log.info("MoldExport count={} stage={} keyword={}", molds.size(), dxo.getStage(), dxo.getKeyword());

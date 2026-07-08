@@ -20,6 +20,12 @@
                 OR LOWER(customer) LIKE LOWER('%' || #{keyword} || '%')
             )
         </if>
+        <if test="delayed != null and delayed">
+            AND EXISTS (SELECT 1 FROM mold_milestones ms
+                        WHERE ms.mold_id = molds.mold_id AND ms.del_flag = 0
+                          AND ((ms.actual_date IS NOT NULL AND ms.actual_date &gt; ms.plan_date)
+                            OR (ms.actual_date IS NULL AND ms.plan_date IS NOT NULL AND ms.plan_date &lt; CURRENT_DATE)))
+        </if>
         ORDER BY updated_at DESC
     </select>
 
