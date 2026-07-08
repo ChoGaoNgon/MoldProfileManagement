@@ -55,7 +55,7 @@ function defectLines(defects: string | null | undefined): string[] {
         <ConditionTable
           v-if="t.conditions?.length"
           :conditions="t.conditions"
-          :mode="t.type === 'trial' ? 'ng' : 'basic'"
+          :mode="t.type === 'trial' && t.result === 'NG' ? 'ng' : 'basic'"
           @toggle-resolved="(p) => emit('toggle-resolved', p)"
         />
       </div>

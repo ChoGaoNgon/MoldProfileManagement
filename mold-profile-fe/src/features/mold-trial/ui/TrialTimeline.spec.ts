@@ -6,7 +6,7 @@ vi.mock('./ConditionTable.vue', () => ({
     name: 'ConditionTable',
     props: ['conditions', 'mode'],
     emits: ['toggle-resolved'],
-    template: '<div class="condition-table-stub" @click="$emit(\'toggle-resolved\', { conditionId: 1, resolved: true, resolvedAt: \'2026-08-01\' })" />',
+    template: '<div class="condition-table-stub" :data-mode="mode" @click="$emit(\'toggle-resolved\', { conditionId: 1, resolved: true, resolvedAt: \'2026-08-01\' })" />',
   },
 }))
 import TrialTimeline from './TrialTimeline.vue'
@@ -46,6 +46,17 @@ describe('TrialTimeline', () => {
   it('trial không có conditions → không hiện ConditionTable', () => {
     const w = mount(TrialTimeline, { props: { trials, loading: false } })
     expect(w.find('.condition-table-stub').exists()).toBe(false)
+  })
+  it('trial result=NG có conditions → ConditionTable mode="ng"', () => {
+    const w = mount(TrialTimeline, { props: { trials: trialsWithConditions, loading: false } })
+    expect(w.find('.condition-table-stub').attributes('data-mode')).toBe('ng')
+  })
+  it('trial result=OK có conditions → ConditionTable mode="basic" (không cột "Tình hình giải quyết")', () => {
+    const okTrialWithConditions: MoldTrial[] = [
+      { ...trials[0]!, result: 'OK', conditions: trialsWithConditions[0]!.conditions },
+    ]
+    const w = mount(TrialTimeline, { props: { trials: okTrialWithConditions, loading: false } })
+    expect(w.find('.condition-table-stub').attributes('data-mode')).toBe('basic')
   })
   it('re-emit toggle-resolved từ ConditionTable', async () => {
     const w = mount(TrialTimeline, { props: { trials: trialsWithConditions, loading: false } })
