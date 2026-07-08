@@ -12,7 +12,7 @@ const props = defineProps<{ moldId: number; stage?: string }>()
 const log = createLogger('mold-trial')
 const toast = useToast()
 
-const { trials, isLoading, record, isRecording } = useMoldTrials(() => props.moldId)
+const { trials, isLoading, record, isRecording, toggleResolved } = useMoldTrials(() => props.moldId)
 const { milestones } = useMoldMilestones(() => props.moldId)
 
 // Chỉ ghi nhận khi khuôn còn phát triển (develop/handover).
@@ -37,6 +37,14 @@ async function onSubmit(form: FormData): Promise<void> {
     toast.add({ title: 'Ghi nhận thất bại', color: 'error' })
   }
 }
+async function onToggleResolved(p: { conditionId: number; resolved: boolean }): Promise<void> {
+  try {
+    await toggleResolved(p.conditionId, p.resolved)
+  } catch (err) {
+    log.warn('resolveFailed', { ...p, err })
+    toast.add({ title: 'Cập nhật thất bại', color: 'error' })
+  }
+}
 </script>
 
 <template>
@@ -45,7 +53,7 @@ async function onSubmit(form: FormData): Promise<void> {
       <AppButton v-for="a in ACTIONS" :key="a.type" variant="secondary" @click="open(a.type)">{{ a.label }}</AppButton>
     </div>
     <MilestoneTimeline :milestones="milestones" />
-    <TrialTimeline :trials="trials" :loading="isLoading" />
+    <TrialTimeline :trials="trials" :loading="isLoading" @toggle-resolved="onToggleResolved" />
     <TrialRecordModal
       v-if="modalOpen"
       :open="modalOpen"

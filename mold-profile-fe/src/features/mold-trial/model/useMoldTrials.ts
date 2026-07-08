@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
-import { fetchTrials, recordTrial } from '../api/moldTrialApi'
+import { fetchTrials, recordTrial, patchConditionResolved } from '../api/moldTrialApi'
 
 /** Server-state danh sách thử khuôn + ghi nhận mới. Query key ['mold-trials', moldId]. */
 export function useMoldTrials(moldId: MaybeRefOrGetter<number>) {
@@ -24,6 +24,11 @@ export function useMoldTrials(moldId: MaybeRefOrGetter<number>) {
     },
   })
 
+  const resolveCondition = useMutation({
+    mutationFn: (p: { conditionId: number; resolved: boolean }) => patchConditionResolved(p.conditionId, p.resolved),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['mold-trials', idRef.value] }),
+  })
+
   return {
     trials: computed(() => query.data.value ?? []),
     isLoading: query.isLoading,
@@ -31,5 +36,7 @@ export function useMoldTrials(moldId: MaybeRefOrGetter<number>) {
     record: (form: FormData) => record.mutateAsync(form),
     isRecording: record.isPending,
     recordError: record.error,
+    toggleResolved: (conditionId: number, resolved: boolean) => resolveCondition.mutateAsync({ conditionId, resolved }),
+    isResolving: resolveCondition.isPending,
   }
 }

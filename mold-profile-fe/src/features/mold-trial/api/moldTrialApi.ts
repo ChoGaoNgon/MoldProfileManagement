@@ -24,3 +24,8 @@ export async function fetchTrialCondFileBlob(fileId: number): Promise<Blob> {
   const { data } = await httpClient.get(`/mold-trial-cond-files/${fileId}`, { responseType: 'blob' })
   return data as Blob
 }
+
+/** Cập nhật tình hình giải quyết 1 dòng hiện trạng. PATCH /mold-trial-conditions/{conditionId}. */
+export async function patchConditionResolved(conditionId: number, resolved: boolean): Promise<void> {
+  await httpClient.patch(`/mold-trial-conditions/${conditionId}`, { resolved })
+}

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { TrialCondition } from '@/entities/trial'
-import StatusBadge from '@/shared/components/StatusBadge.vue'
+import AppCheckbox from '@/shared/components/AppCheckbox.vue'
 import TrialCondFileThumb from './TrialCondFileThumb.vue'
 
 defineProps<{ conditions: TrialCondition[] }>()
+const emit = defineEmits<{ 'toggle-resolved': [payload: { conditionId: number; resolved: boolean }] }>()
 </script>
 
 <template>
-  <!-- S1: chỉ hiển thị read-only. Toggle resolve (checkbox) là S2 — xem plan trial-conditions-s1. -->
   <div v-if="conditions.length" class="mt-2 overflow-x-auto rounded-md border border-line">
     <table class="w-full min-w-[640px] border-collapse text-[12px]">
       <thead>
@@ -34,10 +34,10 @@ defineProps<{ conditions: TrialCondition[] }>()
           <td class="px-2 py-1.5 text-ink-soft">{{ c.errorCode }}</td>
           <td class="px-2 py-1.5 text-ink-soft">{{ c.cause }}</td>
           <td class="px-2 py-1.5">
-            <StatusBadge
-              :kind="'status'"
-              :code="c.resolved ? 'ok' : 'neutral'"
+            <AppCheckbox
+              :model-value="c.resolved"
               :label="c.resolved ? 'Đã giải quyết' : 'Chưa'"
+              @update:model-value="(v) => emit('toggle-resolved', { conditionId: c.id, resolved: v })"
             />
           </td>
         </tr>
