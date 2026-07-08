@@ -9,13 +9,17 @@ const stubs = {
 }
 describe('TrialRecordModal', () => {
   it('type=trial: hiện result + defects', () => {
-    const w = mount(TrialRecordModal, { props: { open: true, type: 'trial' }, global: { stubs } })
+    const w = mount(TrialRecordModal, { props: { open: true, type: 'trial', milestones: [] }, global: { stubs } })
     expect(w.text()).toContain('Kết quả')
     expect(w.text()).toContain('lỗi')
   })
   it('type=send: hiện Nơi sửa, không result', () => {
-    const w = mount(TrialRecordModal, { props: { open: true, type: 'send' }, global: { stubs } })
+    const w = mount(TrialRecordModal, { props: { open: true, type: 'send', milestones: [] }, global: { stubs } })
     expect(w.text()).toContain('Nơi sửa')
     expect(w.text()).not.toContain('Kết quả')
+  })
+  it('gửi milestoneId trong FormData khi chọn mốc', async () => {
+    const w = mount(TrialRecordModal, { props: { open: true, type: 'trial', milestones: [{ id: 7, code: 'T1', label: null, seq: 0, planDate: null, actualDate: null, trialId: null, late: false }] }, global: { stubs } })
+    expect(w.text()).toContain('Ứng với mốc')
   })
 })

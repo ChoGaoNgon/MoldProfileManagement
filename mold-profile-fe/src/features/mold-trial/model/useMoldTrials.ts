@@ -19,6 +19,8 @@ export function useMoldTrials(moldId: MaybeRefOrGetter<number>) {
       // Ghi nhận thử khuôn cũng sinh activity log — invalidate luôn tab lịch sử.
       qc.invalidateQueries({ queryKey: ['mold-trials', idRef.value] })
       qc.invalidateQueries({ queryKey: ['mold-activities', idRef.value] })
+      // Ghi nhận có thể gắn milestoneId (set mốc actual) — invalidate để timeline mốc phản ánh ngay.
+      qc.invalidateQueries({ queryKey: ['mold-milestones', idRef.value] })
     },
   })
 
