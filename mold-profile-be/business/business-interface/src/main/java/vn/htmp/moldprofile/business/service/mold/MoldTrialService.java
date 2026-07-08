@@ -1,6 +1,7 @@
 package vn.htmp.moldprofile.business.service.mold;
 
 import vn.htmp.moldprofile.dto.mold.trial.dxo.RecordTrialDxo;
+import vn.htmp.moldprofile.dto.mold.trial.dxo.ResolveConditionDxo;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
 
@@ -27,4 +28,10 @@ public interface MoldTrialService {
 
     /** Resource file vật lý để serve inline (đã verify qua {@link #conditionFile(Long)}). */
     org.springframework.core.io.Resource downloadCondition(Long fileId);
+
+    /**
+     * Cập nhật tình hình giải quyết 1 dòng "hiện trạng". Ném 404 nếu condition không tồn tại
+     * hoặc đã bị soft-delete.
+     */
+    MoldTrialListResponse.ConditionData resolveCondition(ResolveConditionDxo dxo);
 }

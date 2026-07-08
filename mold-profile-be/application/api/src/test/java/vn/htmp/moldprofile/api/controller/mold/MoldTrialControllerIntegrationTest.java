@@ -13,9 +13,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
+import org.springframework.http.MediaType;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -213,6 +216,51 @@ class MoldTrialControllerIntegrationTest {
         mockMvc.perform(multipart("/molds/1/trials").param("type", "receive").servletPath("/molds/1/trials")
                         .header("Authorization", "Bearer " + noMoldPermission()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void resolveConditionTogglesResolved() throws Exception {
+        long condId = seedOneCondition();
+        mockMvc.perform(patch("/mold-trial-conditions/" + condId).servletPath("/mold-trial-conditions/" + condId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":true}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.resolved").value(true));
+        Short r = jdbc.queryForObject("SELECT resolved FROM mold_trial_conditions WHERE id=?", Short.class, condId);
+        org.junit.jupiter.api.Assertions.assertEquals((short) 1, r);
+        // toggle lại về chưa
+        mockMvc.perform(patch("/mold-trial-conditions/" + condId).servletPath("/mold-trial-conditions/" + condId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":false}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.resolved").value(false));
+    }
+
+    @Test
+    void resolveConditionNotFound404() throws Exception {
+        mockMvc.perform(patch("/mold-trial-conditions/999999").servletPath("/mold-trial-conditions/999999")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":true}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void resolveConditionDeniedWithoutEdit() throws Exception {
+        mockMvc.perform(patch("/mold-trial-conditions/1").servletPath("/mold-trial-conditions/1")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":true}")
+                        .header("Authorization", "Bearer " + noMoldPermission()))
+                .andExpect(status().isForbidden());
+    }
+
+    /** Ghi nhận 1 trial kèm 1 "hiện trạng" (0 file, cho gọn) → trả {@code conditions[0].id}. */
+    private long seedOneCondition() throws Exception {
+        String conditions = "[{\"category\":\"Ba via\",\"description\":\"Via o canh khuon\","
+                + "\"errorCode\":\"E01\",\"cause\":\"Ap luc cao\",\"fileCount\":0}]";
+        String resp = mockMvc.perform(multipart("/molds/1/trials")
+                        .param("type", "trial").param("result", "NG").param("conditions", conditions)
+                        .servletPath("/molds/1/trials").header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return om.readTree(resp).path("data").path("conditions").get(0).path("id").asLong();
     }
 
     private ResultActions post(String type, String result, String defects) throws Exception {

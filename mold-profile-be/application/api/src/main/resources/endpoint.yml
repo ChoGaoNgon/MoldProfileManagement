@@ -32,6 +32,8 @@ endpoint:
     download: /mold-trial-files/{fileId}
   mold_trial_cond_file:
     download: /mold-trial-cond-files/{fileId}
+  mold_trial_condition:
+    update: /mold-trial-conditions/{conditionId}
   document:
     list:              /documents
     create:            /documents

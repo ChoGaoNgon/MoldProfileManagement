@@ -14,6 +14,7 @@ import vn.htmp.moldprofile.business.event.MoldActivityEvent;
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.mold.MoldTrialService;
 import vn.htmp.moldprofile.dto.mold.trial.dxo.RecordTrialDxo;
+import vn.htmp.moldprofile.dto.mold.trial.dxo.ResolveConditionDxo;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse.ConditionData;
 import vn.htmp.moldprofile.dto.mold.trial.response.MoldTrialListResponse.TrialData;
@@ -272,12 +273,7 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
         if (rows.isEmpty()) return byTrial;
 
         List<Long> conditionIds = rows.stream().map(TrialConditionRow::getId).collect(java.util.stream.Collectors.toList());
-        Map<Long, List<MoldTrialListResponse.TrialFileData>> filesByCondition = new HashMap<>();
-        for (TrialConditionFileRow fr : customTrialConditionMapper.findFilesByConditionIds(conditionIds)) {
-            boolean img = fr.getExt() != null && TrialFile.IMAGE_EXT.contains(fr.getExt().toLowerCase());
-            filesByCondition.computeIfAbsent(fr.getConditionId(), k -> new ArrayList<>())
-                    .add(new MoldTrialListResponse.TrialFileData(fr.getFileId(), fr.getOriginalName(), fr.getContentType(), img));
-        }
+        Map<Long, List<MoldTrialListResponse.TrialFileData>> filesByCondition = filesByConditionIds(conditionIds);
         for (TrialConditionRow r : rows) {
             boolean resolved = r.getResolved() != null && r.getResolved() != 0;
             byTrial.computeIfAbsent(r.getTrialId(), k -> new ArrayList<>())
@@ -285,6 +281,17 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
                             r.getCause(), resolved, filesByCondition.getOrDefault(r.getId(), List.of())));
         }
         return byTrial;
+    }
+
+    /** Batch lấy files đính kèm theo tập conditionId — dùng chung bởi {@link #findConditionsByTrialIds} và {@link #resolveCondition}. */
+    private Map<Long, List<MoldTrialListResponse.TrialFileData>> filesByConditionIds(Collection<Long> conditionIds) {
+        Map<Long, List<MoldTrialListResponse.TrialFileData>> filesByCondition = new HashMap<>();
+        for (TrialConditionFileRow fr : customTrialConditionMapper.findFilesByConditionIds(conditionIds)) {
+            boolean img = fr.getExt() != null && TrialFile.IMAGE_EXT.contains(fr.getExt().toLowerCase());
+            filesByCondition.computeIfAbsent(fr.getConditionId(), k -> new ArrayList<>())
+                    .add(new MoldTrialListResponse.TrialFileData(fr.getFileId(), fr.getOriginalName(), fr.getContentType(), img));
+        }
+        return filesByCondition;
     }
 
     @Override
@@ -309,6 +316,25 @@ public class MoldTrialServiceImpl extends AbstractBaseService implements MoldTri
     @Override
     public org.springframework.core.io.Resource downloadCondition(Long fileId) {
         return new org.springframework.core.io.PathResource(storage.resolve(conditionFile(fileId).getStoragePath()));
+    }
+
+    @Override
+    @Transactional
+    public ConditionData resolveCondition(ResolveConditionDxo dxo) {
+        MoldTrialCondition c = moldTrialConditionMapper.selectByPrimaryKey(dxo.getConditionId());
+        if (c == null || c.getDelFlag() == null || !c.getDelFlag().equals(EDeleteFlag.NOT_DELETED.getCode())) {
+            throw new ServiceException(HttpStatus.NOT_FOUND, "Không tìm thấy hiện trạng: " + dxo.getConditionId());
+        }
+        boolean resolved = Boolean.TRUE.equals(dxo.getResolved());
+        MoldTrialCondition patch = new MoldTrialCondition();
+        patch.setId(c.getId());
+        patch.setResolved(resolved ? (short) 1 : (short) 0);
+        moldTrialConditionMapper.updateByPrimaryKeySelective(patch);
+        log.info("ResolveCondition conditionId={} resolved={}", c.getId(), resolved);
+        List<MoldTrialListResponse.TrialFileData> files =
+                filesByConditionIds(List.of(c.getId())).getOrDefault(c.getId(), List.of());
+        return new ConditionData(c.getId(), c.getSeq(), c.getCategory(),
+                c.getDescription(), c.getErrorCode(), c.getCause(), resolved, files);
     }
 
     private void ensureMoldExists(Long moldId) {
