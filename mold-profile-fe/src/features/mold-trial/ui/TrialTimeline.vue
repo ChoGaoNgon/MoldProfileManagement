@@ -47,7 +47,7 @@ function defectLines(defects: string | null | undefined): string[] {
           <TrialFileThumb v-for="f in t.files" :key="f.fileId" :file="f" />
         </div>
         <NgStat
-          v-if="t.type === 'trial' && t.conditions?.length"
+          v-if="t.type === 'trial' && t.result === 'NG' && t.conditions?.length"
           class="mt-2"
           :total="t.conditions.length"
           :done="t.conditions.filter((c) => c.resolved).length"

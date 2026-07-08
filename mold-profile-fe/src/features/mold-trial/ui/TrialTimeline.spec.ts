@@ -77,6 +77,13 @@ describe('TrialTimeline', () => {
     const w = mount(TrialTimeline, { props: { trials, loading: false } })
     expect(w.text()).not.toContain('Chờ xử lý')
   })
+  it('trial result=OK có conditions → không hiện NgStat (chỉ trial NG mới có vấn đề cần theo dõi)', () => {
+    const okTrialWithConditions: MoldTrial[] = [
+      { ...trials[0]!, result: 'OK', conditions: trialsWithConditions[0]!.conditions },
+    ]
+    const w = mount(TrialTimeline, { props: { trials: okTrialWithConditions, loading: false } })
+    expect(w.text()).not.toContain('Chờ xử lý')
+  })
   it('type khác (không phải trial) có conditions → không hiện NgStat', () => {
     const receiveWithConditions: MoldTrial[] = [
       {

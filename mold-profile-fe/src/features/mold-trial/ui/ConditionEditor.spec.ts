@@ -38,4 +38,17 @@ describe('ConditionEditor', () => {
     expect(w.find('input[placeholder="Mã lỗi"]').exists()).toBe(true)
     expect(w.find('textarea[placeholder="Nguyên nhân"]').exists()).toBe(true)
   })
+
+  it('nút "Thêm ảnh/tài liệu" có icon, input file bị ẩn, click không lỗi', async () => {
+    const w = mount(ConditionEditor, { props: { modelValue: [] } })
+    await w.find('[data-testid="add-condition"]').trigger('click')
+    const label = w.find('label')
+    expect(label.exists()).toBe(true)
+    expect(label.text()).toContain('Thêm ảnh/tài liệu')
+    expect(label.findComponent({ name: 'AppIcon' }).exists()).toBe(true)
+    const fileInput = label.find('input[type="file"]')
+    expect(fileInput.exists()).toBe(true)
+    expect(fileInput.classes()).toContain('hidden')
+    await expect(label.trigger('click')).resolves.not.toThrow()
+  })
 })
