@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import type { TrialType } from '@/entities/trial'
 import { useMoldTrials } from '../model/useMoldTrials'
-import { useMoldMilestones } from '@/features/mold-milestone'
+import { useMoldMilestones, MilestoneTimeline } from '@/features/mold-milestone'
 import TrialTimeline from './TrialTimeline.vue'
 import TrialRecordModal from './TrialRecordModal.vue'
 import AppButton from '@/shared/components/AppButton.vue'
@@ -44,6 +44,7 @@ async function onSubmit(form: FormData): Promise<void> {
     <div v-if="canRecord" class="flex flex-wrap gap-2">
       <AppButton v-for="a in ACTIONS" :key="a.type" variant="secondary" @click="open(a.type)">{{ a.label }}</AppButton>
     </div>
+    <MilestoneTimeline :milestones="milestones" />
     <TrialTimeline :trials="trials" :loading="isLoading" />
     <TrialRecordModal
       v-if="modalOpen"
