@@ -315,11 +315,18 @@ class MoldControllerIntegrationTest {
         long mid2 = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_W-OKM'", Long.class);
         jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) "
                 + "VALUES (?,'T1',0,DATE '2999-01-01',0,'system','system')", mid2);
+        // Part B: khuôn develop mốc ĐÃ ghi nhận actual (dù trễ plan) = đúng tiến độ → KHÔNG lọt filter delayed.
+        jdbc.update("INSERT INTO molds (code,name,customer,stage,status,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES ('K_W-DONELATE','Khuôn đã ghi nhận trễ plan','Denso','develop','active',100000,240,'system','system')");
+        long mid3 = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_W-DONELATE'", Long.class);
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,actual_date,del_flag,created_by,updated_by) "
+                + "VALUES (?,'T1',0,DATE '2026-07-01',DATE '2026-07-05',0,'system','system')", mid3);
         mockMvc.perform(get("/molds").servletPath("/molds").param("stage","develop").param("delayed","true")
                         .header("Authorization","Bearer "+admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[?(@.code=='K_W-LATEM')]").exists())
-                .andExpect(jsonPath("$.data[?(@.code=='K_W-OKM')]").doesNotExist());
+                .andExpect(jsonPath("$.data[?(@.code=='K_W-OKM')]").doesNotExist())
+                .andExpect(jsonPath("$.data[?(@.code=='K_W-DONELATE')]").doesNotExist());
     }
 
     // ---------- KPI Khuôn mới (Dashboard KPI slice 4, task 2) ----------
@@ -331,6 +338,12 @@ class MoldControllerIntegrationTest {
         jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,del_flag,created_by,updated_by) VALUES (9101,'T1',0,DATE '2026-07-01',0,'system','system')"); // đỏ
         jdbc.update("INSERT INTO mold_trials (mold_id,seq,type,result,trial_no,event_date,del_flag,created_by,updated_by) VALUES "
                 + "(9101,1,'trial','NG',1,CURRENT_DATE,0,'system','system'),(9101,2,'trial','NG',2,CURRENT_DATE,0,'system','system')");
+        // Part B: khuôn develop khác đã ghi nhận actual (dù trễ plan) = đúng tiến độ → KHÔNG cộng vào delayed.
+        jdbc.update("INSERT INTO molds (code,name,customer,stage,status,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES ('K_W-KPI-DONELATE','Đã ghi nhận trễ plan','Denso','develop','active',100000,240,'system','system')");
+        long doneLateId = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_W-KPI-DONELATE'", Long.class);
+        jdbc.update("INSERT INTO mold_milestones (mold_id,code,seq,plan_date,actual_date,del_flag,created_by,updated_by) "
+                + "VALUES (?,'T1',0,DATE '2026-07-01',DATE '2026-07-05',0,'system','system')", doneLateId);
         mockMvc.perform(get("/molds/new-mold-kpi").servletPath("/molds/new-mold-kpi").header("Authorization","Bearer "+admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.delayed").value(1))

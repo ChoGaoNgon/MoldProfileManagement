@@ -274,7 +274,7 @@ Lịch mốc **cấu hình per-khuôn** (T0/T1/T2/LPP/EVT…, tên/số lượng
 | `note` | VARCHAR(255) | null | Ghi chú |
 | audit + `del_flag` | | | như quy ước chung |
 
-> **Cờ `late` suy runtime** (KHÔNG lưu cột DB) — tính bằng SQL `CASE` ở `CustomMoldMilestoneMapper.findByMold`: `(actual_date IS NOT NULL AND actual_date > plan_date) OR (actual_date IS NULL AND plan_date IS NOT NULL AND plan_date < CURRENT_DATE)`. Dùng `CURRENT_DATE` (không phải hàm `now()`) để tương thích cả PostgreSQL lẫn H2 test. Response projection `MoldMilestoneView`/`MilestoneListResponse` map thành `boolean late`.
+> **Cờ `late` suy runtime** (KHÔNG lưu cột DB) — tính bằng SQL `CASE` ở `CustomMoldMilestoneMapper.findByMold`: `actual_date IS NULL AND plan_date IS NOT NULL AND plan_date < CURRENT_DATE` (chỉ đỏ khi **chưa ghi nhận + quá hạn**; mốc **đã ghi nhận** `actual_date` dù trễ hơn `plan_date` coi là **đúng tiến độ**, `late=false` — đổi ở "Mốc 3 màu on-time"). Dùng `CURRENT_DATE` (không phải hàm `now()`) để tương thích cả PostgreSQL lẫn H2 test. Response projection `MoldMilestoneView`/`MilestoneListResponse` map thành `boolean late`.
 
 **Index:** `mold_milestones (mold_id) WHERE del_flag = 0`.
 
