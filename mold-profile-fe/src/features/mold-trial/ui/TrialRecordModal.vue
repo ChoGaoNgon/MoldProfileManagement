@@ -122,8 +122,8 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
       </div>
 
       <div v-if="isReceive || isTrial" class="flex flex-col gap-2">
-        <label class="text-xs font-semibold text-ink-soft">{{ isTrial ? 'Ghi nhận hiện trạng NG' : 'Ghi nhận hiện trạng' }}</label>
-        <ConditionEditor v-model="conditionRows" :mode="isTrial ? 'ng' : 'basic'" />
+        <label class="text-xs font-semibold text-ink-soft">{{ isTrial && result === 'NG' ? 'Ghi nhận hiện trạng NG' : 'Ghi nhận hiện trạng' }}</label>
+        <ConditionEditor v-model="conditionRows" :mode="isTrial && result === 'NG' ? 'ng' : 'basic'" />
       </div>
 
       <div class="flex flex-col gap-1">

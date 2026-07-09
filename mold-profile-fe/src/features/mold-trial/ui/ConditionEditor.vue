@@ -120,7 +120,15 @@ const ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx'
         @input="update(i, 'cause', ($event.target as HTMLTextAreaElement).value)"
       />
       <div class="flex flex-col gap-2">
-        <input type="file" multiple :accept="ACCEPT" class="text-xs" @change="onFileChange(i, $event)" />
+        <div>
+          <label
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line px-3 py-2 text-xs font-medium text-ink hover:bg-surface"
+          >
+            <AppIcon name="upload_file" :size="16" />
+            Thêm ảnh/tài liệu
+            <input type="file" multiple :accept="ACCEPT" class="hidden" @change="onFileChange(i, $event)" />
+          </label>
+        </div>
         <!-- Preview: ảnh = thumbnail; file khác = thẻ icon + tên (mirror TrialRecordModal) -->
         <div v-if="previews[i]?.length" class="grid grid-cols-4 gap-2 sm:grid-cols-6">
           <div v-for="(p, j) in previews[i]" :key="j" class="group relative">
