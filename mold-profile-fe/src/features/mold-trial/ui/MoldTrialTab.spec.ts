@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 const toggleResolvedMock = vi.fn()
+const handoverSubmitMock = vi.fn()
+const hasHandoverRef = { value: false }
 vi.mock('../model/useMoldTrials', () => ({
   useMoldTrials: () => ({
     trials: { value: [] }, isLoading: { value: false }, isError: { value: false },
@@ -23,11 +25,20 @@ vi.mock('@/features/mold-milestone', () => ({
   }),
   MilestoneTimeline: { name: 'MilestoneTimeline', props: ['milestones'], template: '<div class="mt-stub" />' },
 }))
+vi.mock('@/features/mold-handover', () => ({
+  useMoldHandover: () => ({
+    handover: { value: null }, hasHandover: hasHandoverRef, isLoading: { value: false },
+    submit: handoverSubmitMock, isSubmitting: { value: false }, submitError: { value: null },
+  }),
+  HandoverModal: { name: 'HandoverModal', props: ['open', 'moldId', 'submitting'], emits: ['close', 'submit'], template: '<div class="handover-modal-stub" />' },
+}))
 import MoldTrialTab from './MoldTrialTab.vue'
 describe('MoldTrialTab', () => {
   beforeEach(() => {
     vi.stubGlobal('useToast', () => ({ add: vi.fn() }))
     toggleResolvedMock.mockReset()
+    handoverSubmitMock.mockReset()
+    hasHandoverRef.value = false
   })
   it('stage=develop: hiện 4 nút', () => {
     const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
@@ -46,5 +57,41 @@ describe('MoldTrialTab', () => {
     const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
     await w.find('.tl-stub').trigger('click')
     expect(toggleResolvedMock).toHaveBeenCalledWith(1, true, '2026-08-01')
+  })
+  it('stage=develop + chưa bàn giao: hiện nút "Bàn giao"', () => {
+    hasHandoverRef.value = false
+    const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
+    expect(w.text()).toContain('Bàn giao')
+  })
+  it('stage=develop + đã bàn giao: ẩn nút "Bàn giao"', () => {
+    hasHandoverRef.value = true
+    const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
+    const handoverButtons = w.findAll('button').filter((b) => b.text() === 'Bàn giao')
+    expect(handoverButtons.length).toBe(0)
+  })
+  it('stage=production: ẩn nút "Bàn giao"', () => {
+    hasHandoverRef.value = false
+    const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'production' } })
+    const handoverButtons = w.findAll('button').filter((b) => b.text() === 'Bàn giao')
+    expect(handoverButtons.length).toBe(0)
+  })
+  it('bấm nút "Bàn giao" mở HandoverModal', async () => {
+    hasHandoverRef.value = false
+    const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
+    const btn = w.findAll('button').find((b) => b.text() === 'Bàn giao')
+    await btn!.trigger('click')
+    expect(w.find('.handover-modal-stub').exists()).toBe(true)
+  })
+  it('submit HandoverModal thành công → gọi submit + đóng modal', async () => {
+    hasHandoverRef.value = false
+    handoverSubmitMock.mockResolvedValue(undefined)
+    const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
+    const btn = w.findAll('button').find((b) => b.text() === 'Bàn giao')
+    await btn!.trigger('click')
+    const modal = w.findComponent({ name: 'HandoverModal' })
+    const fd = new FormData()
+    await modal.vm.$emit('submit', fd)
+    await Promise.resolve()
+    expect(handoverSubmitMock).toHaveBeenCalledWith(fd)
   })
 })
