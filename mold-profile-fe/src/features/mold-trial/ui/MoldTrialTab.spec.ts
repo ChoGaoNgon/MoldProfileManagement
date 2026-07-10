@@ -1,8 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { ref } from 'vue'
 import { mount } from '@vue/test-utils'
+import type { MoldHandover } from '@/entities/handover'
 const toggleResolvedMock = vi.fn()
 const handoverSubmitMock = vi.fn()
 const hasHandoverRef = { value: false }
+// handover dùng qua v-if trực tiếp trong template (không phải .value trong script như hasHandoverRef)
+// nên PHẢI là ref() thật — Vue chỉ auto-unwrap trong template khi isRef() nhận diện được.
+const handoverRef = ref<MoldHandover | null>(null)
 vi.mock('../model/useMoldTrials', () => ({
   useMoldTrials: () => ({
     trials: { value: [] }, isLoading: { value: false }, isError: { value: false },
@@ -27,10 +32,11 @@ vi.mock('@/features/mold-milestone', () => ({
 }))
 vi.mock('@/features/mold-handover', () => ({
   useMoldHandover: () => ({
-    handover: { value: null }, hasHandover: hasHandoverRef, isLoading: { value: false },
+    handover: handoverRef, hasHandover: hasHandoverRef, isLoading: { value: false },
     submit: handoverSubmitMock, isSubmitting: { value: false }, submitError: { value: null },
   }),
   HandoverModal: { name: 'HandoverModal', props: ['open', 'moldId', 'submitting'], emits: ['close', 'submit'], template: '<div class="handover-modal-stub" />' },
+  HandoverCard: { name: 'HandoverCard', props: ['handover'], template: '<div class="handover-card-stub" />' },
 }))
 import MoldTrialTab from './MoldTrialTab.vue'
 describe('MoldTrialTab', () => {
@@ -39,6 +45,7 @@ describe('MoldTrialTab', () => {
     toggleResolvedMock.mockReset()
     handoverSubmitMock.mockReset()
     hasHandoverRef.value = false
+    handoverRef.value = null
   })
   it('stage=develop: hiện 4 nút', () => {
     const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'develop' } })
@@ -93,5 +100,15 @@ describe('MoldTrialTab', () => {
     await modal.vm.$emit('submit', fd)
     await Promise.resolve()
     expect(handoverSubmitMock).toHaveBeenCalledWith(fd)
+  })
+  it('có handover → hiện HandoverCard', () => {
+    handoverRef.value = { id: 1, handoverDate: '2026-08-01', receiver: 'A', note: null, files: [] }
+    const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'production' } })
+    expect(w.find('.handover-card-stub').exists()).toBe(true)
+  })
+  it('chưa có handover → không hiện HandoverCard', () => {
+    handoverRef.value = null
+    const w = mount(MoldTrialTab, { props: { moldId: 1, stage: 'production' } })
+    expect(w.find('.handover-card-stub').exists()).toBe(false)
   })
 })

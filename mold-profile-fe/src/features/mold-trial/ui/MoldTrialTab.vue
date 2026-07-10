@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { TrialType } from '@/entities/trial'
 import { useMoldTrials } from '../model/useMoldTrials'
 import { useMoldMilestones, MilestoneTimeline } from '@/features/mold-milestone'
-import { useMoldHandover, HandoverModal } from '@/features/mold-handover'
+import { useMoldHandover, HandoverModal, HandoverCard } from '@/features/mold-handover'
 import TrialTimeline from './TrialTimeline.vue'
 import TrialRecordModal from './TrialRecordModal.vue'
 import AppButton from '@/shared/components/AppButton.vue'
@@ -15,7 +15,7 @@ const toast = useToast()
 
 const { trials, isLoading, record, isRecording, toggleResolved } = useMoldTrials(() => props.moldId)
 const { milestones } = useMoldMilestones(() => props.moldId)
-const { hasHandover, submit: submitHandover, isSubmitting: isHandingOver } = useMoldHandover(() => props.moldId)
+const { handover, hasHandover, submit: submitHandover, isSubmitting: isHandingOver } = useMoldHandover(() => props.moldId)
 
 // Chỉ ghi nhận khi khuôn còn phát triển (develop/handover).
 const canRecord = computed(() => props.stage === 'develop' || props.stage === 'handover')
@@ -69,6 +69,7 @@ async function onToggleResolved(p: { conditionId: number; resolved: boolean; res
       <!-- canHandover ⟹ canRecord (cả 2 đều đòi stage==='develop') nên nút này luôn nằm trong dải nút trên. -->
       <AppButton v-if="canHandover" variant="primary" @click="handoverModalOpen = true">Bàn giao</AppButton>
     </div>
+    <HandoverCard v-if="handover" :handover="handover" />
     <MilestoneTimeline :milestones="milestones" />
     <TrialTimeline :trials="trials" :loading="isLoading" @toggle-resolved="onToggleResolved" />
     <TrialRecordModal
