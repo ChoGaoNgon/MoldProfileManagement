@@ -151,6 +151,12 @@
         <table tableName="mold_milestones" domainObjectName="MoldMilestone" mapperName="MoldMilestoneMapper">
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
         </table>
+        <table tableName="mold_handovers" domainObjectName="MoldHandover" mapperName="MoldHandoverMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
+        <table tableName="mold_handover_files" domainObjectName="MoldHandoverFile" mapperName="MoldHandoverFileMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
 
         <table tableName="documents" domainObjectName="Document" mapperName="DocumentMapper">
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
