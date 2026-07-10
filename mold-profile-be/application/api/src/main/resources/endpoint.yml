@@ -23,6 +23,9 @@ endpoint:
     milestones:
       list: /molds/{id}/milestones
       save: /molds/{id}/milestones
+    handover:
+      record: /molds/{id}/handover
+      get:    /molds/{id}/handover
   cad_file:
     status:    /cad-files/{fileId}
     download:  /cad-files/{fileId}/download
@@ -34,6 +37,8 @@ endpoint:
     download: /mold-trial-cond-files/{fileId}
   mold_trial_condition:
     update: /mold-trial-conditions/{conditionId}
+  mold_handover_file:
+    download: /mold-handover-files/{fileId}
   document:
     list:              /documents
     create:            /documents
