@@ -218,7 +218,8 @@ function onSubmit(): void {
         </div>
       </div>
 
-      <div class="flex flex-col gap-1">
+      <!-- Ngày ghi nhận chỉ đặt lúc tạo phiếu — API sửa phiếu (PUT /repairs/{id}) không nhận field này. -->
+      <div v-if="!isEdit" class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-ink-soft">Ngày ghi nhận</label>
         <AppInput v-model="reportedDate" type="date" />
       </div>
