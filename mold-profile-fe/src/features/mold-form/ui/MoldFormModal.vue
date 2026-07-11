@@ -26,6 +26,11 @@ const props = defineProps<{
   moldId?: number
   initial?: Partial<MoldFormState>
   stage?: string
+  /**
+   * Chi tiết khuôn gốc (BE) — CHỈ dùng để hiển thị read-only shot ở modal Sửa
+   * (totalShots/shotsAfterMaint/maintShotThreshold không có key tương ứng trong MoldFormState/schema).
+   */
+  moldDetail?: MoldDetail
 }>()
 
 const emit = defineEmits<{ close: []; saved: [mold: MoldDetail] }>()
@@ -40,6 +45,13 @@ const TABS: PageTab[] = [
 
 /** Chỉ khi Sửa 1 khuôn ĐÃ tồn tại (có moldId) mới bật tab (lịch sử/thử khuôn cần moldId). */
 const isEditExisting = computed(() => props.mode === 'edit' && !!props.moldId)
+
+/** Khuôn đã đến hạn bảo dưỡng theo shot — tô đỏ dòng read-only shot ở modal Sửa. */
+const isShotDue = computed(() => {
+  const after = props.moldDetail?.shotsAfterMaint ?? 0
+  const threshold = props.moldDetail?.maintShotThreshold
+  return threshold != null && after >= threshold
+})
 
 // === Local product codes (chỉ dùng khi mode=create, chưa có moldId) ===
 const localProductCodes = ref<string[]>([])
@@ -423,6 +435,29 @@ const MAINTENANCE_SECTIONS: { title: string; fields: FieldDef[] }[] = [
               />
               <span v-if="errors[f.key]" class="text-xs text-error">{{ errors[f.key] }}</span>
             </div>
+
+            <!-- Số shot ban đầu: CHỈ hiện khi Thêm khuôn (ghi 1 lần lúc tạo) — không qua FieldDef vì
+                 chỉ áp dụng 1 chiều create, cạnh field Ngưỡng shot bảo trì (cùng section). -->
+            <div v-if="mode === 'create' && sec.title === 'Bảo trì & bảo hành'" class="flex flex-col gap-1">
+              <label class="text-xs font-semibold text-ink-soft">Số shot ban đầu</label>
+              <input
+                v-model="values.initialShots"
+                type="number"
+                class="rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <span v-if="errors.initialShots" class="text-xs text-error">{{ errors.initialShots }}</span>
+            </div>
+          </div>
+
+          <!-- Shot hiện tại: read-only, CHỈ hiện khi Sửa khuôn đã tồn tại — totalShots/shotsAfterMaint
+               là field runtime-tracked ở BE, không sửa qua form (chỉ qua ghi nhận shot). -->
+          <div
+            v-if="mode === 'edit' && sec.title === 'Bảo trì & bảo hành' && moldDetail"
+            class="mt-3 rounded-md border px-3 py-2 text-sm"
+            :class="isShotDue ? 'border-error bg-error/5 font-semibold text-error' : 'border-line bg-surface text-ink-soft'"
+          >
+            Tổng shot: {{ moldDetail.totalShots ?? 0 }} · Shot sau bảo dưỡng: {{ moldDetail.shotsAfterMaint ?? 0 }} /
+            {{ moldDetail.maintShotThreshold ?? '—' }}
           </div>
         </section>
       </div>

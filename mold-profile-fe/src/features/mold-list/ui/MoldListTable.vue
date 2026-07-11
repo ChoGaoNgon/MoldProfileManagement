@@ -4,6 +4,7 @@ import type { MoldListItem } from '@/entities/mold'
 import { MOLD_STATUS_LABEL, moldStatusToBadgeCode, type MoldStatus } from '@/entities/mold'
 import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
 
 const props = defineProps<{
   rows: MoldListItem[]
@@ -12,13 +13,22 @@ const props = defineProps<{
   startIndex: number
   /** 'list' = Danh sách (8 cột; giai đoạn hiện ở tiêu đề trang) · 'location' = Vị trí (5 cột). */
   variant: 'list' | 'location'
+  /**
+   * Giai đoạn khuôn của danh sách hiện tại — dùng để gate cột "Ghi nhận shot"
+   * (chỉ khuôn MP `stage==='production'` mới ghi nhận shot sản xuất).
+   */
+  stage?: string
   /** Phân trang tùy chọn — forward xuống DataTable (chỉ hiện khi đủ cả 3). */
   page?: number
   pageSize?: number
   total?: number
 }>()
 
-const emit = defineEmits<{ 'row-click': [MoldListItem]; 'update:page': [number] }>()
+const emit = defineEmits<{
+  'row-click': [MoldListItem]
+  'update:page': [number]
+  'record-shot': [moldId: number]
+}>()
 
 const LIST_COLUMNS: DataTableColumn[] = [
   { key: 'no', label: 'No', align: 'center' },
@@ -31,6 +41,8 @@ const LIST_COLUMNS: DataTableColumn[] = [
   { key: 'size', label: 'Kích thước' },
 ]
 
+const ACTIONS_COLUMN: DataTableColumn = { key: 'actions', label: '', align: 'center' }
+
 const LOCATION_COLUMNS: DataTableColumn[] = [
   { key: 'no', label: 'No', align: 'center' },
   { key: 'code', label: 'Mã khuôn', mono: true },
@@ -39,7 +51,13 @@ const LOCATION_COLUMNS: DataTableColumn[] = [
   { key: 'status', label: 'Trạng thái', align: 'center' },
 ]
 
-const columns = computed<DataTableColumn[]>(() => (props.variant === 'location' ? LOCATION_COLUMNS : LIST_COLUMNS))
+// Chỉ danh sách Khuôn MP (variant='list' + stage='production') mới ghi nhận shot sản xuất.
+const showShotAction = computed(() => props.variant === 'list' && props.stage === 'production')
+
+const columns = computed<DataTableColumn[]>(() => {
+  if (props.variant === 'location') return LOCATION_COLUMNS
+  return showShotAction.value ? [...LIST_COLUMNS, ACTIONS_COLUMN] : LIST_COLUMNS
+})
 
 function statusLabel(status: string | null): string {
   return status ? (MOLD_STATUS_LABEL[status as MoldStatus] ?? status) : '—'
@@ -85,6 +103,19 @@ function joinCodes(codes: string[] | null): string {
         :code="moldStatusToBadgeCode((row as MoldListItem).status)"
         :label="statusLabel((row as MoldListItem).status)"
       />
+    </template>
+    <template #cell-actions="{ row }">
+      <!-- @click.stop: chặn bubble lên <tr> (row-click mở modal Sửa) — nút này mở ShotRecordModal. -->
+      <button
+        type="button"
+        :aria-label="`Ghi nhận shot khuôn ${(row as MoldListItem).code}`"
+        title="Ghi nhận shot"
+        class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-soft hover:bg-surface hover:text-ink"
+        @click.stop="emit('record-shot', (row as MoldListItem).moldId)"
+      >
+        <AppIcon name="bolt" :size="15" />
+        Ghi nhận shot
+      </button>
     </template>
   </DataTable>
 </template>

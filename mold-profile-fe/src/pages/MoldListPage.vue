@@ -3,8 +3,9 @@ import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMoldList, MoldListTable, MOLD_PAGE_SIZE, exportMolds, fetchMoldDetail } from '@/features/mold-list'
 import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
+import { useMoldShots, ShotRecordModal, type RecordShotBody } from '@/features/mold-shots'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
-import type { MoldListItem } from '@/entities/mold'
+import type { MoldDetail, MoldListItem } from '@/entities/mold'
 import { STAGE_LABEL, type MoldStage } from '@/entities/mold'
 import AppButton from '@/shared/components/AppButton.vue'
 import AppInput from '@/shared/components/AppInput.vue'
@@ -50,6 +51,8 @@ const modalMode = ref<'create' | 'edit'>('create')
 const editMoldId = ref<number | undefined>(undefined)
 const editInitial = ref<Partial<MoldFormState> | undefined>(undefined)
 const editStage = ref<string>()
+// Chi tiết khuôn gốc (BE) — chỉ để MoldFormModal hiện read-only shot ở modal Sửa.
+const editMoldDetail = ref<MoldDetail | undefined>(undefined)
 
 // Sequence token chống race: fetch chi tiết khuôn là async, user có thể mở hàng khác
 // hoặc bấm "Thêm mới" trong lúc chờ, hoặc 2 request resolve không đúng thứ tự bấm.
@@ -61,6 +64,7 @@ function openCreate(): void {
   modalMode.value = 'create'
   editMoldId.value = undefined
   editInitial.value = undefined
+  editMoldDetail.value = undefined
   modalOpen.value = true
 }
 
@@ -72,11 +76,37 @@ async function openEdit(moldId: number): Promise<void> {
     editMoldId.value = moldId
     editInitial.value = mapMoldToForm(detail)
     editStage.value = detail.stage
+    editMoldDetail.value = detail
     modalMode.value = 'edit'
     modalOpen.value = true
   } catch (err) {
     if (seq === openSeq) toast.add({ title: 'Không tải được chi tiết khuôn', color: 'error' })
     log.warn('openEditFailed', { moldId, err })
+  }
+}
+
+// Modal Ghi nhận shot (chỉ danh sách Khuôn MP — gate ở MoldListTable theo stage='production')
+const shotModalOpen = ref(false)
+const shotMoldId = ref<number | undefined>(undefined)
+const { record: recordShotMutation, isRecording: isRecordingShot } = useMoldShots(() => shotMoldId.value ?? 0)
+
+function openShotModal(moldId: number): void {
+  shotMoldId.value = moldId
+  shotModalOpen.value = true
+}
+
+async function onSubmitShot(body: RecordShotBody): Promise<void> {
+  try {
+    const result = await recordShotMutation(body)
+    shotModalOpen.value = false
+    toast.add({ title: 'Đã ghi nhận shot', color: 'success' })
+    // Khuôn vừa vượt ngưỡng shot bảo trì ngay sau lần ghi nhận này — cảnh báo thêm để user biết cần lên lịch bảo dưỡng.
+    if (result.dueByShot) {
+      toast.add({ title: 'Khuôn đã đến hạn bảo dưỡng', color: 'warning' })
+    }
+  } catch (err) {
+    log.warn('recordShotFailed', { moldId: shotMoldId.value, err })
+    toast.add({ title: 'Ghi nhận shot thất bại', color: 'error' })
   }
 }
 
@@ -127,11 +157,13 @@ async function onExport(): Promise<void> {
       :loading="isLoading || isFetching"
       :start-index="startIndex"
       variant="list"
+      :stage="props.stage"
       :page="pageNum"
       :page-size="MOLD_PAGE_SIZE"
       :total="page?.total ?? 0"
       @row-click="(m: MoldListItem) => openEdit(m.moldId)"
       @update:page="(p: number) => (pageNum = p)"
+      @record-shot="openShotModal"
     />
 
     <MoldFormModal
@@ -141,8 +173,18 @@ async function onExport(): Promise<void> {
       :mold-id="editMoldId"
       :initial="editInitial"
       :stage="editStage"
+      :mold-detail="editMoldDetail"
       @close="modalOpen = false"
       @saved="modalOpen = false"
+    />
+
+    <ShotRecordModal
+      v-if="shotModalOpen && shotMoldId"
+      :open="shotModalOpen"
+      :mold-id="shotMoldId"
+      :submitting="isRecordingShot"
+      @close="shotModalOpen = false"
+      @submit="onSubmitShot"
     />
   </section>
 </template>

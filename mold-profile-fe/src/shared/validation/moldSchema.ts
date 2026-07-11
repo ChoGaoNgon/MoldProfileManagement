@@ -63,6 +63,12 @@ export const moldFormSchema = z.object({
   runnerType: optText,
   // Bảo trì & bảo hành
   warrantyShots: optNum,
+  // Chỉ dùng khi TẠO khuôn (ghi 1 lần) — modal Sửa ẩn field này, BE MoldUpdateRequest
+  // không nhận giá trị này (xem useMoldForm.ts loại field trước khi gọi updateMold).
+  initialShots: z.coerce
+    .number()
+    .int('Số shot phải là số nguyên')
+    .nonnegative('Số shot không được âm'),
   maintShotThreshold: z.coerce
     .number()
     .int('Ngưỡng shot phải là số nguyên')
@@ -92,11 +98,12 @@ export function emptyMoldForm(): MoldFormState {
     'dateYear', 'dateMonth', 'dateDay',
     'moldTemp', 'plasticColor', 'plasticProp', 'coreMaterial',
     'receiveDate', 'hskClass', 'hskPos', 'moldPos', 'status', 'runnerType',
-    'warrantyShots', 'maintShotThreshold', 'maxMaintDays',
+    'warrantyShots', 'initialShots', 'maintShotThreshold', 'maxMaintDays',
     'specialNote', 'maintNote', 'note',
   ]
   const s = {} as MoldFormState
   for (const k of keys) s[k] = ''
+  s.initialShots = '0'
   s.maintShotThreshold = '100000'
   s.maxMaintDays = '240'
   return s
