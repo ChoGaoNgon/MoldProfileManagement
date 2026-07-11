@@ -255,6 +255,10 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('POST', '/molds/{id}/maintenance/start',            16, 'system', 'system'),
     ('POST', '/maintenance-records/{recordId}/complete', 16, 'system', 'system');
 
+-- route_permissions cho ghi nhận shot khuôn (servletPath) — POST=mold.edit(6).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
+VALUES ('POST', '/molds/{id}/shots', 6, 'system', 'system');
+
 -- Seed vài dòng maintenance_references cho test danh sách tài liệu tham khảo bảo dưỡng.
 INSERT INTO maintenance_references (id, type, category, title, content, sort_order, created_by, updated_by)
 VALUES (1, 'GUIDE', NULL, 'Hướng dẫn bảo dưỡng', 'Vệ sinh khuôn, kiểm tra và bảo dưỡng theo tiêu chuẩn khuôn.', 1, 'system', 'system'),

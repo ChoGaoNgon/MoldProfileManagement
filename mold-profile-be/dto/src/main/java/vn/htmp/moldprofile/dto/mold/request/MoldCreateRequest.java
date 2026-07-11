@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
@@ -76,6 +77,10 @@ public class MoldCreateRequest extends REQUEST {
     @Min(1)
     @Max(730)
     private Integer maxMaintDays = 240;
+
+    @Schema(description = "Số shot ban đầu khi tạo khuôn — set cả total_shots lẫn shots_after_maint", example = "0")
+    @PositiveOrZero
+    private Long initialShots = 0L;
 
     private String maintNote;
     private String note;

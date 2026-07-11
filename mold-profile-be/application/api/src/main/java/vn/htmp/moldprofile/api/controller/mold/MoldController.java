@@ -32,6 +32,8 @@ import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
 import vn.htmp.moldprofile.dto.mold.response.NewMoldKpiResponse;
+import vn.htmp.moldprofile.dto.mold.shot.request.RecordShotRequest;
+import vn.htmp.moldprofile.dto.mold.shot.response.ShotRecordResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.lang.reflect.InvocationTargetException;
@@ -132,5 +134,16 @@ public class MoldController extends AbstractBaseController {
     @GetMapping(value = "${endpoint.mold.new_mold_kpi}")
     public ResponseEntity<NewMoldKpiResponse> newMoldKpi() {
         return ResponseEntity.ok(moldService.getNewMoldKpi());
+    }
+
+    @Operation(summary = "Ghi nhận shot khuôn (cộng dồn total_shots/shots_after_maint, cho phép âm để điều chỉnh)")
+    @PreAuthorize("hasAuthority('mold.edit')")
+    @PostMapping(value = "${endpoint.mold.shots}")
+    public ResponseEntity<ShotRecordResponse> recordShot(@PathVariable("id") Long id,
+            @Valid @RequestBody RecordShotRequest request, BindingResult bindingResult)
+            throws BindException, InvocationTargetException, IllegalAccessException, InstantiationException {
+        request.setMoldId(id);
+        ShotRecordResponse response = (ShotRecordResponse) bindingResultWithValidate(bindingResult, request, moldService::recordShot);
+        return ResponseEntity.ok(response);
     }
 }
