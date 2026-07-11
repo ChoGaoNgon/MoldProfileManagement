@@ -212,4 +212,110 @@ class RepairControllerTest {
                         .header("Authorization", "Bearer " + noPermission()))
                 .andExpect(status().isForbidden());
     }
+
+    /** Tạo phiếu sửa chữa qua API (không kèm file), trả về repairId vừa tạo (đọc lại từ DB). */
+    private long createRepairViaApi(long moldId, String issue) throws Exception {
+        mockMvc.perform(multipart("/molds/" + moldId + "/repairs")
+                        .param("defectCategoryId", String.valueOf(DEFECT_TYPE_ID))
+                        .param("issue", issue)
+                        .param("canRun", "true")
+                        .servletPath("/molds/" + moldId + "/repairs")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated());
+        return jdbc.queryForObject("SELECT id FROM repairs WHERE mold_id=?", Long.class, moldId);
+    }
+
+    /** Tạo phiếu sửa chữa kèm 1 ảnh đính kèm, trả về repairId vừa tạo (đọc lại từ DB). */
+    private long createRepairWithImageViaApi(long moldId, String issue) throws Exception {
+        byte[] png = new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 0};
+        var f = new MockMultipartFile("files", "loi.png", "image/png", png);
+
+        mockMvc.perform(multipart("/molds/" + moldId + "/repairs")
+                        .file(f)
+                        .param("defectCategoryId", String.valueOf(DEFECT_TYPE_ID))
+                        .param("issue", issue)
+                        .param("canRun", "true")
+                        .servletPath("/molds/" + moldId + "/repairs")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated());
+        return jdbc.queryForObject("SELECT id FROM repairs WHERE mold_id=?", Long.class, moldId);
+    }
+
+    @Test
+    void listRepairs_200_filterByStatus() throws Exception {
+        long moldOpenId = insertMold("K_RP-101", "production");
+        long moldDoneId = insertMold("K_RP-102", "production");
+        long repairOpenId = createRepairViaApi(moldOpenId, "Phieu con mo");
+        long repairDoneId = createRepairViaApi(moldDoneId, "Phieu da xong");
+        jdbc.update("UPDATE repairs SET status='done' WHERE id=?", repairDoneId);
+
+        mockMvc.perform(get("/repairs").servletPath("/repairs")
+                        .param("status", "open")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].repairId").value(repairOpenId))
+                .andExpect(jsonPath("$.data[0].moldId").value(moldOpenId))
+                .andExpect(jsonPath("$.data[0].status").value("open"));
+    }
+
+    @Test
+    void listRepairs_200_keywordByMoldCode() throws Exception {
+        long moldId = insertMold("K_RP-103", "production");
+        long otherMoldId = insertMold("K_RP-104", "production");
+        long repairId = createRepairViaApi(moldId, "Tim theo ma khuon");
+        createRepairViaApi(otherMoldId, "Khuon khac");
+
+        mockMvc.perform(get("/repairs").servletPath("/repairs")
+                        .param("keyword", "K_RP-103")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].repairId").value(repairId))
+                .andExpect(jsonPath("$.data[0].moldCode").value("K_RP-103"));
+    }
+
+    @Test
+    void detailRepair_200_withFiles() throws Exception {
+        long moldId = insertMold("K_RP-105", "production");
+        long repairId = createRepairWithImageViaApi(moldId, "Co anh loi dinh kem");
+
+        mockMvc.perform(get("/repairs/" + repairId).servletPath("/repairs/" + repairId)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.repairId").value(repairId))
+                .andExpect(jsonPath("$.data.moldId").value(moldId))
+                .andExpect(jsonPath("$.data.files.length()").value(1))
+                .andExpect(jsonPath("$.data.files[0].isImage").value(true))
+                .andExpect(jsonPath("$.data.fileCount").value(1));
+    }
+
+    @Test
+    void detailRepair_404_whenNotFound() throws Exception {
+        mockMvc.perform(get("/repairs/999999").servletPath("/repairs/999999")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void repairFile_404_whenFileNotBelongToRepair() throws Exception {
+        long moldId1 = insertMold("K_RP-106", "production");
+        long moldId2 = insertMold("K_RP-107", "production");
+        long repairId1 = createRepairWithImageViaApi(moldId1, "Phieu 1 co anh");
+        long repairId2 = createRepairWithImageViaApi(moldId2, "Phieu 2 co anh");
+        long fileIdOfRepair2 = jdbc.queryForObject(
+                "SELECT file_id FROM repair_files WHERE repair_id=?", Long.class, repairId2);
+
+        mockMvc.perform(get("/repairs/" + repairId1 + "/files/" + fileIdOfRepair2)
+                        .servletPath("/repairs/" + repairId1 + "/files/" + fileIdOfRepair2)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listRepairs_403_withoutPermission() throws Exception {
+        mockMvc.perform(get("/repairs").servletPath("/repairs")
+                        .header("Authorization", "Bearer " + noPermission()))
+                .andExpect(status().isForbidden());
+    }
 }

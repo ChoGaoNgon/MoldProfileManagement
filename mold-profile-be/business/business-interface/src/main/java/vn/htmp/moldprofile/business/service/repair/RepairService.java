@@ -1,8 +1,14 @@
 package vn.htmp.moldprofile.business.service.repair;
 
+import com.github.pagehelper.Page;
+import org.springframework.core.io.Resource;
 import vn.htmp.moldprofile.dto.repair.dxo.CreateRepairDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.RepairListDxo;
 import vn.htmp.moldprofile.dto.repair.response.DefectTypeResponse;
+import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairMutationResponse;
+import vn.htmp.moldprofile.entity.generator.FileEntity;
+import vn.htmp.moldprofile.entity.projection.RepairRow;
 
 import java.util.List;
 
@@ -17,4 +23,16 @@ public interface RepairService {
 
     /** Danh mục lỗi active (master_data category defectType) cho form ghi nhận sửa chữa. */
     List<DefectTypeResponse.Item> listDefectTypes();
+
+    /** Danh sách phiếu sửa chữa (paginate + filter status/keyword theo mã/tên khuôn). */
+    Page<RepairRow> list(RepairListDxo dxo);
+
+    /** Chi tiết 1 phiếu sửa chữa kèm file đính kèm. 404 nếu không tồn tại/đã xóa mềm. */
+    RepairDetailResponse detail(Long repairId);
+
+    /** Metadata file đính kèm, verify thuộc ĐÚNG {@code repairId} (chống IDOR). 404 nếu không khớp. */
+    FileEntity repairFile(Long repairId, Long fileId);
+
+    /** Resource để serve inline nội dung file đính kèm (đã verify qua {@link #repairFile}). */
+    Resource download(Long repairId, Long fileId);
 }

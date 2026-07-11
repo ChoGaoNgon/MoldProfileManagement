@@ -1,10 +1,14 @@
 package vn.htmp.moldprofile.business.service.impl.repair;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.io.PathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +18,10 @@ import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.repair.RepairService;
 import vn.htmp.moldprofile.business.util.JsonUtil;
 import vn.htmp.moldprofile.dto.repair.dxo.CreateRepairDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.RepairListDxo;
 import vn.htmp.moldprofile.dto.repair.response.DefectTypeResponse;
+import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse;
+import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse.RepairFileData;
 import vn.htmp.moldprofile.dto.repair.response.RepairMutationResponse;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
 import vn.htmp.moldprofile.entity.generator.MasterData;
@@ -23,6 +30,8 @@ import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.entity.generator.Repair;
 import vn.htmp.moldprofile.entity.generator.RepairFile;
 import vn.htmp.moldprofile.entity.projection.DefectTypeRow;
+import vn.htmp.moldprofile.entity.projection.RepairFileRow;
+import vn.htmp.moldprofile.entity.projection.RepairRow;
 import vn.htmp.moldprofile.framework.constants.TrialFile;
 import vn.htmp.moldprofile.framework.enums.EActivityAction;
 import vn.htmp.moldprofile.framework.enums.EDeleteFlag;
@@ -144,6 +153,43 @@ public class RepairServiceImpl extends AbstractBaseService implements RepairServ
             item.setLabel(row.getLabel());
             return item;
         }).collect(Collectors.toList());
+    }
+
+    @Override
+    public Page<RepairRow> list(RepairListDxo dxo) {
+        return PageHelper.startPage(dxo.getPageNum(), dxo.getPageSize())
+                .doSelectPage(() -> customRepairMapper.findList(dxo.getStatus(), dxo.getKeyword()));
+    }
+
+    @Override
+    public RepairDetailResponse detail(Long repairId) {
+        RepairRow row = customRepairMapper.findDetail(repairId);
+        if (row == null) {
+            throw new ServiceException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu sửa chữa");
+        }
+        List<RepairFileData> files = customRepairMapper.findFilesByRepairId(repairId).stream()
+                .map(this::toFileData).collect(Collectors.toList());
+        return RepairDetailResponse.of(row, files);
+    }
+
+    @Override
+    public FileEntity repairFile(Long repairId, Long fileId) {
+        FileEntity f = customRepairMapper.findRepairFile(repairId, fileId);
+        if (f == null) {
+            throw new ServiceException(HttpStatus.NOT_FOUND, "Không tìm thấy file đính kèm");
+        }
+        return f;
+    }
+
+    @Override
+    public Resource download(Long repairId, Long fileId) {
+        return new PathResource(storage.resolve(repairFile(repairId, fileId).getStoragePath()));
+    }
+
+    /** ext lưu UPPERCASE khi store (xem {@link #storeFile}) — hạ về lowercase để so khớp {@link TrialFile#IMAGE_EXT}. */
+    private RepairFileData toFileData(RepairFileRow row) {
+        boolean isImage = row.getExt() != null && TrialFile.IMAGE_EXT.contains(row.getExt().toLowerCase());
+        return new RepairFileData(row.getFileId(), row.getOriginalName(), row.getContentType(), isImage);
     }
 
     /** Validate ext (whitelist {@link TrialFile#ALLOWED_EXT}) + size (≤ {@link TrialFile#MAX_SIZE_BYTES}), KHÔNG store. */

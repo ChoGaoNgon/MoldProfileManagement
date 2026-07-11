@@ -6,6 +6,33 @@
         <result column="label" property="label" jdbcType="VARCHAR"/>
     </resultMap>
 
+    <resultMap id="RepairRowResult" type="vn.htmp.moldprofile.entity.projection.RepairRow">
+        <result column="repair_id" property="repairId" jdbcType="BIGINT"/>
+        <result column="mold_id" property="moldId" jdbcType="BIGINT"/>
+        <result column="mold_code" property="moldCode" jdbcType="VARCHAR"/>
+        <result column="mold_name" property="moldName" jdbcType="VARCHAR"/>
+        <result column="defect_category_id" property="defectCategoryId" jdbcType="BIGINT"/>
+        <result column="defect_category_label" property="defectCategoryLabel" jdbcType="VARCHAR"/>
+        <result column="issue" property="issue" jdbcType="VARCHAR"/>
+        <result column="cause" property="cause" jdbcType="VARCHAR"/>
+        <result column="solution" property="solution" jdbcType="VARCHAR"/>
+        <result column="plan" property="plan" jdbcType="VARCHAR"/>
+        <result column="can_run" property="canRun" jdbcType="SMALLINT"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="reported_date" property="reportedDate" jdbcType="DATE"/>
+        <result column="start_date" property="startDate" jdbcType="DATE"/>
+        <result column="end_date" property="endDate" jdbcType="DATE"/>
+        <result column="trial_result" property="trialResult" jdbcType="VARCHAR"/>
+        <result column="file_count" property="fileCount" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <resultMap id="RepairFileRowResult" type="vn.htmp.moldprofile.entity.projection.RepairFileRow">
+        <result column="file_id" property="fileId" jdbcType="BIGINT"/>
+        <result column="original_name" property="originalName" jdbcType="VARCHAR"/>
+        <result column="content_type" property="contentType" jdbcType="VARCHAR"/>
+        <result column="ext" property="ext" jdbcType="VARCHAR"/>
+    </resultMap>
+
     <select id="countOpenByMold" resultType="int">
         SELECT COUNT(1) FROM repairs WHERE mold_id = #{moldId} AND status &lt;&gt; 'done' AND del_flag = 0
     </select>
@@ -19,5 +46,53 @@
         SELECT id AS id, label AS label FROM master_data
         WHERE category_code = 'defectType' AND active = 1 AND del_flag = 0
         ORDER BY sort_order, id
+    </select>
+
+    <select id="findList" resultMap="RepairRowResult">
+        SELECT r.id AS repair_id, r.mold_id AS mold_id, m.code AS mold_code, m.name AS mold_name,
+               r.defect_category_id AS defect_category_id, md.label AS defect_category_label,
+               r.issue AS issue, r.can_run AS can_run, r.status AS status,
+               r.reported_date AS reported_date, r.start_date AS start_date, r.end_date AS end_date,
+               (SELECT COUNT(1) FROM repair_files rf WHERE rf.repair_id = r.id AND rf.del_flag = 0) AS file_count
+        FROM repairs r
+        JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0
+        JOIN master_data md ON md.id = r.defect_category_id
+        WHERE r.del_flag = 0
+        <if test="status != null and status != ''">
+            AND r.status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                LOWER(m.code) LIKE LOWER('%' || #{keyword} || '%')
+                OR LOWER(m.name) LIKE LOWER('%' || #{keyword} || '%')
+            )
+        </if>
+        ORDER BY CASE WHEN r.status = 'done' THEN 1 ELSE 0 END, r.reported_date DESC, r.id DESC
+    </select>
+
+    <select id="findDetail" resultMap="RepairRowResult">
+        SELECT r.id AS repair_id, r.mold_id AS mold_id, m.code AS mold_code, m.name AS mold_name,
+               r.defect_category_id AS defect_category_id, md.label AS defect_category_label,
+               r.issue AS issue, r.cause AS cause, r.solution AS solution, r.plan AS plan,
+               r.can_run AS can_run, r.status AS status,
+               r.reported_date AS reported_date, r.start_date AS start_date, r.end_date AS end_date,
+               r.trial_result AS trial_result
+        FROM repairs r
+        JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0
+        JOIN master_data md ON md.id = r.defect_category_id
+        WHERE r.id = #{id} AND r.del_flag = 0
+    </select>
+
+    <select id="findFilesByRepairId" resultMap="RepairFileRowResult">
+        SELECT f.id AS file_id, f.original_name, f.content_type, f.ext
+        FROM repair_files rf JOIN files f ON f.id = rf.file_id
+        WHERE rf.del_flag = 0 AND f.del_flag = 0 AND rf.repair_id = #{repairId}
+        ORDER BY f.id
+    </select>
+
+    <select id="findRepairFile" resultMap="vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper.BaseResultMap">
+        SELECT f.* FROM files f JOIN repair_files rf ON rf.file_id = f.id
+        WHERE f.id = #{fileId} AND rf.repair_id = #{repairId} AND rf.del_flag = 0 AND f.del_flag = 0
+        LIMIT 1
     </select>
 </mapper>
