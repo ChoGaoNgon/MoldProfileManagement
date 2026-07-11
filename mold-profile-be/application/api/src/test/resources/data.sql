@@ -223,6 +223,12 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('GET',   '/mold-trial-cond-files/{fileId}',      4, 'system', 'system'),
     ('PATCH', '/mold-trial-conditions/{conditionId}', 6, 'system', 'system');
 
+-- route_permissions cho bàn giao khuôn mới → MP (servletPath) — GET=mold.view(4), POST=mold.edit(6).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET','/molds/{id}/handover',4,'system','system'),
+    ('POST','/molds/{id}/handover',6,'system','system'),
+    ('GET','/mold-handover-files/{fileId}',4,'system','system');
+
 -- route_permissions cho màn Cấu hình quyền §3.7 (permission.manage = id 3)
 INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
     ('GET',    '/admin/permissions',                 3, 'system', 'system'),

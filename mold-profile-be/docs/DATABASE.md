@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-07-08):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`mold_milestones`** (lịch mốc kế hoạch thử khuôn cấu hình per-khuôn — thay 2 cột `plan_inspect_date`/`plan_mp_date` đã gỡ) + **`mold_trial_conditions`/`mold_trial_condition_files`** (ghi nhận hiện trạng thử khuôn slice 1 — bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân + ảnh, con của 1 trial, tái dùng `files`) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (bàn giao, sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-07-10):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`mold_milestones`** (lịch mốc kế hoạch thử khuôn cấu hình per-khuôn — thay 2 cột `plan_inspect_date`/`plan_mp_date` đã gỡ) + **`mold_trial_conditions`/`mold_trial_condition_files`** (ghi nhận hiện trạng thử khuôn slice 1 — bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân + ảnh, con của 1 trial, tái dùng `files`) + **`mold_handovers`/`mold_handover_files`** (bàn giao khuôn mới → MP, tái dùng `files`, upload đồng bộ, đặt `molds.stage='production'`) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn/bàn giao) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (sự cố, bảo trì, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -84,7 +84,9 @@ erDiagram
 | `mold_milestones` | **Lịch mốc kế hoạch thử khuôn** — mốc cấu hình per-khuôn (T0/T1/T2/LPP/EVT…), thay `plan_inspect_date`/`plan_mp_date` cũ | `id` |
 | `mold_trial_conditions` | **Hiện trạng thử khuôn** (slice 1) — bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân, con của 1 `mold_trials` | `id` |
 | `mold_trial_condition_files` | Link N–N hiện trạng ↔ file đính kèm (ảnh, tái dùng `files`) | `id` |
-| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm & thử khuôn | `id` |
+| `mold_handovers` | **Bàn giao khuôn mới → MP** — 1 bản ghi/khuôn, ghi nhận xong đặt `molds.stage='production'` | `id` |
+| `mold_handover_files` | Link N–N bàn giao ↔ file đính kèm (tái dùng `files`) | `id` |
+| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm & thử khuôn & bàn giao | `id` |
 | `documents` | **Tài liệu** logic (thư viện chung, có nhiều version) | `id` |
 | `document_versions` | Phiên bản của tài liệu (trỏ `files`); hiện hành = `version_no` max active | `id` |
 | `master_data` | **Danh mục dùng chung** (§3.8) theo `category_code`; hiện dùng `documentCategory` cho category tài liệu | `id` |
@@ -309,8 +311,35 @@ Ghi nhận **"hiện trạng"** (bảng động Hạng mục/Mô tả/Mã lỗi/
 
 **Index:** `(condition_id) WHERE del_flag = 0`. Whitelist ext/size dùng chung `framework/constants/TrialFile` với file đính kèm trial gốc (ảnh `jpg/jpeg/png/webp/gif` + hồ sơ `pdf/doc/docx/xls/xlsx`, ≤25MB).
 
+### `mold_handovers` + `mold_handover_files` — bàn giao khuôn mới → MP
+Ghi hồ sơ bàn giao khuôn từ NMD (giai đoạn `develop`) sang sản xuất (`production`) — **1 bản ghi/khuôn** (unique `mold_id`). Tái dùng bảng **`files`** (không tạo bảng file riêng) qua bảng nối `mold_handover_files`, cùng cơ chế `mold_trial_files`/`mold_trial_condition_files`. **Upload đồng bộ** (SYNC, giống thử khuôn — KHÔNG 2 pha async), dùng chung whitelist ext/size `framework/constants/TrialFile` (KHÔNG có constants riêng cho handover): `MoldHandoverServiceImpl.handover(...)` validate `molds.stage='develop'` trước (409 "Khuôn không ở trạng thái chờ bàn giao" nếu khác), rồi validate ext+size **toàn bộ** file trước khi store lần lượt (tránh file mồ côi nếu lỗi giữa chừng rồi rollback), set `files.status=STORED` ngay. File lưu `mold_handover/{moldId}/{uuid}.{ext}`. Cùng transaction: sau khi tạo hồ sơ + file, **đặt `molds.stage='production'`** (khuôn chuyển hẳn sang nhóm Khuôn MP) rồi publish `MoldActivityEvent.forMold` (action UPDATE, `detail` là JSON tay `{stage:"develop->production", handover:true}` — KHÔNG qua `MoldDiff.TRACKED` diff chuẩn). API: `POST /molds/{id}/handover` (`mold.edit`, multipart `handoverDate`/`receiver`/`note`/`files[]`), `GET /molds/{id}/handover` (`mold.view`, trả bản ghi+files hoặc `data:null` nếu chưa bàn giao), `GET /mold-handover-files/{fileId}` (`mold.view`, serve **inline**).
+
+**`mold_handovers`:**
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `mold_id` | BIGINT | NOT NULL, FK → `molds(mold_id)` | Khuôn được bàn giao |
+| `handover_date` | DATE | NOT NULL | Ngày bàn giao — client truyền được, mặc định hôm nay nếu bỏ trống |
+| `receiver` | VARCHAR(255) | null | Người nhận (phía MP) |
+| `note` | TEXT | null | Ghi chú |
+| audit + `del_flag` | | | như quy ước chung |
+
+**Index:** `UNIQUE (mold_id) WHERE del_flag = 0` (1 bản ghi/khuôn).
+
+**`mold_handover_files`** (link bàn giao ↔ file):
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | BIGINT | **PK**, identity |
+| `handover_id` | BIGINT | NOT NULL, FK → `mold_handovers(id)` |
+| `file_id` | BIGINT | NOT NULL, FK → `files(id)` |
+| audit + `del_flag` | | |
+
+**Index:** `(handover_id) WHERE del_flag = 0`.
+
 ### `activity_log` — nhật ký hoạt động
-Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)` / `forTrial(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`), **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`) và **ghi nhận thử khuôn** (`MoldTrialServiceImpl`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
+Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)` / `forTrial(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`), **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`), **ghi nhận thử khuôn** (`MoldTrialServiceImpl`) và **bàn giao khuôn** (`MoldHandoverServiceImpl`, `forMold` UPDATE khi đổi `stage`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -427,10 +456,11 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260708140000_link_trial_milestone.sql` | **Milestone plan slice 2**: thêm **`mold_trials.milestone_id`** (nullable, FK → `mold_milestones(id)`) — link ghi nhận thử khuôn với mốc kế hoạch tương ứng |
 | `20260708160000_create_mold_trial_conditions.sql` | **Ghi nhận hiện trạng thử khuôn slice 1**: bảng **`mold_trial_conditions`** + **`mold_trial_condition_files`** (tái dùng `files`) + seed routes `GET /mold-trial-cond-files/{fileId}`→`mold.view`, `PATCH /mold-trial-conditions/{conditionId}`→`mold.edit` (route PATCH seed sẵn cho slice 2, chưa có controller) |
 | `20260708170000_add_condition_resolved_at.sql` | **Cải tiến bảng hiện trạng**: thêm **`mold_trial_conditions.resolved_at DATE`** (ngày xử lý, đi kèm `PATCH /mold-trial-conditions/{id}` nhận thêm `resolvedAt`) |
+| `20260710100000_create_mold_handovers.sql` | Bảng **`mold_handovers`** + **`mold_handover_files`** (bàn giao khuôn mới → MP, tái dùng `files`) + unique `(mold_id)` active + seed routes `/molds/{id}/handover*` → `mold.view/edit`, `/mold-handover-files/{fileId}` → `mold.view` |
 
 ## Ghi chú / việc còn lại
 
-- **EPIC P1b hoàn tất** với bảng `molds` + `mold_products` (mã SP) + `files`/`mold_cad_files` (CAD upload 2 pha) + `activity_log` (nhật ký hoạt động). Các bảng còn lại — maintenance/handover/incident/shot/document (P2–P5) — thêm sau theo `CONTEXT.md` + `ROADMAP`. Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType`; màn hình đọc nhật ký (`activity.view`) làm ở P6.
+- **EPIC P1b hoàn tất** với bảng `molds` + `mold_products` (mã SP) + `files`/`mold_cad_files` (CAD upload 2 pha) + `activity_log` (nhật ký hoạt động). Các bảng còn lại — maintenance/incident/shot/document (P2–P5) — thêm sau theo `CONTEXT.md` + `ROADMAP`. Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType`; màn hình đọc nhật ký (`activity.view`) làm ở P6.
 - **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1` → **đã sửa bằng migration `20260628000000`** (strip prefix); migration `molds` đúng từ đầu (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó. Khi bật (`app.codien.enabled=true`) sẽ có **2 DataSource** → DataSource Postgres nghiệp vụ khai **`@Primary`** + `sqlSessionFactory` chính `@Primary` (`MyBatisConfig`); codien dùng `codienSqlSessionFactory` scan riêng `persistence.dao.codien` (`CodienDataSourceConfig`). Thiếu `@Primary` → lỗi "expected single matching bean ... found 2 SqlSessionFactory".
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.

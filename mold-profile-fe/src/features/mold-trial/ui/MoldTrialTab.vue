@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import type { TrialType } from '@/entities/trial'
 import { useMoldTrials } from '../model/useMoldTrials'
 import { useMoldMilestones, MilestoneTimeline } from '@/features/mold-milestone'
+import { useMoldHandover, HandoverModal, HandoverCard } from '@/features/mold-handover'
 import TrialTimeline from './TrialTimeline.vue'
 import TrialRecordModal from './TrialRecordModal.vue'
 import AppButton from '@/shared/components/AppButton.vue'
@@ -14,9 +15,23 @@ const toast = useToast()
 
 const { trials, isLoading, record, isRecording, toggleResolved } = useMoldTrials(() => props.moldId)
 const { milestones } = useMoldMilestones(() => props.moldId)
+const { handover, hasHandover, submit: submitHandover, isSubmitting: isHandingOver } = useMoldHandover(() => props.moldId)
 
 // Chỉ ghi nhận khi khuôn còn phát triển (develop/handover).
 const canRecord = computed(() => props.stage === 'develop' || props.stage === 'handover')
+// Bàn giao khuôn mới (NMD) → MP chỉ diễn ra ở cuối giai đoạn phát triển, và chỉ 1 lần.
+const canHandover = computed(() => props.stage === 'develop' && !hasHandover.value)
+const handoverModalOpen = ref(false)
+async function onHandover(form: FormData): Promise<void> {
+  try {
+    await submitHandover(form)
+    handoverModalOpen.value = false
+    toast.add({ title: 'Đã bàn giao khuôn', color: 'success' })
+  } catch (err) {
+    log.warn('handoverFailed', { moldId: props.moldId, err })
+    toast.add({ title: 'Bàn giao thất bại', color: 'error' })
+  }
+}
 
 const modalOpen = ref(false)
 const modalType = ref<TrialType>('receive')
@@ -51,7 +66,10 @@ async function onToggleResolved(p: { conditionId: number; resolved: boolean; res
   <div class="flex flex-col gap-4">
     <div v-if="canRecord" class="flex flex-wrap gap-2">
       <AppButton v-for="a in ACTIONS" :key="a.type" variant="secondary" @click="open(a.type)">{{ a.label }}</AppButton>
+      <!-- canHandover ⟹ canRecord (cả 2 đều đòi stage==='develop') nên nút này luôn nằm trong dải nút trên. -->
+      <AppButton v-if="canHandover" variant="primary" @click="handoverModalOpen = true">Bàn giao</AppButton>
     </div>
+    <HandoverCard v-if="handover" :handover="handover" />
     <MilestoneTimeline :milestones="milestones" />
     <TrialTimeline :trials="trials" :loading="isLoading" @toggle-resolved="onToggleResolved" />
     <TrialRecordModal
@@ -62,6 +80,14 @@ async function onToggleResolved(p: { conditionId: number; resolved: boolean; res
       :milestones="milestones"
       @close="modalOpen = false"
       @submit="onSubmit"
+    />
+    <HandoverModal
+      v-if="handoverModalOpen"
+      :open="handoverModalOpen"
+      :mold-id="props.moldId"
+      :submitting="isHandingOver"
+      @close="handoverModalOpen = false"
+      @submit="onHandover"
     />
   </div>
 </template>
