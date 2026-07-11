@@ -67,6 +67,9 @@ WHERE ro.role_code = 'ADMIN'
   AND NOT EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = ro.role_id AND rp.permission_id = p.permission_id);
 
 -- //@UNDO
+DELETE FROM role_permissions
+WHERE role_id IN (SELECT role_id FROM roles WHERE role_code = 'ADMIN')
+  AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN ('incident.view','incident.create','incident.fix'));
 DELETE FROM route_permissions WHERE path_pattern IN ('/defect-types','/repairs','/repairs/{id}','/repairs/{id}/files/{fileId}','/molds/{id}/repairs','/repairs/{id}/start','/repairs/{id}/complete');
 DELETE FROM master_data WHERE category_code = 'defectType';
 DROP TABLE IF EXISTS repair_files;
