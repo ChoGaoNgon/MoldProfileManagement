@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import type { Repair, RepairStatus } from '@/entities/repair'
+import type { Repair, RepairDetail, RepairStatus } from '@/entities/repair'
 import { REPAIR_STATUS_LABEL, REPAIR_STATUS_OPTIONS, repairStatusToBadgeCode, repairStatusIcon } from '@/entities/repair'
 import { badgeStyle } from '@/shared/config/tokens'
 import { useRepairs, REPAIR_PAGE_SIZE } from '../model/useRepairs'
+import { useRepair } from '../model/useRepair'
+import type { UpdateRepairBody } from '../api/repairApi'
+import RepairFormModal from './RepairFormModal.vue'
+import RepairDetailModal from './RepairDetailModal.vue'
 import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
 import AppButton from '@/shared/components/AppButton.vue'
 import AppInput from '@/shared/components/AppInput.vue'
@@ -11,11 +15,13 @@ import AppSelect from '@/shared/components/AppSelect.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
 import { createLogger } from '@/shared/utils/logger'
 
-// Nút "Ghi nhận lỗi" mở RepairFormModal, click dòng mở RepairDetailModal — cả 2 modal do
-// Task 6 gắn vào; task này chỉ render nút/emit, KHÔNG tự mở modal.
+// `create`/`select` giữ lại cho tương thích test Task 5 (RepairListPage.spec.ts) — bên cạnh đó
+// page tự mở modal nội bộ (không có page cha nào khác lắng nghe 2 event này, route trỏ thẳng
+// component này).
 const emit = defineEmits<{ create: []; select: [Repair] }>()
 
 const log = createLogger('repair-list-page')
+const toast = useToast()
 
 const pageNum = ref(1)
 const keyword = ref('')
@@ -70,14 +76,88 @@ function statusPillStyle(s: RepairStatus): { background: string; color: string }
   return { background: style.bg, color: style.c }
 }
 
+// Modal Ghi nhận lỗi/Sửa phiếu + Chi tiết — cùng dùng `selectedRepairId` cho `useRepair` (mutation
+// sửa/bắt đầu/hoàn tất thao tác đúng phiếu đang xem/sửa).
+const formModalOpen = ref(false)
+const formMode = ref<'create' | 'edit'>('create')
+const detailModalOpen = ref(false)
+const selectedRepairId = ref<number | undefined>(undefined)
+
+const {
+  detail: selectedDetail,
+  createRepair: doCreateRepair,
+  isCreating,
+  updateRepair: doUpdateRepair,
+  isUpdating,
+  startRepair: doStartRepair,
+  isStarting,
+  completeRepair: doCompleteRepair,
+  isCompleting,
+} = useRepair(selectedRepairId)
+
 function onRowClick(row: Repair): void {
   log.debug('rowClick', { repairId: row.repairId, moldCode: row.moldCode })
   emit('select', row)
+  selectedRepairId.value = row.repairId
+  detailModalOpen.value = true
 }
 
 function onCreateClick(): void {
   log.debug('createClick')
   emit('create')
+  formMode.value = 'create'
+  selectedRepairId.value = undefined
+  formModalOpen.value = true
+}
+
+async function onCreateRepair(payload: { moldId: number; form: FormData }): Promise<void> {
+  try {
+    await doCreateRepair(payload.moldId, payload.form)
+    formModalOpen.value = false
+    toast.add({ title: 'Đã ghi nhận lỗi khuôn', color: 'success' })
+  } catch (err) {
+    log.warn('createRepairFailed', { moldId: payload.moldId, err })
+    toast.add({ title: 'Ghi nhận lỗi thất bại', color: 'error' })
+  }
+}
+
+async function onUpdateRepair(body: UpdateRepairBody): Promise<void> {
+  try {
+    await doUpdateRepair(body)
+    formModalOpen.value = false
+    toast.add({ title: 'Đã cập nhật phiếu sửa chữa', color: 'success' })
+  } catch (err) {
+    log.warn('updateRepairFailed', { repairId: selectedRepairId.value, err })
+    toast.add({ title: 'Cập nhật phiếu thất bại', color: 'error' })
+  }
+}
+
+function onEditFromDetail(repair: RepairDetail): void {
+  selectedRepairId.value = repair.repairId
+  formMode.value = 'edit'
+  detailModalOpen.value = false
+  formModalOpen.value = true
+}
+
+async function onStartRepair(): Promise<void> {
+  try {
+    await doStartRepair()
+    toast.add({ title: 'Đã bắt đầu sửa chữa', color: 'success' })
+  } catch (err) {
+    log.warn('startRepairFailed', { repairId: selectedRepairId.value, err })
+    toast.add({ title: 'Bắt đầu sửa chữa thất bại', color: 'error' })
+  }
+}
+
+async function onCompleteRepair(body: { endDate: string; trialResult: string }): Promise<void> {
+  try {
+    await doCompleteRepair(body)
+    detailModalOpen.value = false
+    toast.add({ title: 'Đã hoàn tất sửa chữa', color: 'success' })
+  } catch (err) {
+    log.warn('completeRepairFailed', { repairId: selectedRepairId.value, err })
+    toast.add({ title: 'Hoàn tất sửa chữa thất bại', color: 'error' })
+  }
 }
 </script>
 
@@ -133,5 +213,27 @@ function onCreateClick(): void {
         <span class="tabular-nums">{{ (row as Repair).fileCount }}</span>
       </template>
     </DataTable>
+
+    <RepairFormModal
+      v-if="formModalOpen"
+      :open="formModalOpen"
+      :repair="formMode === 'edit' ? (selectedDetail ?? undefined) : undefined"
+      :submitting="formMode === 'edit' ? isUpdating : isCreating"
+      @close="formModalOpen = false"
+      @create="onCreateRepair"
+      @update="onUpdateRepair"
+    />
+
+    <RepairDetailModal
+      v-if="detailModalOpen && selectedRepairId"
+      :open="detailModalOpen"
+      :repair="selectedDetail"
+      :is-starting="isStarting"
+      :is-completing="isCompleting"
+      @close="detailModalOpen = false"
+      @edit="onEditFromDetail"
+      @start="onStartRepair"
+      @complete="onCompleteRepair"
+    />
   </section>
 </template>

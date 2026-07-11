@@ -1,17 +1,22 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { mount } from '@vue/test-utils'
-import type { Repair } from '@/entities/repair'
+import type { Repair, RepairDetail } from '@/entities/repair'
 
 // `vi.mock` factory không đọc được biến ngoài trực tiếp (hoisting) — dùng `vi.hoisted`
 // để có 1 state + spy điều khiển được giữa các test (mirror MaintenanceListPage.spec.ts).
-const { mockState, useRepairsSpy } = vi.hoisted(() => ({
+const { mockState, useRepairsSpy, repairState, createMock, updateMock, startMock, completeMock } = vi.hoisted(() => ({
   mockState: {
     repairs: [] as Repair[],
     total: 0,
     isLoading: false,
   },
   useRepairsSpy: vi.fn(),
+  repairState: { value: null as RepairDetail | null },
+  createMock: vi.fn(),
+  updateMock: vi.fn(),
+  startMock: vi.fn(),
+  completeMock: vi.fn(),
 }))
 
 // Mock trả `computed()` thật (không phải plain `{ value }`) — RepairListPage đọc repairs/page
@@ -31,6 +36,45 @@ vi.mock('../model/useRepairs', () => ({
       isError: computed(() => false),
       refetch: vi.fn(),
     }
+  },
+}))
+
+// useRepair chứa 4 mutation (create/update/start/complete) dùng useMutation/useQueryClient (vue-query)
+// — không có QueryClient provider trong test này nên mock toàn bộ, tương tự useMoldShots ở
+// MoldListPage.spec.ts.
+vi.mock('../model/useRepair', () => ({
+  useRepair: () => ({
+    detail: computed(() => repairState.value),
+    isLoading: ref(false),
+    createRepair: createMock,
+    isCreating: ref(false),
+    updateRepair: updateMock,
+    isUpdating: ref(false),
+    startRepair: startMock,
+    isStarting: ref(false),
+    completeRepair: completeMock,
+    isCompleting: ref(false),
+  }),
+}))
+
+// RepairFormModal/RepairDetailModal thật gọi thêm composable vue-query khác (useDefectTypes,
+// useMoldOptions) hoặc cần ModalShell teleport — stub nhẹ, spec này chỉ quan tâm luồng wiring
+// (mở đúng modal, gọi đúng mutation, đóng modal + toast), KHÔNG lặp lại test nội bộ 2 modal (đã có
+// RepairFormModal.spec.ts/RepairDetailModal.spec.ts riêng).
+vi.mock('./RepairFormModal.vue', () => ({
+  default: {
+    name: 'RepairFormModal',
+    props: ['open', 'repair', 'moldId', 'moldCode', 'submitting'],
+    emits: ['close', 'create', 'update'],
+    template: '<div class="form-modal-stub" />',
+  },
+}))
+vi.mock('./RepairDetailModal.vue', () => ({
+  default: {
+    name: 'RepairDetailModal',
+    props: ['open', 'repair', 'isStarting', 'isCompleting'],
+    emits: ['close', 'edit', 'start', 'complete'],
+    template: '<div class="detail-modal-stub" />',
   },
 }))
 
@@ -68,12 +112,30 @@ const DONE_REPAIR: Repair = {
   fileCount: 0,
 }
 
+const OPEN_DETAIL: RepairDetail = {
+  ...OPEN_REPAIR,
+  cause: 'Va đập',
+  solution: 'Hàn lại vỏ',
+  plan: 'Kiểm tra định kỳ',
+  trialResult: null,
+  files: [],
+}
+
 describe('RepairListPage', () => {
+  const toastAdd = vi.fn()
+
   beforeEach(() => {
+    vi.stubGlobal('useToast', () => ({ add: toastAdd }))
     mockState.repairs = [OPEN_REPAIR, DONE_REPAIR]
     mockState.total = 2
     mockState.isLoading = false
+    repairState.value = null
     useRepairsSpy.mockClear()
+    toastAdd.mockClear()
+    createMock.mockReset().mockResolvedValue({ repairId: 99 })
+    updateMock.mockReset().mockResolvedValue(undefined)
+    startMock.mockReset().mockResolvedValue(undefined)
+    completeMock.mockReset().mockResolvedValue(undefined)
   })
 
   it('render mã khuôn + nội dung lỗi + nhãn trạng thái các dòng', () => {
@@ -92,15 +154,22 @@ describe('RepairListPage', () => {
     expect(w.text()).toContain('Không chạy được')
   })
 
-  it('bấm "Ghi nhận lỗi" emit create — Task 6 sẽ mở RepairFormModal, task này chỉ emit', async () => {
+  it('bấm "Ghi nhận lỗi" emit create + mở RepairFormModal (chế độ tạo)', async () => {
     const w = mount(RepairListPage)
+    expect(w.findComponent({ name: 'RepairFormModal' }).exists()).toBe(false)
+
     const btn = w.findAll('button').find((b) => b.text().includes('Ghi nhận lỗi'))
     expect(btn).toBeTruthy()
     await btn!.trigger('click')
     expect(w.emitted('create')).toBeTruthy()
+
+    const modal = w.findComponent({ name: 'RepairFormModal' })
+    expect(modal.exists()).toBe(true)
+    expect(modal.props('open')).toBe(true)
+    expect(modal.props('repair')).toBeUndefined()
   })
 
-  it('click dòng emit select với đúng repair — Task 6 sẽ mở DetailModal', async () => {
+  it('click dòng emit select với đúng repair + mở RepairDetailModal', async () => {
     const w = mount(RepairListPage)
     // Row-click phát ra từ cả nhánh desktop (<tr>) lẫn mobile (data-testid="row-card") —
     // dùng card mobile vì luôn dễ chọn qua data-testid, không phụ thuộc cấu trúc <table>.
@@ -111,6 +180,98 @@ describe('RepairListPage', () => {
     const emitted = w.emitted('select')
     expect(emitted).toBeTruthy()
     expect((emitted![0]![0] as Repair).repairId).toBe(1)
+
+    const modal = w.findComponent({ name: 'RepairDetailModal' })
+    expect(modal.exists()).toBe(true)
+    expect(modal.props('open')).toBe(true)
+  })
+
+  it('submit RepairFormModal (tạo) → gọi createRepair + đóng modal + toast', async () => {
+    const w = mount(RepairListPage)
+    const btn = w.findAll('button').find((b) => b.text().includes('Ghi nhận lỗi'))
+    await btn!.trigger('click')
+
+    const fd = new FormData()
+    fd.append('issue', 'Lỗi mới')
+    const modal = w.findComponent({ name: 'RepairFormModal' })
+    await modal.vm.$emit('create', { moldId: 10, form: fd })
+    await w.vm.$nextTick()
+
+    expect(createMock).toHaveBeenCalledWith(10, fd)
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Đã ghi nhận lỗi khuôn' }))
+    expect(w.findComponent({ name: 'RepairFormModal' }).exists()).toBe(false)
+  })
+
+  it('submit RepairFormModal thất bại → toast lỗi, KHÔNG đóng modal', async () => {
+    createMock.mockRejectedValue(new Error('network'))
+    const w = mount(RepairListPage)
+    const btn = w.findAll('button').find((b) => b.text().includes('Ghi nhận lỗi'))
+    await btn!.trigger('click')
+
+    const modal = w.findComponent({ name: 'RepairFormModal' })
+    await modal.vm.$emit('create', { moldId: 10, form: new FormData() })
+    await w.vm.$nextTick()
+
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ghi nhận lỗi thất bại' }))
+    expect(w.findComponent({ name: 'RepairFormModal' }).exists()).toBe(true)
+  })
+
+  it('bấm "Sửa phiếu" từ RepairDetailModal → chuyển RepairFormModal sang chế độ sửa', async () => {
+    repairState.value = OPEN_DETAIL
+    const w = mount(RepairListPage)
+    const cards = w.findAll('[data-testid="row-card"]')
+    await cards[0]!.trigger('click')
+
+    const detailModal = w.findComponent({ name: 'RepairDetailModal' })
+    await detailModal.vm.$emit('edit', OPEN_DETAIL)
+    await w.vm.$nextTick()
+
+    expect(w.findComponent({ name: 'RepairDetailModal' }).exists()).toBe(false)
+    const formModal = w.findComponent({ name: 'RepairFormModal' })
+    expect(formModal.exists()).toBe(true)
+    expect((formModal.props('repair') as RepairDetail).repairId).toBe(1)
+  })
+
+  it('submit RepairFormModal (sửa) → gọi updateRepair + đóng modal + toast', async () => {
+    repairState.value = OPEN_DETAIL
+    const w = mount(RepairListPage)
+    await w.findAll('[data-testid="row-card"]')[0]!.trigger('click')
+    await w.findComponent({ name: 'RepairDetailModal' }).vm.$emit('edit', OPEN_DETAIL)
+    await w.vm.$nextTick()
+
+    const body = { defectCategoryId: 1, issue: 'Sửa lại', cause: '', solution: '', plan: '', canRun: true }
+    await w.findComponent({ name: 'RepairFormModal' }).vm.$emit('update', body)
+    await w.vm.$nextTick()
+
+    expect(updateMock).toHaveBeenCalledWith(body)
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Đã cập nhật phiếu sửa chữa' }))
+    expect(w.findComponent({ name: 'RepairFormModal' }).exists()).toBe(false)
+  })
+
+  it('emit start từ RepairDetailModal → gọi startRepair + toast', async () => {
+    repairState.value = OPEN_DETAIL
+    const w = mount(RepairListPage)
+    await w.findAll('[data-testid="row-card"]')[0]!.trigger('click')
+
+    await w.findComponent({ name: 'RepairDetailModal' }).vm.$emit('start')
+    await w.vm.$nextTick()
+
+    expect(startMock).toHaveBeenCalled()
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Đã bắt đầu sửa chữa' }))
+  })
+
+  it('emit complete từ RepairDetailModal → gọi completeRepair + đóng modal + toast', async () => {
+    repairState.value = OPEN_DETAIL
+    const w = mount(RepairListPage)
+    await w.findAll('[data-testid="row-card"]')[0]!.trigger('click')
+
+    const body = { endDate: '2026-07-11', trialResult: 'Chạy thử OK' }
+    await w.findComponent({ name: 'RepairDetailModal' }).vm.$emit('complete', body)
+    await w.vm.$nextTick()
+
+    expect(completeMock).toHaveBeenCalledWith(body)
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Đã hoàn tất sửa chữa' }))
+    expect(w.findComponent({ name: 'RepairDetailModal' }).exists()).toBe(false)
   })
 
   it('gõ từ khóa tìm kiếm cập nhật ref keyword truyền cho useRepairs', async () => {

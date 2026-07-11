@@ -84,3 +84,9 @@ export async function completeRepair(
 export function repairFileUrl(repairId: number, fileId: number): string {
   return `/repairs/${repairId}/files/${fileId}`
 }
+
+/** Tải blob ảnh/tài liệu đính kèm phiếu — dùng cho gallery (fetch-blob→objectURL, cùng cơ chế mold-trial/mold-handover). */
+export async function fetchRepairFileBlob(repairId: number, fileId: number): Promise<Blob> {
+  const { data } = await httpClient.get(repairFileUrl(repairId, fileId), { responseType: 'blob' })
+  return data as Blob
+}

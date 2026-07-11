@@ -28,6 +28,7 @@ const emit = defineEmits<{
   'row-click': [MoldListItem]
   'update:page': [number]
   'record-shot': [moldId: number]
+  'record-repair': [moldId: number, moldCode: string]
 }>()
 
 const LIST_COLUMNS: DataTableColumn[] = [
@@ -106,16 +107,31 @@ function joinCodes(codes: string[] | null): string {
     </template>
     <template #cell-actions="{ row }">
       <!-- @click.stop: chặn bubble lên <tr> (row-click mở modal Sửa) — nút này mở ShotRecordModal. -->
-      <button
-        type="button"
-        :aria-label="`Ghi nhận shot khuôn ${(row as MoldListItem).code}`"
-        title="Ghi nhận shot"
-        class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-soft hover:bg-surface hover:text-ink"
-        @click.stop="emit('record-shot', (row as MoldListItem).moldId)"
-      >
-        <AppIcon name="bolt" :size="15" />
-        Ghi nhận shot
-      </button>
+      <div class="flex items-center justify-center gap-1.5">
+        <button
+          type="button"
+          :aria-label="`Ghi nhận shot khuôn ${(row as MoldListItem).code}`"
+          title="Ghi nhận shot"
+          class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-soft hover:bg-surface hover:text-ink"
+          @click.stop="emit('record-shot', (row as MoldListItem).moldId)"
+        >
+          <AppIcon name="bolt" :size="15" />
+          Ghi nhận shot
+        </button>
+        <!-- Ghi nhận lỗi chỉ có ý nghĩa với khuôn đang sản xuất (row-level, khác cột shot vốn đã
+             được gate ở cấp bảng qua showShotAction) — v-if riêng theo mold.stage. -->
+        <button
+          v-if="(row as MoldListItem).stage === 'production'"
+          type="button"
+          :aria-label="`Ghi nhận lỗi khuôn ${(row as MoldListItem).code}`"
+          title="Ghi nhận lỗi"
+          class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-soft hover:bg-surface hover:text-ink"
+          @click.stop="emit('record-repair', (row as MoldListItem).moldId, (row as MoldListItem).code)"
+        >
+          <AppIcon name="handyman" :size="15" />
+          Ghi nhận lỗi
+        </button>
+      </div>
     </template>
   </DataTable>
 </template>
