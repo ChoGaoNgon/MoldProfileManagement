@@ -23,6 +23,12 @@ vi.mock('../model/useMaintenanceDue', () => ({
   }),
 }))
 
+// MaintenanceDetailModal (task 5) đụng vue-query thật qua useMaintenance/useMaintenanceReferences —
+// stub để test trang danh sách chỉ cần assert việc mở modal đúng moldId, không cần setup query client.
+vi.mock('./MaintenanceDetailModal.vue', () => ({
+  default: { name: 'MaintenanceDetailModal', props: ['open', 'moldId'], emits: ['close'], template: '<div class="detail-modal-stub" />' },
+}))
+
 import MaintenanceListPage from './MaintenanceListPage.vue'
 
 const OVERDUE: DueMold = {
@@ -89,5 +95,35 @@ describe('MaintenanceListPage', () => {
     const w = mount(MaintenanceListPage)
     expect(w.text()).toContain('0 khuôn đến hạn')
     expect(w.text()).not.toContain('K-MT-001')
+  })
+
+  it('click dòng mở MaintenanceDetailModal với đúng moldId', async () => {
+    const w = mount(MaintenanceListPage)
+    expect(w.findComponent({ name: 'MaintenanceDetailModal' }).exists()).toBe(false)
+
+    // Row-click phát ra từ cả nhánh desktop (<tr>) lẫn mobile (data-testid="row-card") —
+    // dùng card mobile vì luôn dễ chọn qua data-testid, không phụ thuộc cấu trúc <table>.
+    const cards = w.findAll('[data-testid="row-card"]')
+    expect(cards.length).toBe(2)
+    await cards[0]!.trigger('click') // OVERDUE, moldId = 1
+
+    const modal = w.findComponent({ name: 'MaintenanceDetailModal' })
+    expect(modal.exists()).toBe(true)
+    expect(modal.props('open')).toBe(true)
+    expect(modal.props('moldId')).toBe(1)
+  })
+
+  it('bấm close từ modal đóng lại', async () => {
+    const w = mount(MaintenanceListPage)
+    const cards = w.findAll('[data-testid="row-card"]')
+    await cards[1]!.trigger('click') // NOT_OVERDUE, moldId = 2
+
+    let modal = w.findComponent({ name: 'MaintenanceDetailModal' })
+    expect(modal.props('moldId')).toBe(2)
+
+    await modal.vm.$emit('close')
+    await w.vm.$nextTick()
+    modal = w.findComponent({ name: 'MaintenanceDetailModal' })
+    expect(modal.exists()).toBe(false)
   })
 })

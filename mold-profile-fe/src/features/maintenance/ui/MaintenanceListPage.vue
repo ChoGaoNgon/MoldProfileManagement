@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import type { DueMold } from '@/entities/maintenance'
 import { useMaintenanceDue } from '../model/useMaintenanceDue'
+import MaintenanceDetailModal from './MaintenanceDetailModal.vue'
 import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
 import StatusBadge from '@/shared/components/StatusBadge.vue'
 import { createLogger } from '@/shared/utils/logger'
@@ -8,6 +10,9 @@ import { createLogger } from '@/shared/utils/logger'
 const log = createLogger('maintenance-list-page')
 
 const { due, count, isLoading } = useMaintenanceDue()
+
+const modalOpen = ref(false)
+const selectedMoldId = ref<number | null>(null)
 
 const COLUMNS: DataTableColumn[] = [
   { key: 'no', label: 'No', align: 'center' },
@@ -40,7 +45,8 @@ function overdueLabel(row: DueMold): string {
 
 function onRowClick(row: DueMold): void {
   log.debug('rowClick', { moldId: row.moldId, code: row.code })
-  // TODO(task 5): mở modal chi tiết bảo dưỡng (bắt đầu/hoàn tất) khi click dòng.
+  selectedMoldId.value = row.moldId
+  modalOpen.value = true
 }
 </script>
 
@@ -85,5 +91,12 @@ function onRowClick(row: DueMold): void {
         <span v-else class="text-muted">—</span>
       </template>
     </DataTable>
+
+    <MaintenanceDetailModal
+      v-if="modalOpen && selectedMoldId"
+      :open="modalOpen"
+      :mold-id="selectedMoldId"
+      @close="modalOpen = false"
+    />
   </section>
 </template>
