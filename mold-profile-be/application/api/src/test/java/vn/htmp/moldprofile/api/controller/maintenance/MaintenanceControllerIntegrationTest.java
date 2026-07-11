@@ -133,4 +133,24 @@ class MaintenanceControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.status").value("completed"))
                 .andExpect(jsonPath("$.data.overallResult").value("Theo dõi"));
     }
+
+    /** result phải thuộc {@code pass|monitor} — client gửi giá trị rác (vd 'xxx') phải bị 400, KHÔNG lưu verbatim. */
+    @Test
+    void completeWithInvalidResult400() throws Exception {
+        jdbc.update("INSERT INTO molds (code,name,customer,stage,status,total_shots,shots_after_maint,maint_shot_threshold,max_maint_days,created_by,updated_by) "
+                + "VALUES ('K_MT-INVRES','Invalid result','D','production','active',120000,120000,100000,240,'system','system')");
+        long moldId = jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_MT-INVRES'", Long.class);
+
+        String s = mockMvc.perform(post("/molds/" + moldId + "/maintenance/start").servletPath("/molds/" + moldId + "/maintenance/start")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long recId = om.readTree(s).path("data").path("id").asLong();
+
+        mockMvc.perform(post("/maintenance-records/" + recId + "/complete").servletPath("/maintenance-records/" + recId + "/complete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"note\":\"ok\",\"checkResults\":[{\"category\":\"Vệ sinh\",\"content\":\"x\",\"result\":\"xxx\"}]}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isBadRequest());
+    }
 }

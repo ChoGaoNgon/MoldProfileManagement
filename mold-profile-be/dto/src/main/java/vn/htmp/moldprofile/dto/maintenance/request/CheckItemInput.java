@@ -1,8 +1,10 @@
 package vn.htmp.moldprofile.dto.maintenance.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import vn.htmp.moldprofile.framework.validation.ValidationPatterns;
 import vn.htmp.moldprofile.framework.validation.annotation.RequiredNotBlank;
 
 /**
@@ -22,5 +24,6 @@ public class CheckItemInput {
     @Schema(description = "Kết quả: pass (Đạt) | monitor (Theo dõi)", example = "pass")
     @RequiredNotBlank
     @Size(max = 20)
+    @Pattern(regexp = ValidationPatterns.MAINTENANCE_CHECK_RESULT, message = "Kết quả check chỉ nhận pass|monitor")
     private String result;
 }
