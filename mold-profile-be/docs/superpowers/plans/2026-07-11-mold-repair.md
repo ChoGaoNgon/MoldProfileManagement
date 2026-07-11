@@ -650,3 +650,7 @@ npm run typecheck && npm run test             # cả 2 pass
 
 git status --short                            # KHÔNG có components.d.ts trong commit
 ```
+
+---
+
+> **Trạng thái thực thi (cập nhật 2026-07-11):** Đã thực thi xong toàn bộ 7 task (BE migration+entity+enum, API tạo phiếu+danh mục lỗi, API list/detail/serve ảnh, API update/start/complete, FE list/form/detail, FE wiring action "Ghi nhận lỗi" + timeline, cập nhật tài liệu) trên branch `feat/mold-repair-58`. BE 195/195 test pass; FE typecheck sạch + 229/229 test pass. Chờ mở PR.
