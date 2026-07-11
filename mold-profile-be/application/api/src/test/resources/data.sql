@@ -265,3 +265,34 @@ VALUES (1, 'GUIDE', NULL, 'Hướng dẫn bảo dưỡng', 'Vệ sinh khuôn, ki
        (2, 'NOTE', NULL, 'Lưu ý đặc biệt', 'Ưu tiên khuôn quá số shot.', 1, 'system', 'system'),
        (3, 'CHECK_ITEM', 'Vệ sinh', 'Vệ sinh bề mặt khuôn', 'Làm sạch bề mặt, lòng khuôn, đường phân khuôn', 1, 'system', 'system');
 ALTER TABLE maintenance_references ALTER COLUMN id RESTART WITH 100;
+
+-- Sửa chữa khuôn (#58): permission ids 17,18,19 nối tiếp (hiện có 1..16).
+INSERT INTO permissions (permission_id, permission_code, permission_name, category, created_by, updated_by)
+VALUES (17, 'incident.view',   'Xem sự cố',             'Khuôn sự cố', 'system', 'system'),
+       (18, 'incident.create', 'Ghi nhận sự cố NG',     'Khuôn sự cố', 'system', 'system'),
+       (19, 'incident.fix',    'Ghi nhận sửa chữa xong','Khuôn sự cố', 'system', 'system');
+
+-- Gán cho MOLD_ADMIN (role_id 3 / HPM01) để tái dùng user mold test có sẵn cho RBAC test sửa chữa.
+INSERT INTO role_permissions (role_id, permission_id) VALUES (3, 17), (3, 18), (3, 19);
+
+-- route_permissions cho sửa chữa khuôn (servletPath) — GET=incident.view(17), tạo/sửa=incident.create(18), bắt đầu/hoàn tất=incident.fix(19).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',  '/defect-types',                17, 'system', 'system'),
+    ('GET',  '/repairs',                     17, 'system', 'system'),
+    ('GET',  '/repairs/{id}',                17, 'system', 'system'),
+    ('GET',  '/repairs/{id}/files/{fileId}', 17, 'system', 'system'),
+    ('POST', '/molds/{id}/repairs',          18, 'system', 'system'),
+    ('PUT',  '/repairs/{id}',                18, 'system', 'system'),
+    ('POST', '/repairs/{id}/start',          19, 'system', 'system'),
+    ('POST', '/repairs/{id}/complete',       19, 'system', 'system');
+
+-- Seed master_data category defectType (id tường minh, không đụng sequence master_data đã RESTART WITH 100 ở trên).
+INSERT INTO master_data (id, category_code, label, sort_order, active, created_by, updated_by)
+VALUES (4,  'defectType', 'Kẹt SP',     1, 1, 'system', 'system'),
+       (5,  'defectType', 'Bavia',      2, 1, 'system', 'system'),
+       (6,  'defectType', 'Thiếu nhựa', 3, 1, 'system', 'system'),
+       (7,  'defectType', 'Xước',       4, 1, 'system', 'system'),
+       (8,  'defectType', 'Cong',       5, 1, 'system', 'system'),
+       (9,  'defectType', 'Bọt khí',    6, 1, 'system', 'system'),
+       (10, 'defectType', 'Vết flow',   7, 1, 'system', 'system'),
+       (11, 'defectType', 'Khác',       8, 1, 'system', 'system');

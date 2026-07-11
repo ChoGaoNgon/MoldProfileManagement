@@ -177,6 +177,13 @@
         <table tableName="maintenance_references" domainObjectName="MaintenanceReference" mapperName="MaintenanceReferenceMapper">
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
         </table>
+
+        <table tableName="repairs" domainObjectName="Repair" mapperName="RepairMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
+        <table tableName="repair_files" domainObjectName="RepairFile" mapperName="RepairFileMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
     </context>
 
 </generatorConfiguration>
