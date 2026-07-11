@@ -53,10 +53,11 @@
                r.defect_category_id AS defect_category_id, md.label AS defect_category_label,
                r.issue AS issue, r.can_run AS can_run, r.status AS status,
                r.reported_date AS reported_date, r.start_date AS start_date, r.end_date AS end_date,
-               (SELECT COUNT(1) FROM repair_files rf WHERE rf.repair_id = r.id AND rf.del_flag = 0) AS file_count
+               (SELECT COUNT(1) FROM repair_files rf JOIN files f ON f.id = rf.file_id AND f.del_flag = 0
+                 WHERE rf.repair_id = r.id AND rf.del_flag = 0) AS file_count
         FROM repairs r
         JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0
-        JOIN master_data md ON md.id = r.defect_category_id
+        JOIN master_data md ON md.id = r.defect_category_id AND md.del_flag = 0
         WHERE r.del_flag = 0
         <if test="status != null and status != ''">
             AND r.status = #{status}
@@ -79,7 +80,7 @@
                r.trial_result AS trial_result
         FROM repairs r
         JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0
-        JOIN master_data md ON md.id = r.defect_category_id
+        JOIN master_data md ON md.id = r.defect_category_id AND md.del_flag = 0
         WHERE r.id = #{id} AND r.del_flag = 0
     </select>
 
