@@ -20,7 +20,7 @@ public class MoldCreateDxo extends DXO {
     private Integer cavity, hotRunner, oilValve, locatingRing, insertSets, lifters, sliders,
             datePins, connectors, gasCoils, dateYear, dateMonth, dateDay, maxMaintDays;
     private BigDecimal weight;
-    private Long warrantyShots, maintShotThreshold;
+    private Long warrantyShots, maintShotThreshold, initialShots;
     private Date receiveDate;
 
     /** Khuôn mới luôn ở giai đoạn develop (spec §5); audit do AuditInterceptor điền. */
@@ -28,7 +28,11 @@ public class MoldCreateDxo extends DXO {
         Mold m = new Mold();
         BeanUtils.copyProperties(this, m);
         m.setStage(EMoldStage.DEVELOP.getCode());
-        m.setTotalShots(0L);
+        // initialShots set CẢ total_shots lẫn shots_after_maint — khuôn mới chưa bảo dưỡng lần nào
+        // nên "shot từ lúc bảo dưỡng gần nhất" bằng đúng số shot đã có sẵn lúc nhập.
+        long shots = initialShots != null ? initialShots : 0L;
+        m.setTotalShots(shots);
+        m.setShotsAfterMaint(shots);
         m.setDelFlag(EDeleteFlag.NOT_DELETED.getCode());
         // Khuôn mới mặc định trạng thái "Hoạt động" nếu không nhập (spec §3.2/§4.3).
         if (m.getStatus() == null || m.getStatus().isBlank()) {

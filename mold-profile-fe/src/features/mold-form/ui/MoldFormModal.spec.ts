@@ -131,4 +131,45 @@ describe('MoldFormModal — tab', () => {
     const wEdit = mountModal('edit')
     expect(wEdit.find('.ms-editor-stub').exists()).toBe(true)
   })
+
+  it('create: có field "Số shot ban đầu" cạnh Ngưỡng shot bảo trì', () => {
+    const w = mountModal('create')
+    expect(w.text()).toContain('Số shot ban đầu')
+  })
+
+  it('edit: KHÔNG có field "Số shot ban đầu"', () => {
+    const w = mountModal('edit')
+    expect(w.text()).not.toContain('Số shot ban đầu')
+  })
+
+  it('edit: hiện dòng read-only Tổng shot / Shot sau bảo dưỡng khi có moldDetail', () => {
+    const w = mount(MoldFormModal, {
+      props: {
+        open: true,
+        mode: 'edit',
+        moldId: 1,
+        moldDetail: { moldId: 1, code: 'K1', name: 'K1', stage: 'production', totalShots: 12000, shotsAfterMaint: 3000, maintShotThreshold: 100000 },
+      },
+      global: { stubs },
+    })
+    const text = w.text()
+    expect(text).toContain('Tổng shot: 12000')
+    expect(text).toContain('Shot sau bảo dưỡng: 3000 / 100000')
+  })
+
+  it('edit: tô đỏ dòng read-only khi shotsAfterMaint >= maintShotThreshold', () => {
+    const w = mount(MoldFormModal, {
+      props: {
+        open: true,
+        mode: 'edit',
+        moldId: 1,
+        moldDetail: { moldId: 1, code: 'K1', name: 'K1', stage: 'production', totalShots: 100500, shotsAfterMaint: 100500, maintShotThreshold: 100000 },
+      },
+      global: { stubs },
+    })
+    // Chọn div lá cụ thể nhất (findAll trả cả div bọc ngoài như modal-stub — text() lồng nhau).
+    const candidates = w.findAll('div').filter((d) => d.text().includes('Shot sau bảo dưỡng'))
+    const dueEl = candidates[candidates.length - 1]
+    expect(dueEl?.classes()).toContain('text-error')
+  })
 })

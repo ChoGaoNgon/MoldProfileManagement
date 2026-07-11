@@ -36,9 +36,12 @@ export function useMoldForm(opts: UseMoldFormOptions) {
   const mutation = useMutation({
     mutationFn: (v: MoldFormState) => {
       const parsed = moldFormSchema.parse(v) // đã validate trước đó ở submit()
-      return opts.mode === 'edit' && opts.moldId
-        ? updateMold(opts.moldId, parsed)
-        : createMold(parsed)
+      if (opts.mode === 'edit' && opts.moldId) {
+        // initialShots chỉ có ý nghĩa lúc TẠO khuôn — loại khỏi payload Sửa (xem moldFormApi.updateMold).
+        const { initialShots: _initialShots, ...updateValues } = parsed
+        return updateMold(opts.moldId, updateValues)
+      }
+      return createMold(parsed)
     },
     onSuccess: async (saved) => {
       log.info('saved', { mode: opts.mode, moldId: saved.moldId, code: saved.code })

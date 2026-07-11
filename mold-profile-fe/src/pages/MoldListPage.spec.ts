@@ -24,8 +24,13 @@ vi.mock('@/features/mold-list', () => ({
     isFetching: { value: false },
   }),
   MOLD_PAGE_SIZE: 10,
-  // props: ['page'] để test đọc lại giá trị page hiện tại truyền xuống bảng.
-  MoldListTable: { name: 'MoldListTable', props: ['page'], template: '<div>{{ page }}</div>' },
+  // props: ['page', 'stage'] để test đọc lại giá trị truyền xuống bảng + emit record-shot thủ công.
+  MoldListTable: {
+    name: 'MoldListTable',
+    props: ['page', 'stage'],
+    emits: ['record-shot', 'row-click', 'update:page'],
+    template: '<div>{{ page }}</div>',
+  },
   exportMolds: vi.fn(),
   fetchMoldDetail: vi.fn(),
 }))
@@ -38,15 +43,41 @@ vi.mock('@/features/mold-form', () => ({
   mapMoldToForm: vi.fn(),
 }))
 
+// useMoldShots dùng useMutation/useQueryClient (vue-query) — không có QueryClient provider trong
+// test này (mirror cách mold-list/mold-form được mock ở trên) nên mock nhẹ, tránh lỗi thiếu context.
+const recordShotMock = vi.fn()
+vi.mock('@/features/mold-shots', () => ({
+  useMoldShots: () => ({
+    record: recordShotMock,
+    isRecording: { value: false },
+  }),
+  ShotRecordModal: {
+    name: 'ShotRecordModal',
+    props: ['open', 'moldId', 'submitting'],
+    emits: ['close', 'submit'],
+    template: '<div class="shot-modal-stub" />',
+  },
+}))
+
 import MoldListPage from './MoldListPage.vue'
 
 describe('MoldListPage', () => {
+  const toastAdd = vi.fn()
   // MoldListPage tự gọi `useToast()` (auto-import Nuxt UI, không có trong vitest) — stub global
   // để mount không ReferenceError.
   beforeEach(() => {
-    vi.stubGlobal('useToast', () => ({ add: vi.fn() }))
+    vi.stubGlobal('useToast', () => ({ add: toastAdd }))
     routeQuery.value = {}
     routerReplace.mockClear()
+    toastAdd.mockClear()
+    recordShotMock.mockClear()
+    recordShotMock.mockResolvedValue({
+      moldId: 1,
+      totalShots: 1000,
+      shotsAfterMaint: 1000,
+      maintShotThreshold: 100000,
+      dueByShot: false,
+    })
   })
 
   it('render tiêu đề + badge giai đoạn + nút Thêm mới + Xuất Excel', async () => {
@@ -105,5 +136,84 @@ describe('MoldListPage', () => {
     await checkbox.setValue(false)
     await flushPromises()
     expect(routerReplace).toHaveBeenLastCalledWith({ query: { delayed: undefined } })
+  })
+
+  it('truyền stage xuống MoldListTable để gate nút "Ghi nhận shot"', async () => {
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+    const table = w.findComponent({ name: 'MoldListTable' })
+    expect(table.props('stage')).toBe('production')
+  })
+
+  it('emit record-shot từ bảng → mở ShotRecordModal đúng moldId', async () => {
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+    expect(w.find('.shot-modal-stub').exists()).toBe(false)
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('record-shot', 42)
+    await flushPromises()
+
+    const modal = w.findComponent({ name: 'ShotRecordModal' })
+    expect(modal.exists()).toBe(true)
+    expect(modal.props('open')).toBe(true)
+    expect(modal.props('moldId')).toBe(42)
+  })
+
+  it('submit ShotRecordModal → gọi useMoldShots().record + toast "Đã ghi nhận shot"; đóng modal', async () => {
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('record-shot', 7)
+    await flushPromises()
+
+    const modal = w.findComponent({ name: 'ShotRecordModal' })
+    await modal.vm.$emit('submit', { shotDate: '2026-07-11', shots: 500, note: undefined })
+    await flushPromises()
+
+    expect(recordShotMock).toHaveBeenCalledWith({ shotDate: '2026-07-11', shots: 500, note: undefined })
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Đã ghi nhận shot' }))
+    expect(w.findComponent({ name: 'ShotRecordModal' }).exists()).toBe(false)
+  })
+
+  it('kết quả ghi nhận dueByShot=true → toast phụ "Khuôn đã đến hạn bảo dưỡng"', async () => {
+    recordShotMock.mockResolvedValue({
+      moldId: 7,
+      totalShots: 100500,
+      shotsAfterMaint: 100500,
+      maintShotThreshold: 100000,
+      dueByShot: true,
+    })
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('record-shot', 7)
+    await flushPromises()
+
+    const modal = w.findComponent({ name: 'ShotRecordModal' })
+    await modal.vm.$emit('submit', { shotDate: '2026-07-11', shots: 500, note: undefined })
+    await flushPromises()
+
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Đã ghi nhận shot' }))
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Khuôn đã đến hạn bảo dưỡng' }))
+  })
+
+  it('record thất bại → toast lỗi, KHÔNG đóng modal', async () => {
+    recordShotMock.mockRejectedValue(new Error('network'))
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('record-shot', 7)
+    await flushPromises()
+
+    const modal = w.findComponent({ name: 'ShotRecordModal' })
+    await modal.vm.$emit('submit', { shotDate: '2026-07-11', shots: 500, note: undefined })
+    await flushPromises()
+
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ghi nhận shot thất bại' }))
+    expect(w.findComponent({ name: 'ShotRecordModal' }).exists()).toBe(true)
   })
 })

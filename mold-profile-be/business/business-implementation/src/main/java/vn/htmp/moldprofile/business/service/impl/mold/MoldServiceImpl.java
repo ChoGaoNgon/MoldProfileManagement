@@ -22,6 +22,8 @@ import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
 import vn.htmp.moldprofile.dto.mold.response.NewMoldKpiResponse;
+import vn.htmp.moldprofile.dto.mold.shot.dxo.RecordShotDxo;
+import vn.htmp.moldprofile.dto.mold.shot.response.ShotRecordResponse;
 import vn.htmp.moldprofile.entity.generator.ActivityLog;
 import vn.htmp.moldprofile.entity.generator.ActivityLogCriteria;
 import vn.htmp.moldprofile.entity.generator.Mold;
@@ -39,6 +41,7 @@ import vn.htmp.moldprofile.persistence.dao.generator.ActivityLogMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MoldMapper;
 
 import java.util.Collection;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -201,6 +204,46 @@ public class MoldServiceImpl extends AbstractBaseService implements MoldService 
         List<NgTrialRow> top = customMoldMapper.topNgTrials();
         log.info("NewMoldKpi total={} delayed={} topNg={}", total, delayed, top.size());
         return NewMoldKpiResponse.of(total, total - delayed, delayed, top);
+    }
+
+    @Override
+    @Transactional
+    public ShotRecordResponse recordShot(RecordShotDxo dxo) {
+        Mold m = findActiveOrThrow(dxo.getMoldId());
+        long before1 = m.getTotalShots() != null ? m.getTotalShots() : 0L;
+        long before2 = m.getShotsAfterMaint() != null ? m.getShotsAfterMaint() : 0L;
+        long delta = dxo.getShots();
+        long after1 = before1 + delta;
+        long after2 = before2 + delta;
+        // Cho phép delta âm để điều chỉnh giảm (vd sửa nhầm số shot), nhưng tổng sau khi cộng
+        // không được âm — business rule phụ thuộc dữ liệu hiện tại nên validate ở service, không phải bean validation.
+        if (after1 < 0 || after2 < 0) {
+            throw new ServiceException(HttpStatus.BAD_REQUEST, "Số shot sau điều chỉnh không được âm");
+        }
+
+        Mold patch = new Mold();
+        patch.setMoldId(m.getMoldId());
+        patch.setTotalShots(after1);
+        patch.setShotsAfterMaint(after2);
+        moldMapper.updateByPrimaryKeySelective(patch);
+
+        Date shotDate = dxo.getShotDate() != null ? dxo.getShotDate() : new Date();
+        log.info("RecordShot moldId={} shots={} total={}->{} afterMaint={}->{}",
+                m.getMoldId(), delta, before1, after1, before2, after2);
+
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("shotDate", shotDate);
+        detail.put("shots", delta);
+        detail.put("totalShots", Map.of("before", before1, "after", after1));
+        detail.put("shotsAfterMaint", Map.of("before", before2, "after", after2));
+        detail.put("note", dxo.getNote());
+        events.publishEvent(MoldActivityEvent.forMold(
+                EActivityAction.UPDATE.getCode(), m.getMoldId(), m.getCode(),
+                "Ghi nhận " + delta + " shot cho khuôn " + m.getCode(),
+                JsonUtil.toJsonOrNull(objectMapper, detail)));
+
+        boolean dueByShot = m.getMaintShotThreshold() != null && after2 >= m.getMaintShotThreshold();
+        return ShotRecordResponse.of(m.getMoldId(), after1, after2, m.getMaintShotThreshold(), dueByShot);
     }
 
     /** Lấy khuôn active theo id; 404 nếu không tồn tại / đã xóa mềm. */

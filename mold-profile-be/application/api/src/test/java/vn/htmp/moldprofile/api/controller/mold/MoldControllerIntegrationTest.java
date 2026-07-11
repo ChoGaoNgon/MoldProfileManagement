@@ -47,6 +47,18 @@ class MoldControllerIntegrationTest {
         // khôi phục lại 'Hot' (thứ tự chạy test trong lớp không đảm bảo) để không phá các test khác
         // đang assert nguyên trạng seed (vd detailReturnsRunnerType, listReturnsPrototypeColumnsAndGroupedProductCodes).
         jdbc.update("UPDATE molds SET runner_type = 'Hot' WHERE mold_id = 1");
+        // Dọn activity_log + mold seed riêng cho test ghi nhận shot (prefix 'K_S') — xóa activity_log
+        // TRƯỚC molds dù không có FK cứng, giữ đúng thứ tự dọn dẹp con-trước-cha như các block khác.
+        jdbc.update("DELETE FROM activity_log WHERE mold_id IN (SELECT mold_id FROM molds WHERE code LIKE 'K_S%')");
+        jdbc.update("DELETE FROM molds WHERE code LIKE 'K_S%'");
+    }
+
+    /** Seed khuôn K_S-1 (production) riêng cho test ghi nhận shot; trả về mold_id vừa tạo. */
+    private long seedShotMold() {
+        jdbc.update("INSERT INTO molds (code, name, customer, stage, status, total_shots, shots_after_maint, "
+                + "maint_shot_threshold, max_maint_days, created_by, updated_by) "
+                + "VALUES ('K_S-1', 'Khuôn test shot', 'Denso', 'production', 'active', 5000, 5000, 100000, 240, 'system', 'system')");
+        return jdbc.queryForObject("SELECT mold_id FROM molds WHERE code='K_S-1'", Long.class);
     }
 
     // HPM01 = MOLD_ADMIN (full mold.*); HPM02 = MOLD_VIEWER (chỉ mold.view).
@@ -354,6 +366,79 @@ class MoldControllerIntegrationTest {
     @Test
     void newMoldKpiDeniedWithoutPermission() throws Exception {
         mockMvc.perform(get("/molds/new-mold-kpi").servletPath("/molds/new-mold-kpi").header("Authorization","Bearer "+noMoldPermission()))
+                .andExpect(status().isForbidden());
+    }
+
+    // ---------- Ghi nhận shot khuôn (initialShots + POST /molds/{id}/shots) ----------
+
+    @Test
+    void createWithInitialShotsSetsBothColumns() throws Exception {
+        String body = om.writeValueAsString(Map.of(
+                "code", "K_W-INIT", "name", "Khuôn shot ban đầu", "customer", "Denso",
+                "maintShotThreshold", 100000, "maxMaintDays", 240, "initialShots", 5000));
+
+        String resp = mockMvc.perform(post("/molds").servletPath("/molds")
+                        .contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.totalShots").value(5000))
+                .andExpect(jsonPath("$.data.shotsAfterMaint").value(5000))
+                .andReturn().getResponse().getContentAsString();
+        long id = om.readTree(resp).at("/data/moldId").asLong();
+
+        Long totalShots = jdbc.queryForObject("SELECT total_shots FROM molds WHERE mold_id=?", Long.class, id);
+        Long shotsAfterMaint = jdbc.queryForObject("SELECT shots_after_maint FROM molds WHERE mold_id=?", Long.class, id);
+        assertThat(totalShots).isEqualTo(5000L);
+        assertThat(shotsAfterMaint).isEqualTo(5000L);
+    }
+
+    @Test
+    void recordShotAccumulatesAndLogs() throws Exception {
+        long moldId = seedShotMold();
+        mockMvc.perform(post("/molds/" + moldId + "/shots").servletPath("/molds/" + moldId + "/shots")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shotDate\":\"2026-07-11\",\"shots\":3000,\"note\":\"ca 1\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.moldId").value(moldId))
+                .andExpect(jsonPath("$.data.totalShots").value(8000))
+                .andExpect(jsonPath("$.data.shotsAfterMaint").value(8000))
+                .andExpect(jsonPath("$.data.maintShotThreshold").value(100000))
+                .andExpect(jsonPath("$.data.dueByShot").value(false));
+
+        Long logs = jdbc.queryForObject("SELECT COUNT(*) FROM activity_log WHERE mold_id=?", Long.class, moldId);
+        org.junit.jupiter.api.Assertions.assertTrue(logs >= 1);
+    }
+
+    @Test
+    void recordNegativeShotAdjustsDown() throws Exception {
+        long moldId = seedShotMold();
+        mockMvc.perform(post("/molds/" + moldId + "/shots").servletPath("/molds/" + moldId + "/shots")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shots\":-1000}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalShots").value(4000))
+                .andExpect(jsonPath("$.data.shotsAfterMaint").value(4000));
+    }
+
+    @Test
+    void recordNegativeTooLarge400() throws Exception {
+        long moldId = seedShotMold();
+        mockMvc.perform(post("/molds/" + moldId + "/shots").servletPath("/molds/" + moldId + "/shots")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shots\":-999999999}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void recordShotDeniedWithoutEdit() throws Exception {
+        long moldId = seedShotMold();
+        mockMvc.perform(post("/molds/" + moldId + "/shots").servletPath("/molds/" + moldId + "/shots")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shots\":1000}")
+                        .header("Authorization", "Bearer " + noMoldPermission()))
                 .andExpect(status().isForbidden());
     }
 }

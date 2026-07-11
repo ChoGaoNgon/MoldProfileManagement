@@ -36,6 +36,8 @@ export function mapMoldToForm(m: MoldDetail): Partial<MoldFormState> {
     status: s(m.status),
     runnerType: s(m.runnerType),
     warrantyShots: s(m.warrantyShots),
+    // Field chỉ dùng khi TẠO khuôn — modal Sửa không hiện field này, giữ mặc định '0' vô hại.
+    initialShots: '0',
     maintShotThreshold: s(m.maintShotThreshold ?? 100000),
     maxMaintDays: s(m.maxMaintDays ?? 240),
     specialNote: s(m.specialNote), maintNote: s(m.maintNote), note: s(m.note),

@@ -24,4 +24,69 @@ describe('MoldHistoryTimeline', () => {
     const w = mount(MoldHistoryTimeline, { props: { activities: [], loading: false } })
     expect(w.text()).toContain('Chưa có lịch sử')
   })
+
+  // Detail khớp MoldServiceImpl.recordShot (BE): {shotDate, shots, totalShots:{before,after}, shotsAfterMaint:{before,after}, note}
+  const shotActs: MoldActivity[] = [
+    {
+      id: 3,
+      action: 'UPDATE',
+      entityType: 'MOLD',
+      code: 'K1',
+      summary: 'Ghi nhận 3000 shot cho khuôn K1',
+      detail: JSON.stringify({
+        shotDate: '2026-07-11T00:00:00.000+00:00',
+        shots: 3000,
+        totalShots: { before: 5000, after: 8000 },
+        shotsAfterMaint: { before: 5000, after: 8000 },
+        note: 'ca 1',
+      }),
+      createdBy: 'e003',
+      createdAt: '2026-07-11T02:00:00Z',
+    },
+  ]
+
+  it('render riêng event ghi nhận shot (detail có key shots): số + trước→sau + ghi chú', () => {
+    const w = mount(MoldHistoryTimeline, { props: { activities: shotActs, loading: false } })
+    const text = w.text()
+    expect(text).toContain('Ghi nhận shot: +3.000')
+    expect(text).toContain('Tổng: 5.000 → 8.000')
+    expect(text).toContain('Sau BD: 5.000 → 8.000')
+    expect(text).toContain('Ghi chú: ca 1')
+    // KHÔNG liệt kê field-by-field kiểu generic (vd tên field thô "shotDate"/"totalShots" đứng riêng dòng)
+    expect(text).not.toContain('shotDate')
+    expect(text).not.toContain('totalShots')
+  })
+
+  it('event shot với số âm hiện dấu trừ, không có ghi chú thì không render dòng Ghi chú', () => {
+    const negActs: MoldActivity[] = [
+      {
+        id: 4,
+        action: 'UPDATE',
+        entityType: 'MOLD',
+        code: 'K1',
+        summary: 'Ghi nhận -1000 shot cho khuôn K1',
+        detail: JSON.stringify({
+          shotDate: '2026-07-12T00:00:00.000+00:00',
+          shots: -1000,
+          totalShots: { before: 8000, after: 7000 },
+          shotsAfterMaint: { before: 8000, after: 7000 },
+          note: null,
+        }),
+        createdBy: 'e003',
+        createdAt: '2026-07-12T02:00:00Z',
+      },
+    ]
+    const w = mount(MoldHistoryTimeline, { props: { activities: negActs, loading: false } })
+    const text = w.text()
+    expect(text).toContain('Ghi nhận shot: -1.000')
+    expect(text).toContain('Tổng: 8.000 → 7.000')
+    expect(text).not.toContain('Ghi chú:')
+  })
+
+  it('activity thường (CREATE/UPDATE khuôn) vẫn render như cũ, không lẫn nhánh shot', () => {
+    const w = mount(MoldHistoryTimeline, { props: { activities: acts, loading: false } })
+    const text = w.text()
+    expect(text).not.toContain('Ghi nhận shot')
+    expect(text).not.toContain('Tổng:')
+  })
 })

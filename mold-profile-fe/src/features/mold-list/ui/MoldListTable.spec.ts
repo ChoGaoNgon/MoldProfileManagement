@@ -37,4 +37,36 @@ describe('MoldListTable (variant list)', () => {
     const firstCellPerRow = w.findAll('tbody tr').map((tr) => tr.findAll('td')[0]?.text())
     expect(firstCellPerRow).toEqual(['21', '22', '23'])
   })
+
+  it('stage=production: hiện nút "Ghi nhận shot" mỗi dòng', () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [row], loading: false, startIndex: 0, variant: 'list', stage: 'production' },
+    })
+    expect(w.text()).toContain('Ghi nhận shot')
+  })
+
+  it('stage=develop (Khuôn mới): KHÔNG hiện nút "Ghi nhận shot"', () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [row], loading: false, startIndex: 0, variant: 'list', stage: 'develop' },
+    })
+    expect(w.text()).not.toContain('Ghi nhận shot')
+  })
+
+  it('variant=location: KHÔNG hiện nút "Ghi nhận shot" dù stage=production', () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [row], loading: false, startIndex: 0, variant: 'location', stage: 'production' },
+    })
+    expect(w.text()).not.toContain('Ghi nhận shot')
+  })
+
+  it('bấm "Ghi nhận shot" emit record-shot với moldId, KHÔNG emit row-click', async () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [row], loading: false, startIndex: 0, variant: 'list', stage: 'production' },
+    })
+    const btn = w.findAll('button').find((b) => b.text().includes('Ghi nhận shot'))
+    await btn!.trigger('click')
+
+    expect(w.emitted('record-shot')?.[0]?.[0]).toBe(1)
+    expect(w.emitted('row-click')).toBeFalsy()
+  })
 })

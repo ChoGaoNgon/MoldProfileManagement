@@ -8,6 +8,8 @@ import vn.htmp.moldprofile.dto.mold.dxo.MoldUpdateDxo;
 import vn.htmp.moldprofile.dto.mold.response.MoldOverviewResponse;
 import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
 import vn.htmp.moldprofile.dto.mold.response.NewMoldKpiResponse;
+import vn.htmp.moldprofile.dto.mold.shot.dxo.RecordShotDxo;
+import vn.htmp.moldprofile.dto.mold.shot.response.ShotRecordResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.util.Collection;
@@ -57,4 +59,10 @@ public interface MoldService {
      * + top 10 khuôn mới nhiều lượt thử NG nhất (Dashboard).
      */
     NewMoldKpiResponse getNewMoldKpi();
+
+    /**
+     * Ghi nhận shot khuôn: cộng dồn (cho phép delta âm để điều chỉnh giảm) vào total_shots
+     * và shots_after_maint. 404 nếu khuôn không tồn tại/đã xóa mềm; 400 nếu tổng sau khi cộng âm.
+     */
+    ShotRecordResponse recordShot(RecordShotDxo dxo);
 }
