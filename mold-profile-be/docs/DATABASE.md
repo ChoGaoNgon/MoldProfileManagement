@@ -187,6 +187,8 @@ Thực thể xương sống. PK nghiệp vụ `mold_id` (BIGINT identity); `code
 
 > `runner_type` (thêm ở migration `20260706120000`, slice 1 #57) = **kiểu runner Hot/Cold** — KHÁC `hot_runner` (số lượng runner nóng). `status` chuẩn hoá qua enum `EMoldStatus` (`framework/enums`): `active`/`maintenance`/`repair`/`stopped` ↔ Hoạt động/Bảo dưỡng/Sửa chữa/Dừng; khuôn tạo mới default `status=active`. **`plan_inspect_date`/`plan_mp_date`** (thêm ở migration `20260708100000`, mốc kế hoạch đơn "hạn kiểm tra"/"hạn bàn giao-chạy MP") **đã bị DROP bởi migration `20260708120000`** (milestone plan slice 1) — thay bằng lịch mốc cấu hình per-khuôn ở bảng `mold_milestones` (xem bên dưới).
 
+> **`total_shots`/`shots_after_maint` — nguồn nhập (ghi nhận shot khuôn, mới):** 2 cột này đã có sẵn từ đầu nhưng trước đây KHÔNG có luồng ghi nào; nay có **nguồn nhập thật**, KHÔNG thêm bảng/cột (chỉ migration seed route `20260711140000`, xem lịch sử migration): `POST /molds` (tạo khuôn) nhận field `initialShots` (≥0, default 0) và set **CẢ 2 cột** bằng giá trị này (khuôn mới coi như chưa bảo dưỡng lần nào); `POST /molds/{id}/shots` (`mold.edit`) **cộng dồn cả 2** theo delta client truyền (`shots`, **cho phép âm** để điều chỉnh giảm, null-safe) — 400 nếu kết quả sau cộng bị âm; Hoàn tất bảo dưỡng (`maintenance_records`, xem bên dưới) **reset `shots_after_maint=0`** (giữ nguyên `total_shots`). `MoldUpdateRequest` (sửa khuôn) KHÔNG có field shot — không có đường sửa tay ngoài 2 luồng trên. Chi tiết endpoint: [`mold-profile-be/CLAUDE.md`](../CLAUDE.md) mục "Ghi nhận shot khuôn".
+
 **Index:** `UNIQUE (code)`; `INDEX (stage) WHERE del_flag=0`; `INDEX (customer) WHERE del_flag=0`. (`stage` ∈ develop/handover/production/maintenance/storage — enum `EMoldStage`.)
 
 ### `mold_products` — mã sản phẩm của khuôn
@@ -510,6 +512,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260708170000_add_condition_resolved_at.sql` | **Cải tiến bảng hiện trạng**: thêm **`mold_trial_conditions.resolved_at DATE`** (ngày xử lý, đi kèm `PATCH /mold-trial-conditions/{id}` nhận thêm `resolvedAt`) |
 | `20260710100000_create_mold_handovers.sql` | Bảng **`mold_handovers`** + **`mold_handover_files`** (bàn giao khuôn mới → MP, tái dùng `files`) + unique `(mold_id)` active + seed routes `/molds/{id}/handover*` → `mold.view/edit`, `/mold-handover-files/{fileId}` → `mold.view` |
 | `20260711100000_create_maintenance.sql` | **Bảo dưỡng khuôn (slice 3 #59)**: bảng **`maintenance_records`** + **`maintenance_check_results`** + **`maintenance_references`** + seed 1 GUIDE/1 NOTE/5 CHECK_ITEM mẫu (guard idempotent) + seed routes `/molds/maintenance/due` & `/maintenance/references` & `/molds/{id}/maintenance` → `maintenance.view`, `/molds/{id}/maintenance/start` & `/maintenance-records/{recordId}/complete` → `maintenance.record` |
+| `20260711140000_route_mold_shots.sql` | **Ghi nhận shot khuôn**: seed route `POST /molds/{id}/shots` → `mold.edit` — **chỉ seed route, KHÔNG DDL** (dùng lại `molds.total_shots`/`shots_after_maint` sẵn có, xem bảng `molds` ở trên) |
 
 ## Ghi chú / việc còn lại
 
