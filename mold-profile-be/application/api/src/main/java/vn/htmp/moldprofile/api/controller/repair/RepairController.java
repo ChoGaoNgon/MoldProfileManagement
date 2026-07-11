@@ -19,12 +19,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.htmp.moldprofile.api.controller.AbstractBaseController;
 import vn.htmp.moldprofile.business.service.repair.RepairService;
+import vn.htmp.moldprofile.dto.repair.dxo.CompleteRepairDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.CreateRepairDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.StartRepairDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.UpdateRepairDxo;
+import vn.htmp.moldprofile.dto.repair.request.CompleteRepairRequest;
 import vn.htmp.moldprofile.dto.repair.request.CreateRepairRequest;
 import vn.htmp.moldprofile.dto.repair.request.RepairListRequest;
+import vn.htmp.moldprofile.dto.repair.request.StartRepairRequest;
+import vn.htmp.moldprofile.dto.repair.request.UpdateRepairRequest;
 import vn.htmp.moldprofile.dto.repair.response.DefectTypeResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairListResponse;
@@ -35,8 +43,11 @@ import vn.htmp.moldprofile.entity.projection.RepairRow;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 
-/** Sửa chữa khuôn (#58) — tạo phiếu sửa chữa (ghi nhận lỗi NG) + danh mục lỗi + đọc danh sách/chi tiết/ảnh. */
-@Tag(name = "RepairController", description = "Sửa chữa khuôn (repairs) — tạo phiếu + danh mục lỗi + đọc danh sách/chi tiết")
+/**
+ * Sửa chữa khuôn (#58) — tạo phiếu sửa chữa (ghi nhận lỗi NG) + danh mục lỗi + đọc danh sách/chi
+ * tiết/ảnh + sửa/bắt đầu/hoàn tất phiếu (hoàn tất đồng bộ {@code molds.status} về {@code active}).
+ */
+@Tag(name = "RepairController", description = "Sửa chữa khuôn (repairs) — tạo/sửa/bắt đầu/hoàn tất phiếu + danh mục lỗi + đọc danh sách/chi tiết")
 @RestController
 @AllArgsConstructor
 public class RepairController extends AbstractBaseController {
@@ -88,6 +99,39 @@ public class RepairController extends AbstractBaseController {
                 .filename(meta.getOriginalName(), StandardCharsets.UTF_8).build();
         MediaType ct = resolveContentType(meta.getContentType());
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, cd.toString()).contentType(ct).body(res);
+    }
+
+    @Operation(summary = "Sửa phiếu sửa chữa (issue/cause/solution/plan/defectCategoryId/canRun) — KHÔNG đổi file đính kèm")
+    @PreAuthorize("hasAuthority('incident.create')")
+    @PutMapping(value = "${endpoint.repair.update}")
+    public ResponseEntity<RepairMutationResponse> update(@PathVariable("id") Long id,
+            @Valid @RequestBody UpdateRepairRequest request, BindingResult bindingResult) throws Exception {
+        request.setRepairId(id);
+        RepairMutationResponse response = (RepairMutationResponse)
+                bindingResultWithValidate(bindingResult, request, (UpdateRepairDxo dxo) -> repairService.update(dxo));
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Bắt đầu sửa chữa khuôn — chuyển phiếu sang in_progress (409 nếu phiếu không ở trạng thái Mở)")
+    @PreAuthorize("hasAuthority('incident.fix')")
+    @PostMapping(value = "${endpoint.repair.start}")
+    public ResponseEntity<RepairMutationResponse> start(@PathVariable("id") Long id,
+            @Valid @RequestBody StartRepairRequest request, BindingResult bindingResult) throws Exception {
+        request.setRepairId(id);
+        RepairMutationResponse response = (RepairMutationResponse)
+                bindingResultWithValidate(bindingResult, request, (StartRepairDxo dxo) -> repairService.start(dxo));
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Hoàn tất sửa chữa khuôn — chuyển phiếu sang done + đồng bộ molds.status về active (cho phép hoàn tất thẳng từ Mở)")
+    @PreAuthorize("hasAuthority('incident.fix')")
+    @PostMapping(value = "${endpoint.repair.complete}")
+    public ResponseEntity<RepairMutationResponse> complete(@PathVariable("id") Long id,
+            @Valid @RequestBody CompleteRepairRequest request, BindingResult bindingResult) throws Exception {
+        request.setRepairId(id);
+        RepairMutationResponse response = (RepairMutationResponse)
+                bindingResultWithValidate(bindingResult, request, (CompleteRepairDxo dxo) -> repairService.complete(dxo));
+        return ResponseEntity.ok(response);
     }
 
     private static MediaType resolveContentType(String contentType) {

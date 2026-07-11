@@ -17,8 +17,11 @@ import vn.htmp.moldprofile.business.event.MoldActivityEvent;
 import vn.htmp.moldprofile.business.service.AbstractBaseService;
 import vn.htmp.moldprofile.business.service.repair.RepairService;
 import vn.htmp.moldprofile.business.util.JsonUtil;
+import vn.htmp.moldprofile.dto.repair.dxo.CompleteRepairDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.CreateRepairDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.RepairListDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.StartRepairDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.UpdateRepairDxo;
 import vn.htmp.moldprofile.dto.repair.response.DefectTypeResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse.RepairFileData;
@@ -184,6 +187,97 @@ public class RepairServiceImpl extends AbstractBaseService implements RepairServ
     @Override
     public Resource download(Long repairId, Long fileId) {
         return new PathResource(storage.resolve(repairFile(repairId, fileId).getStoragePath()));
+    }
+
+    @Override
+    @Transactional
+    public RepairMutationResponse update(UpdateRepairDxo dxo) {
+        Repair r = loadRepairOrThrow(dxo.getRepairId());
+        if (ERepairStatus.DONE.getCode().equals(r.getStatus())) {
+            throw new ServiceException(HttpStatus.CONFLICT, "Phiếu đã hoàn thành, không sửa được");
+        }
+        if (customRepairMapper.countDefectType(dxo.getDefectCategoryId()) == 0) {
+            throw new ServiceException(HttpStatus.BAD_REQUEST, "Danh mục lỗi không hợp lệ");
+        }
+        Mold mold = moldMapper.selectByPrimaryKey(r.getMoldId());
+
+        Repair patch = new Repair();
+        patch.setId(r.getId());
+        patch.setDefectCategoryId(dxo.getDefectCategoryId());
+        patch.setIssue(dxo.getIssue());
+        patch.setCause(dxo.getCause());
+        patch.setSolution(dxo.getSolution());
+        patch.setPlan(dxo.getPlan());
+        patch.setCanRun(Boolean.TRUE.equals(dxo.getCanRun()) ? (short) 1 : (short) 0);
+        repairMapper.updateByPrimaryKeySelective(patch);
+
+        events.publishEvent(MoldActivityEvent.forRepair(EActivityAction.UPDATE.getCode(), r.getId(), r.getMoldId(),
+                mold.getCode(), "Cập nhật phiếu sửa chữa khuôn " + mold.getCode(), null));
+
+        log.info("RepairUpdated repairId={} moldId={}", r.getId(), r.getMoldId());
+        return RepairMutationResponse.of(r.getId(), r.getMoldId(), r.getStatus(), mold.getStatus());
+    }
+
+    @Override
+    @Transactional
+    public RepairMutationResponse start(StartRepairDxo dxo) {
+        Repair r = loadRepairOrThrow(dxo.getRepairId());
+        if (!ERepairStatus.OPEN.getCode().equals(r.getStatus())) {
+            throw new ServiceException(HttpStatus.CONFLICT, "Phiếu không ở trạng thái Mở");
+        }
+        Mold mold = moldMapper.selectByPrimaryKey(r.getMoldId());
+
+        Repair patch = new Repair();
+        patch.setId(r.getId());
+        patch.setStatus(ERepairStatus.IN_PROGRESS.getCode());
+        patch.setStartDate(dxo.getStartDate() != null ? dxo.getStartDate() : new Date());
+        repairMapper.updateByPrimaryKeySelective(patch);
+
+        events.publishEvent(MoldActivityEvent.forRepair(EActivityAction.UPDATE.getCode(), r.getId(), r.getMoldId(),
+                mold.getCode(), "Bắt đầu sửa chữa khuôn " + mold.getCode(), null));
+
+        log.info("RepairStarted repairId={} moldId={}", r.getId(), r.getMoldId());
+        return RepairMutationResponse.of(r.getId(), r.getMoldId(), ERepairStatus.IN_PROGRESS.getCode(), mold.getStatus());
+    }
+
+    @Override
+    @Transactional
+    public RepairMutationResponse complete(CompleteRepairDxo dxo) {
+        Repair r = loadRepairOrThrow(dxo.getRepairId());
+        if (ERepairStatus.DONE.getCode().equals(r.getStatus())) {
+            throw new ServiceException(HttpStatus.CONFLICT, "Phiếu đã hoàn thành");
+        }
+        Mold mold = moldMapper.selectByPrimaryKey(r.getMoldId());
+
+        Date endDate = dxo.getEndDate() != null ? dxo.getEndDate() : new Date();
+        Repair patch = new Repair();
+        patch.setId(r.getId());
+        patch.setStatus(ERepairStatus.DONE.getCode());
+        patch.setEndDate(endDate);
+        patch.setTrialResult(dxo.getTrialResult());
+        repairMapper.updateByPrimaryKeySelective(patch);
+
+        // Sửa xong → khuôn hết lỗi, quay về vận hành bình thường (rule nghiệp vụ, xem RepairServiceImpl#create).
+        Mold moldPatch = new Mold();
+        moldPatch.setMoldId(mold.getMoldId());
+        moldPatch.setStatus(EMoldStatus.ACTIVE.getCode());
+        moldMapper.updateByPrimaryKeySelective(moldPatch);
+
+        events.publishEvent(MoldActivityEvent.forRepair(EActivityAction.UPDATE.getCode(), r.getId(), r.getMoldId(),
+                mold.getCode(), "Hoàn tất sửa chữa khuôn " + mold.getCode(),
+                JsonUtil.toJsonOrNull(objectMapper, Map.of("endDate", endDate, "trialResult", dxo.getTrialResult()))));
+
+        log.info("RepairCompleted repairId={} moldId={}", r.getId(), r.getMoldId());
+        return RepairMutationResponse.of(r.getId(), r.getMoldId(), ERepairStatus.DONE.getCode(), EMoldStatus.ACTIVE.getCode());
+    }
+
+    /** Phiếu sửa chữa active theo id; 404 nếu không tồn tại / đã xóa mềm. */
+    private Repair loadRepairOrThrow(Long repairId) {
+        Repair r = repairMapper.selectByPrimaryKey(repairId);
+        if (r == null || r.getDelFlag() != EDeleteFlag.NOT_DELETED.getCode()) {
+            throw new ServiceException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu sửa chữa");
+        }
+        return r;
     }
 
     /** ext lưu UPPERCASE khi store (xem {@link #storeFile}) — hạ về lowercase để so khớp {@link TrialFile#IMAGE_EXT}. */

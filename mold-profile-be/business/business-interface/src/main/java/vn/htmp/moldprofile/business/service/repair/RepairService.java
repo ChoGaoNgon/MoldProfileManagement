@@ -2,8 +2,11 @@ package vn.htmp.moldprofile.business.service.repair;
 
 import com.github.pagehelper.Page;
 import org.springframework.core.io.Resource;
+import vn.htmp.moldprofile.dto.repair.dxo.CompleteRepairDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.CreateRepairDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.RepairListDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.StartRepairDxo;
+import vn.htmp.moldprofile.dto.repair.dxo.UpdateRepairDxo;
 import vn.htmp.moldprofile.dto.repair.response.DefectTypeResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairMutationResponse;
@@ -35,4 +38,24 @@ public interface RepairService {
 
     /** Resource để serve inline nội dung file đính kèm (đã verify qua {@link #repairFile}). */
     Resource download(Long repairId, Long fileId);
+
+    /**
+     * Sửa phiếu sửa chữa (issue/cause/solution/plan/defectCategoryId/canRun), KHÔNG đổi file đính
+     * kèm. 404 nếu không tồn tại/đã xóa mềm, 409 nếu phiếu đã hoàn thành, 400 nếu danh mục lỗi
+     * không hợp lệ.
+     */
+    RepairMutationResponse update(UpdateRepairDxo dxo);
+
+    /**
+     * Bắt đầu sửa chữa — set {@code status='in_progress'} + {@code start_date}. 404 nếu không tồn
+     * tại/đã xóa mềm, 409 nếu phiếu không ở trạng thái Mở.
+     */
+    RepairMutationResponse start(StartRepairDxo dxo);
+
+    /**
+     * Hoàn tất sửa chữa — set {@code status='done'} + {@code end_date}/{@code trial_result}, đồng bộ
+     * {@code molds.status} về {@code active}. Cho phép hoàn tất thẳng từ trạng thái Mở (chưa từng
+     * bắt đầu). 404 nếu không tồn tại/đã xóa mềm, 409 nếu phiếu đã hoàn thành.
+     */
+    RepairMutationResponse complete(CompleteRepairDxo dxo);
 }

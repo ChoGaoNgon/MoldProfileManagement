@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
@@ -12,9 +13,15 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import vn.htmp.moldprofile.security.jwt.JwtTokenService;
 
+import java.sql.Date;
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -315,6 +322,163 @@ class RepairControllerTest {
     @Test
     void listRepairs_403_withoutPermission() throws Exception {
         mockMvc.perform(get("/repairs").servletPath("/repairs")
+                        .header("Authorization", "Bearer " + noPermission()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void startRepair_200_setsInProgress() throws Exception {
+        long moldId = insertMold("K_RP-201", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu cho bat dau sua");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/start").servletPath("/repairs/" + repairId + "/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("in_progress"));
+
+        assertEquals("in_progress", jdbc.queryForObject("SELECT status FROM repairs WHERE id=?", String.class, repairId));
+        assertEquals(Date.valueOf(LocalDate.now()),
+                jdbc.queryForObject("SELECT start_date FROM repairs WHERE id=?", Date.class, repairId));
+    }
+
+    @Test
+    void startRepair_409_whenNotOpen() throws Exception {
+        long moldId = insertMold("K_RP-202", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu bat dau 2 lan");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/start").servletPath("/repairs/" + repairId + "/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/repairs/" + repairId + "/start").servletPath("/repairs/" + repairId + "/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void completeRepair_200_setsDoneAndMoldActive() throws Exception {
+        long moldId = insertMold("K_RP-203", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu hoan tat sau khi bat dau");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/start").servletPath("/repairs/" + repairId + "/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/repairs/" + repairId + "/complete").servletPath("/repairs/" + repairId + "/complete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trialResult\":\"Chay thu OK 500 shot\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("done"))
+                .andExpect(jsonPath("$.data.moldStatus").value("active"));
+
+        assertEquals("done", jdbc.queryForObject("SELECT status FROM repairs WHERE id=?", String.class, repairId));
+        assertEquals(Date.valueOf(LocalDate.now()),
+                jdbc.queryForObject("SELECT end_date FROM repairs WHERE id=?", Date.class, repairId));
+        assertEquals("Chay thu OK 500 shot",
+                jdbc.queryForObject("SELECT trial_result FROM repairs WHERE id=?", String.class, repairId));
+        assertEquals("active", jdbc.queryForObject("SELECT status FROM molds WHERE mold_id=?", String.class, moldId));
+    }
+
+    @Test
+    void completeRepair_200_fromOpenDirectly() throws Exception {
+        long moldId = insertMold("K_RP-204", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu hoan tat ngay tu open");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/complete").servletPath("/repairs/" + repairId + "/complete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trialResult\":\"Sua nhanh, khong can theo doi rieng\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("done"));
+
+        assertEquals("done", jdbc.queryForObject("SELECT status FROM repairs WHERE id=?", String.class, repairId));
+        assertNull(jdbc.queryForObject("SELECT start_date FROM repairs WHERE id=?", Date.class, repairId));
+        assertEquals("active", jdbc.queryForObject("SELECT status FROM molds WHERE mold_id=?", String.class, moldId));
+    }
+
+    @Test
+    void completeRepair_409_whenAlreadyDone() throws Exception {
+        long moldId = insertMold("K_RP-205", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu hoan tat 2 lan");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/complete").servletPath("/repairs/" + repairId + "/complete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trialResult\":\"Xong lan 1\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/repairs/" + repairId + "/complete").servletPath("/repairs/" + repairId + "/complete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trialResult\":\"Xong lan 2\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void completeRepair_400_whenTrialResultBlank() throws Exception {
+        long moldId = insertMold("K_RP-206", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu hoan tat thieu ket qua thu");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/complete").servletPath("/repairs/" + repairId + "/complete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trialResult\":\"\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateRepair_200() throws Exception {
+        long moldId = insertMold("K_RP-207", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu truoc khi sua");
+
+        mockMvc.perform(put("/repairs/" + repairId).servletPath("/repairs/" + repairId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"defectCategoryId\":" + DEFECT_TYPE_ID + ",\"issue\":\"Loi da cap nhat\","
+                                + "\"cause\":\"Nguyen nhan moi\",\"solution\":\"Giai phap moi\","
+                                + "\"plan\":\"Ke hoach moi\",\"canRun\":false}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk());
+
+        assertEquals("Loi da cap nhat", jdbc.queryForObject("SELECT issue FROM repairs WHERE id=?", String.class, repairId));
+        assertEquals("Nguyen nhan moi", jdbc.queryForObject("SELECT cause FROM repairs WHERE id=?", String.class, repairId));
+        assertEquals(Short.valueOf((short) 0), jdbc.queryForObject("SELECT can_run FROM repairs WHERE id=?", Short.class, repairId));
+    }
+
+    @Test
+    void updateRepair_409_whenDone() throws Exception {
+        long moldId = insertMold("K_RP-208", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu da hoan tat, khong sua duoc");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/complete").servletPath("/repairs/" + repairId + "/complete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trialResult\":\"Xong roi\"}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/repairs/" + repairId).servletPath("/repairs/" + repairId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"defectCategoryId\":" + DEFECT_TYPE_ID + ",\"issue\":\"Khong duoc sua nua\",\"canRun\":true}")
+                        .header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void startRepair_403_withoutPermission() throws Exception {
+        long moldId = insertMold("K_RP-209", "production");
+        long repairId = createRepairViaApi(moldId, "Phieu khong co quyen bat dau");
+
+        mockMvc.perform(post("/repairs/" + repairId + "/start").servletPath("/repairs/" + repairId + "/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
                         .header("Authorization", "Bearer " + noPermission()))
                 .andExpect(status().isForbidden());
     }
