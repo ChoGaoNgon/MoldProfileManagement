@@ -72,6 +72,15 @@ endpoint:
     get:        /molds/{id}/maintenance
     start:      /molds/{id}/maintenance/start
     complete:   /maintenance-records/{recordId}/complete
+  repair:
+    defect_types: /defect-types
+    list:         /repairs
+    detail:       /repairs/{id}
+    file:         /repairs/{id}/files/{fileId}
+    create:       /molds/{id}/repairs
+    update:       /repairs/{id}
+    start:        /repairs/{id}/start
+    complete:     /repairs/{id}/complete
   admin:
     route_permission:
       list:     /admin/route-permissions
