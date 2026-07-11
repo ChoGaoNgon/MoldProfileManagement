@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="vn.htmp.moldprofile.persistence.dao.generator.MaintenanceRecordMapper">
+  <resultMap id="BaseResultMap" type="vn.htmp.moldprofile.entity.generator.MaintenanceRecord">
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="mold_id" jdbcType="BIGINT" property="moldId" />
+    <result column="status" jdbcType="VARCHAR" property="status" />
+    <result column="started_at" jdbcType="DATE" property="startedAt" />
+    <result column="started_by" jdbcType="VARCHAR" property="startedBy" />
+    <result column="completed_at" jdbcType="DATE" property="completedAt" />
+    <result column="note" jdbcType="VARCHAR" property="note" />
+    <result column="overall_result" jdbcType="VARCHAR" property="overallResult" />
+    <result column="created_by" jdbcType="VARCHAR" property="createdBy" />
+    <result column="created_at" jdbcType="TIMESTAMP" property="createdAt" />
+    <result column="updated_by" jdbcType="VARCHAR" property="updatedBy" />
+    <result column="updated_at" jdbcType="TIMESTAMP" property="updatedAt" />
+    <result column="del_flag" jdbcType="SMALLINT" property="delFlag" />
+  </resultMap>
+  <sql id="Example_Where_Clause">
+    <where>
+      <foreach collection="oredCriteria" item="criteria" separator="or">
+        <if test="criteria.valid">
+          <trim prefix="(" prefixOverrides="and" suffix=")">
+            <foreach collection="criteria.criteria" item="criterion">
+              <choose>
+                <when test="criterion.noValue">
+                  and ${criterion.condition}
+                </when>
+                <when test="criterion.singleValue">
+                  and ${criterion.condition} #{criterion.value}
+                </when>
+                <when test="criterion.betweenValue">
+                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
+                </when>
+                <when test="criterion.listValue">
+                  and ${criterion.condition}
+                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
+                    #{listItem}
+                  </foreach>
+                </when>
+              </choose>
+            </foreach>
+          </trim>
+        </if>
+      </foreach>
+    </where>
+  </sql>
+  <sql id="Update_By_Example_Where_Clause">
+    <where>
+      <foreach collection="example.oredCriteria" item="criteria" separator="or">
+        <if test="criteria.valid">
+          <trim prefix="(" prefixOverrides="and" suffix=")">
+            <foreach collection="criteria.criteria" item="criterion">
+              <choose>
+                <when test="criterion.noValue">
+                  and ${criterion.condition}
+                </when>
+                <when test="criterion.singleValue">
+                  and ${criterion.condition} #{criterion.value}
+                </when>
+                <when test="criterion.betweenValue">
+                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
+                </when>
+                <when test="criterion.listValue">
+                  and ${criterion.condition}
+                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
+                    #{listItem}
+                  </foreach>
+                </when>
+              </choose>
+            </foreach>
+          </trim>
+        </if>
+      </foreach>
+    </where>
+  </sql>
+  <sql id="Base_Column_List">
+    id, mold_id, status, started_at, started_by, completed_at, note, overall_result, 
+    created_by, created_at, updated_by, updated_at, del_flag
+  </sql>
+  <select id="selectByExample" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecordCriteria" resultMap="BaseResultMap">
+    select
+    <if test="distinct">
+      distinct
+    </if>
+    <include refid="Base_Column_List" />
+    from maintenance_records
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+    <if test="orderByClause != null">
+      order by ${orderByClause}
+    </if>
+  </select>
+  <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    select 
+    <include refid="Base_Column_List" />
+    from maintenance_records
+    where id = #{id,jdbcType=BIGINT}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+    delete from maintenance_records
+    where id = #{id,jdbcType=BIGINT}
+  </delete>
+  <delete id="deleteByExample" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecordCriteria">
+    delete from maintenance_records
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+  </delete>
+  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecord" useGeneratedKeys="true">
+    insert into maintenance_records (mold_id, status, started_at, 
+      started_by, completed_at, note, 
+      overall_result, created_by, created_at, 
+      updated_by, updated_at, del_flag
+      )
+    values (#{moldId,jdbcType=BIGINT}, #{status,jdbcType=VARCHAR}, #{startedAt,jdbcType=DATE}, 
+      #{startedBy,jdbcType=VARCHAR}, #{completedAt,jdbcType=DATE}, #{note,jdbcType=VARCHAR}, 
+      #{overallResult,jdbcType=VARCHAR}, #{createdBy,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, 
+      #{updatedBy,jdbcType=VARCHAR}, #{updatedAt,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=SMALLINT}
+      )
+  </insert>
+  <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecord" useGeneratedKeys="true">
+    insert into maintenance_records
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="moldId != null">
+        mold_id,
+      </if>
+      <if test="status != null">
+        status,
+      </if>
+      <if test="startedAt != null">
+        started_at,
+      </if>
+      <if test="startedBy != null">
+        started_by,
+      </if>
+      <if test="completedAt != null">
+        completed_at,
+      </if>
+      <if test="note != null">
+        note,
+      </if>
+      <if test="overallResult != null">
+        overall_result,
+      </if>
+      <if test="createdBy != null">
+        created_by,
+      </if>
+      <if test="createdAt != null">
+        created_at,
+      </if>
+      <if test="updatedBy != null">
+        updated_by,
+      </if>
+      <if test="updatedAt != null">
+        updated_at,
+      </if>
+      <if test="delFlag != null">
+        del_flag,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="moldId != null">
+        #{moldId,jdbcType=BIGINT},
+      </if>
+      <if test="status != null">
+        #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="startedAt != null">
+        #{startedAt,jdbcType=DATE},
+      </if>
+      <if test="startedBy != null">
+        #{startedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="completedAt != null">
+        #{completedAt,jdbcType=DATE},
+      </if>
+      <if test="note != null">
+        #{note,jdbcType=VARCHAR},
+      </if>
+      <if test="overallResult != null">
+        #{overallResult,jdbcType=VARCHAR},
+      </if>
+      <if test="createdBy != null">
+        #{createdBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createdAt != null">
+        #{createdAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updatedBy != null">
+        #{updatedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updatedAt != null">
+        #{updatedAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="delFlag != null">
+        #{delFlag,jdbcType=SMALLINT},
+      </if>
+    </trim>
+  </insert>
+  <select id="countByExample" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecordCriteria" resultType="java.lang.Long">
+    select count(*) from maintenance_records
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+  </select>
+  <update id="updateByExampleSelective" parameterType="map">
+    update maintenance_records
+    <set>
+      <if test="record.id != null">
+        id = #{record.id,jdbcType=BIGINT},
+      </if>
+      <if test="record.moldId != null">
+        mold_id = #{record.moldId,jdbcType=BIGINT},
+      </if>
+      <if test="record.status != null">
+        status = #{record.status,jdbcType=VARCHAR},
+      </if>
+      <if test="record.startedAt != null">
+        started_at = #{record.startedAt,jdbcType=DATE},
+      </if>
+      <if test="record.startedBy != null">
+        started_by = #{record.startedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="record.completedAt != null">
+        completed_at = #{record.completedAt,jdbcType=DATE},
+      </if>
+      <if test="record.note != null">
+        note = #{record.note,jdbcType=VARCHAR},
+      </if>
+      <if test="record.overallResult != null">
+        overall_result = #{record.overallResult,jdbcType=VARCHAR},
+      </if>
+      <if test="record.createdBy != null">
+        created_by = #{record.createdBy,jdbcType=VARCHAR},
+      </if>
+      <if test="record.createdAt != null">
+        created_at = #{record.createdAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="record.updatedBy != null">
+        updated_by = #{record.updatedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="record.updatedAt != null">
+        updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="record.delFlag != null">
+        del_flag = #{record.delFlag,jdbcType=SMALLINT},
+      </if>
+    </set>
+    <if test="_parameter != null">
+      <include refid="Update_By_Example_Where_Clause" />
+    </if>
+  </update>
+  <update id="updateByExample" parameterType="map">
+    update maintenance_records
+    set id = #{record.id,jdbcType=BIGINT},
+      mold_id = #{record.moldId,jdbcType=BIGINT},
+      status = #{record.status,jdbcType=VARCHAR},
+      started_at = #{record.startedAt,jdbcType=DATE},
+      started_by = #{record.startedBy,jdbcType=VARCHAR},
+      completed_at = #{record.completedAt,jdbcType=DATE},
+      note = #{record.note,jdbcType=VARCHAR},
+      overall_result = #{record.overallResult,jdbcType=VARCHAR},
+      created_by = #{record.createdBy,jdbcType=VARCHAR},
+      created_at = #{record.createdAt,jdbcType=TIMESTAMP},
+      updated_by = #{record.updatedBy,jdbcType=VARCHAR},
+      updated_at = #{record.updatedAt,jdbcType=TIMESTAMP},
+      del_flag = #{record.delFlag,jdbcType=SMALLINT}
+    <if test="_parameter != null">
+      <include refid="Update_By_Example_Where_Clause" />
+    </if>
+  </update>
+  <update id="updateByPrimaryKeySelective" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecord">
+    update maintenance_records
+    <set>
+      <if test="moldId != null">
+        mold_id = #{moldId,jdbcType=BIGINT},
+      </if>
+      <if test="status != null">
+        status = #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="startedAt != null">
+        started_at = #{startedAt,jdbcType=DATE},
+      </if>
+      <if test="startedBy != null">
+        started_by = #{startedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="completedAt != null">
+        completed_at = #{completedAt,jdbcType=DATE},
+      </if>
+      <if test="note != null">
+        note = #{note,jdbcType=VARCHAR},
+      </if>
+      <if test="overallResult != null">
+        overall_result = #{overallResult,jdbcType=VARCHAR},
+      </if>
+      <if test="createdBy != null">
+        created_by = #{createdBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createdAt != null">
+        created_at = #{createdAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updatedBy != null">
+        updated_by = #{updatedBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updatedAt != null">
+        updated_at = #{updatedAt,jdbcType=TIMESTAMP},
+      </if>
+      <if test="delFlag != null">
+        del_flag = #{delFlag,jdbcType=SMALLINT},
+      </if>
+    </set>
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+  <update id="updateByPrimaryKey" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecord">
+    update maintenance_records
+    set mold_id = #{moldId,jdbcType=BIGINT},
+      status = #{status,jdbcType=VARCHAR},
+      started_at = #{startedAt,jdbcType=DATE},
+      started_by = #{startedBy,jdbcType=VARCHAR},
+      completed_at = #{completedAt,jdbcType=DATE},
+      note = #{note,jdbcType=VARCHAR},
+      overall_result = #{overallResult,jdbcType=VARCHAR},
+      created_by = #{createdBy,jdbcType=VARCHAR},
+      created_at = #{createdAt,jdbcType=TIMESTAMP},
+      updated_by = #{updatedBy,jdbcType=VARCHAR},
+      updated_at = #{updatedAt,jdbcType=TIMESTAMP},
+      del_flag = #{delFlag,jdbcType=SMALLINT}
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+  <select id="selectByExampleWithRowbounds" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecordCriteria" resultMap="BaseResultMap">
+    select
+    <if test="distinct">
+      distinct
+    </if>
+    <include refid="Base_Column_List" />
+    from maintenance_records
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+    <if test="orderByClause != null">
+      order by ${orderByClause}
+    </if>
+  </select>
+  <select id="selectOneByExample" parameterType="vn.htmp.moldprofile.entity.generator.MaintenanceRecordCriteria" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from maintenance_records
+    <if test="_parameter != null">
+      <include refid="Example_Where_Clause" />
+    </if>
+    <if test="orderByClause != null">
+      order by ${orderByClause}
+    </if>
+    limit 1
+  </select>
+</mapper>

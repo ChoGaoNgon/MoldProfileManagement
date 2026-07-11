@@ -65,6 +65,12 @@ endpoint:
     create: /master-data/{categoryCode}
     update: /master-data/{categoryCode}/{id}
     delete: /master-data/{categoryCode}/{id}
+  maintenance:
+    due:        /molds/maintenance/due
+    references: /maintenance/references
+    get:        /molds/{id}/maintenance
+    start:      /molds/{id}/maintenance/start
+    complete:   /maintenance-records/{recordId}/complete
   admin:
     route_permission:
       list:     /admin/route-permissions

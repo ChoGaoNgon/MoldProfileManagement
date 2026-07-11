@@ -12,5 +12,8 @@ public final class ValidationPatterns {
 
     public static final String GRANT_OR_DENY = "GRANT|DENY";
 
+    /** Kết quả 1 dòng check sheet bảo dưỡng — khớp {@code EMaintenanceCheckResult.code}. */
+    public static final String MAINTENANCE_CHECK_RESULT = "pass|monitor";
+
     private ValidationPatterns() {}
 }

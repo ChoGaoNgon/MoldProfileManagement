@@ -167,6 +167,16 @@
         <table tableName="master_data" domainObjectName="MasterData" mapperName="MasterDataMapper">
             <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
         </table>
+
+        <table tableName="maintenance_records" domainObjectName="MaintenanceRecord" mapperName="MaintenanceRecordMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
+        <table tableName="maintenance_check_results" domainObjectName="MaintenanceCheckResult" mapperName="MaintenanceCheckResultMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
+        <table tableName="maintenance_references" domainObjectName="MaintenanceReference" mapperName="MaintenanceReferenceMapper">
+            <generatedKey column="id" sqlStatement="JDBC" identity="true"/>
+        </table>
     </context>
 
 </generatorConfiguration>
