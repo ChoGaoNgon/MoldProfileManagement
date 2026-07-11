@@ -30,7 +30,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/maintenance',
     name: 'maintenance',
-    component: () => import('@/pages/PlaceholderPage.vue'),
+    component: () => import('@/features/maintenance/ui/MaintenanceListPage.vue'),
     meta: { title: 'Bảo dưỡng', requiresAuth: true },
   },
   {
