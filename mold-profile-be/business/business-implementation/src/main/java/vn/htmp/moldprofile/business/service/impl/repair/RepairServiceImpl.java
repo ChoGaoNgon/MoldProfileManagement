@@ -189,6 +189,12 @@ public class RepairServiceImpl extends AbstractBaseService implements RepairServ
         return new PathResource(storage.resolve(repairFile(repairId, fileId).getStoragePath()));
     }
 
+    /**
+     * Cập nhật nội dung phiếu (không đụng file đính kèm).
+     *
+     * <p>Dùng {@code updateByPrimaryKeySelective} nên field null bị BỎ QUA: client muốn xoá
+     * {@code cause}/{@code solution}/{@code plan} phải gửi chuỗi rỗng, gửi null sẽ giữ giá trị cũ.
+     */
     @Override
     @Transactional
     public RepairMutationResponse update(UpdateRepairDxo dxo) {
