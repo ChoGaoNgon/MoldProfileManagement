@@ -238,3 +238,26 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('GET',    '/admin/permission-groups',           3, 'system', 'system'),
     ('POST',   '/admin/permission-groups',           3, 'system', 'system'),
     ('DELETE', '/admin/permission-groups/{groupId}', 3, 'system', 'system');
+
+-- Bảo dưỡng khuôn (#59): permission ids 15,16 nối tiếp (hiện có 1..14).
+INSERT INTO permissions (permission_id, permission_code, permission_name, category, created_by, updated_by)
+VALUES (15, 'maintenance.view',   'Xem lịch sử bảo trì',  'Bảo trì & bảo dưỡng', 'system', 'system'),
+       (16, 'maintenance.record', 'Ghi nhận bảo dưỡng',   'Bảo trì & bảo dưỡng', 'system', 'system');
+
+-- Gán cho MOLD_ADMIN (role_id 3 / HPM01) để tái dùng user mold test có sẵn cho RBAC test bảo dưỡng.
+INSERT INTO role_permissions (role_id, permission_id) VALUES (3, 15), (3, 16);
+
+-- route_permissions cho bảo dưỡng (servletPath) — GET=maintenance.view(15), POST=maintenance.record(16).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by) VALUES
+    ('GET',  '/molds/maintenance/due',                   15, 'system', 'system'),
+    ('GET',  '/maintenance/references',                  15, 'system', 'system'),
+    ('GET',  '/molds/{id}/maintenance',                  15, 'system', 'system'),
+    ('POST', '/molds/{id}/maintenance/start',            16, 'system', 'system'),
+    ('POST', '/maintenance-records/{recordId}/complete', 16, 'system', 'system');
+
+-- Seed vài dòng maintenance_references cho test danh sách tài liệu tham khảo bảo dưỡng.
+INSERT INTO maintenance_references (id, type, category, title, content, sort_order, created_by, updated_by)
+VALUES (1, 'GUIDE', NULL, 'Hướng dẫn bảo dưỡng', 'Vệ sinh khuôn, kiểm tra và bảo dưỡng theo tiêu chuẩn khuôn.', 1, 'system', 'system'),
+       (2, 'NOTE', NULL, 'Lưu ý đặc biệt', 'Ưu tiên khuôn quá số shot.', 1, 'system', 'system'),
+       (3, 'CHECK_ITEM', 'Vệ sinh', 'Vệ sinh bề mặt khuôn', 'Làm sạch bề mặt, lòng khuôn, đường phân khuôn', 1, 'system', 'system');
+ALTER TABLE maintenance_references ALTER COLUMN id RESTART WITH 100;
