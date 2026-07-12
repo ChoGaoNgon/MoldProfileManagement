@@ -10,6 +10,7 @@ endpoint:
     export:     /molds/export
     summary:    /molds/summary
     new_mold_kpi: /molds/new-mold-kpi
+    ng_kpi:     /molds/ng-kpi
     shots:      /molds/{id}/shots
     products:
       list:   /molds/{id}/products

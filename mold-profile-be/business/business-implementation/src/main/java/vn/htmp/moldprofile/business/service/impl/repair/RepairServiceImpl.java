@@ -23,6 +23,7 @@ import vn.htmp.moldprofile.dto.repair.dxo.RepairListDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.StartRepairDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.UpdateRepairDxo;
 import vn.htmp.moldprofile.dto.repair.response.DefectTypeResponse;
+import vn.htmp.moldprofile.dto.repair.response.NgKpiResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse.RepairFileData;
 import vn.htmp.moldprofile.dto.repair.response.RepairMutationResponse;
@@ -33,6 +34,10 @@ import vn.htmp.moldprofile.entity.generator.MoldCriteria;
 import vn.htmp.moldprofile.entity.generator.Repair;
 import vn.htmp.moldprofile.entity.generator.RepairFile;
 import vn.htmp.moldprofile.entity.projection.DefectTypeRow;
+import vn.htmp.moldprofile.entity.projection.MoldCountByKey;
+import vn.htmp.moldprofile.entity.projection.NgDefectRow;
+import vn.htmp.moldprofile.entity.projection.NgMoldRow;
+import vn.htmp.moldprofile.entity.projection.RepairCanRunCount;
 import vn.htmp.moldprofile.entity.projection.RepairFileRow;
 import vn.htmp.moldprofile.entity.projection.RepairRow;
 import vn.htmp.moldprofile.framework.constants.TrialFile;
@@ -44,6 +49,7 @@ import vn.htmp.moldprofile.framework.enums.EMoldStatus;
 import vn.htmp.moldprofile.framework.enums.ERepairStatus;
 import vn.htmp.moldprofile.framework.exception.type.ServiceException;
 import vn.htmp.moldprofile.framework.storage.FileStorageService;
+import vn.htmp.moldprofile.persistence.dao.custom.CustomMoldMapper;
 import vn.htmp.moldprofile.persistence.dao.custom.CustomRepairMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.FileEntityMapper;
 import vn.htmp.moldprofile.persistence.dao.generator.MasterDataMapper;
@@ -70,6 +76,7 @@ public class RepairServiceImpl extends AbstractBaseService implements RepairServ
     private final RepairMapper repairMapper;
     private final RepairFileMapper repairFileMapper;
     private final CustomRepairMapper customRepairMapper;
+    private final CustomMoldMapper customMoldMapper;
     private final MasterDataMapper masterDataMapper;
     private final FileEntityMapper fileMapper;
     private final FileStorageService storage;
@@ -275,6 +282,40 @@ public class RepairServiceImpl extends AbstractBaseService implements RepairServ
 
         log.info("RepairCompleted repairId={} moldId={}", r.getId(), r.getMoldId());
         return RepairMutationResponse.of(r.getId(), r.getMoldId(), ERepairStatus.DONE.getCode(), EMoldStatus.ACTIVE.getCode());
+    }
+
+    @Override
+    public NgKpiResponse getNgKpi() {
+        // Tái dùng query đếm theo stage đã có (CustomMoldMapper.countByStage) thay vì viết query đếm
+        // riêng — tổng khuôn MP = nhóm stage='production'.
+        long total = 0L;
+        for (MoldCountByKey row : customMoldMapper.countByStage()) {
+            if (EMoldStage.PRODUCTION.getCode().equals(row.getKey())) {
+                total = row.getCount() != null ? row.getCount() : 0L;
+            }
+        }
+
+        long canRun = 0L;
+        long cannotRun = 0L;
+        for (RepairCanRunCount row : customRepairMapper.countNgByCanRun()) {
+            if (row.getCanRun() == null || row.getCount() == null) continue;
+            if (row.getCanRun() == 1) {
+                canRun = row.getCount();
+            } else {
+                cannotRun = row.getCount();
+            }
+        }
+        // 1 khuôn chỉ có tối đa 1 phiếu chưa done tại 1 thời điểm (chặn ở create/countOpenByMold).
+        long ngMolds = canRun + cannotRun;
+        // ngRate tính ở Java (KHÔNG chia trong SQL) — tránh lệch integer division giữa H2 và Postgres.
+        double ngRate = total == 0 ? 0.0 : Math.round(ngMolds * 1000.0 / total) / 10.0;
+
+        List<NgDefectRow> topDefects = customRepairMapper.topDefects();
+        List<NgMoldRow> topMolds = customRepairMapper.topMolds();
+
+        log.info("NgKpi total={} ngMolds={} ngRate={} canRun={} cannotRun={}",
+                total, ngMolds, ngRate, canRun, cannotRun);
+        return NgKpiResponse.of(total, ngMolds, ngRate, canRun, cannotRun, topDefects, topMolds);
     }
 
     /** Phiếu sửa chữa active theo id; 404 nếu không tồn tại / đã xóa mềm. */
