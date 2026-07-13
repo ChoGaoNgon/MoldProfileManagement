@@ -240,3 +240,12 @@ npm run typecheck && npm run test -- --run    # cả 2 pass
 
 git status --short                            # KHÔNG có components.d.ts
 ```
+
+---
+
+## Trạng thái thực thi
+
+✅ **Đã thực thi đầy đủ 3 task** (2026-07-12/13, branch `feat/dashboard-ng-60`):
+- Task 1 (BE `GET /molds/ng-kpi`) + Task 2 (FE khối "Khuôn MP" trên Dashboard) — xem commit trước trên branch.
+- Task 3 (FE drill-down + dọn dead code + tài liệu): `RepairListPage` đọc `route.query.status` lúc mount (whitelist `open`/`in_progress`/`done`); dọn 2 finding Minor từ review Task 2 (`isLoading` không dùng ở `DashboardPage.vue`, `WarningBox` top-level nay theo cả `isError` lẫn `isNgError`); xoá `ChartPlaceholder.vue`/gỡ export barrel (không còn nơi nào import); cập nhật `DATABASE.md`/BE `CLAUDE.md`/FE `CLAUDE.md`/`ROADMAP.md`. FE `npm run typecheck` + `npm run test -- --run` xanh (241 test, tăng từ baseline 237 + 4 test mới).
+- **EPIC #55 "ToolingHub redesign" HOÀN TẤT cả 5/5 slice** sau khi Task 3 merge.
