@@ -40,7 +40,11 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app && useradd --system --gid app --no-create-home app \
-    && mkdir -p /var/log/app/archived && chown -R app:app /var/log/app
+    && mkdir -p /var/log/app/archived && chown -R app:app /var/log/app \
+    # /app/files = FILES_PATH (nơi lưu file upload). PHẢI tạo sẵn + chown ở đây: nếu để Docker tự
+    # tạo lúc mount volume, thư mục sẽ thuộc root trong khi app chạy bằng user "app" → mọi upload
+    # ném IOException ("Lưu file thất bại", 500). Có sẵn trong image thì volume thừa hưởng đúng chủ.
+    && mkdir -p /app/files && chown -R app:app /app/files
 COPY --from=build /app/application/${APP_MODULE}/target/${APP_MODULE}-0.0.1-SNAPSHOT.jar app.jar
 RUN chown app:app app.jar
 USER app
