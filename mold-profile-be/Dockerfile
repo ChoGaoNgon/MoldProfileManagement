@@ -7,6 +7,8 @@ WORKDIR /app
 COPY pom.xml pom.xml
 COPY framework/pom.xml framework/pom.xml
 COPY security/pom.xml security/pom.xml
+COPY security/core/pom.xml security/core/pom.xml
+COPY security/google/pom.xml security/google/pom.xml
 COPY entity/pom.xml entity/pom.xml
 COPY dto/pom.xml dto/pom.xml
 COPY persistence/pom.xml persistence/pom.xml

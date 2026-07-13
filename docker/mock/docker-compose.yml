@@ -1,0 +1,139 @@
+# Stack MOCK "chạy phát ăn ngay": Postgres + migration + seed + Backend + Frontend + HR API giả.
+#
+#   docker compose -f docker/mock/docker-compose.yml up --build
+#   → mở http://localhost:3000  (KHÔNG cần đăng nhập — nginx FE tự set cookie portal giả)
+#
+# CHỈ DÙNG CHO DEV/DEMO. Cookie SSO giả + gate stub → tuyệt đối không deploy stack này.
+# Chi tiết: docker/mock/README.md
+
+name: htmp-mock
+
+services:
+  # 1) DB rỗng
+  postgres:
+    image: postgres:16
+    container_name: mock-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: mold_profile
+    # 5433 để không đụng Postgres dev (5432) nếu bạn đang chạy song song.
+    ports: ["${MOCK_PG_PORT:-5433}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mold_profile"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [mock-net]
+
+  # 2) Dựng schema: chạy 34 script mybatis-migrations rồi thoát.
+  #    (BE KHÔNG tự migrate lúc boot — phải có bước này, nếu không mọi API sẽ lỗi bảng.)
+  migrate:
+    image: maven:3.9-eclipse-temurin-21
+    container_name: mock-migrate
+    working_dir: /src/mybatis-schema-migration
+    environment:
+      # postgres:16 (trixie) từ chối alias "Asia/Saigon" → dùng Asia/Ho_Chi_Minh cho JVM của Maven.
+      MAVEN_OPTS: -Duser.timezone=Asia/Ho_Chi_Minh
+    volumes:
+      - ../../mold-profile-be:/src
+      - m2:/root/.m2
+    command: ["mvn", "-q", "migration:up", "-Dmigration.env=docker"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [mock-net]
+
+  # 3) Seed roles + 2 user dev (HP0001 ADMIN / HP0002 USER) rồi thoát.
+  seed:
+    image: postgres:16
+    container_name: mock-seed
+    environment:
+      PGPASSWORD: 123456
+    volumes:
+      - ../../mold-profile-be/docker/postgres/dev-seed.sql:/seed.sql:ro
+    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "mold_profile", "-v", "ON_ERROR_STOP=1", "-f", "/seed.sql"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [mock-net]
+
+  # 4) API HR giả — thay hệ thống nhân sự thật (danh sách nhân viên).
+  #    BE gọi lúc khởi động + mỗi HR_RELOAD_INTERVAL để lấy họ tên/email/bộ phận.
+  mock-hr:
+    image: nginx:alpine
+    container_name: mock-hr
+    ports: ["${MOCK_HR_PORT:-9998}:80"]
+    volumes:
+      - ./hr-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./hralldata.json:/usr/share/nginx/html/hralldata.json:ro
+    networks: [mock-net]
+
+  # 5) Backend
+  api:
+    build:
+      context: ../../mold-profile-be
+      dockerfile: Dockerfile
+      args: { APP_MODULE: api }
+    image: htmp-mock-api:latest
+    container_name: mock-be
+    environment:
+      SPRING_PROFILES_ACTIVE: development
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: mold_profile
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+      JWT_SECRET: mock-secret-0123456789-abcdefghij-klmnopqrst
+      FILES_PATH: /app/files
+      LOG_PATH: /var/log/app
+      # Cổng kiểm tra quyền của hệ thống Cơ điện (MySQL nội bộ) — TẮT, dùng stub:
+      #   uid 6925 = HP0001 (cookie SUPERADMIN → chỉ cần exists)
+      #   uid 2    = HP0002 (cookie USER → cần có quyền MOLD_PROFILE)
+      CODIEN_ENABLED: "false"
+      CODIEN_STUB_EXISTING_UIDS: "6925,2"
+      CODIEN_STUB_MOLDPROFILE_UIDS: "2,6925"
+      # Danh bạ nhân sự lấy từ mock-hr thay vì hệ thống thật
+      HR_ENABLED: "true"
+      HR_URL: http://mock-hr/api/hralldata
+      HR_RELOAD_INTERVAL: PT5M
+      PORTAL_COOKIE_NAME: access_token
+    # 9001 để không đụng backend chạy local qua IDE (9000). FE gọi qua proxy nội bộ nên không ảnh hưởng.
+    ports: ["${MOCK_API_PORT:-9001}:9000"]
+    volumes:
+      - app-files:/app/files
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      mock-hr: { condition: service_started }
+    networks:
+      mock-net:
+        # nginx của FE proxy_pass tới http://pms-api:9000 → giữ alias này.
+        aliases: [pms-api]
+
+  # 6) Frontend — nginx phục vụ SPA + proxy /api/v1 sang api (same-origin, giữ cookie).
+  #    fe-nginx.conf (mount đè) TỰ SET COOKIE PORTAL GIẢ → mở trang là vào thẳng, không cần đăng nhập.
+  fe:
+    build:
+      context: ../../mold-profile-fe
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE: /api/v1
+        VITE_USE_MOCK: "false"
+        VITE_LOG_LEVEL: debug
+    image: htmp-mock-fe:latest
+    container_name: mock-fe
+    ports: ["${MOCK_FE_PORT:-3000}:80"]
+    volumes:
+      - ./fe-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api: { condition: service_started }
+    networks: [mock-net]
+
+networks:
+  mock-net:
+    name: mock-net
+
+volumes:
+  pgdata:
+  app-files:
+  m2:

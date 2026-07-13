@@ -1,0 +1,47 @@
+[
+  {
+    "MaNV": "HP0001",
+    "HoVaTen": "Nguyễn Văn Quản Trị",
+    "Email": "admin@htmp.local",
+    "BoPhan": "IT",
+    "PhongBan": "Phòng Công nghệ thông tin",
+    "ChucDanh": "Quản trị hệ thống",
+    "TrangThai": "Đang làm việc"
+  },
+  {
+    "MaNV": "HP0002",
+    "HoVaTen": "Trần Thị Vận Hành",
+    "Email": "user@htmp.local",
+    "BoPhan": "MOLD",
+    "PhongBan": "Phòng Khuôn",
+    "ChucDanh": "Nhân viên khuôn",
+    "TrangThai": "Đang làm việc"
+  },
+  {
+    "MaNV": "HP0003",
+    "HoVaTen": "Lê Văn Bảo Dưỡng",
+    "Email": "maint@htmp.local",
+    "BoPhan": "MOLD",
+    "PhongBan": "Phòng Khuôn",
+    "ChucDanh": "Kỹ thuật viên bảo dưỡng",
+    "TrangThai": "Đang làm việc"
+  },
+  {
+    "MaNV": "HP0004",
+    "HoVaTen": "Phạm Thị Sản Xuất",
+    "Email": "prod@htmp.local",
+    "BoPhan": "SX",
+    "PhongBan": "Phòng Sản xuất",
+    "ChucDanh": "Tổ trưởng sản xuất",
+    "TrangThai": "Đang làm việc"
+  },
+  {
+    "MaNV": "HP0005",
+    "HoVaTen": "Hoàng Văn Nghỉ Việc",
+    "Email": "former@htmp.local",
+    "BoPhan": "SX",
+    "PhongBan": "Phòng Sản xuất",
+    "ChucDanh": "Công nhân",
+    "TrangThai": "Đã nghỉ"
+  }
+]
