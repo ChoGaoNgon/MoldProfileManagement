@@ -8,6 +8,7 @@ import vn.htmp.moldprofile.dto.repair.dxo.RepairListDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.StartRepairDxo;
 import vn.htmp.moldprofile.dto.repair.dxo.UpdateRepairDxo;
 import vn.htmp.moldprofile.dto.repair.response.DefectTypeResponse;
+import vn.htmp.moldprofile.dto.repair.response.NgKpiResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairDetailResponse;
 import vn.htmp.moldprofile.dto.repair.response.RepairMutationResponse;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
@@ -58,4 +59,12 @@ public interface RepairService {
      * bắt đầu). 404 nếu không tồn tại/đã xóa mềm, 409 nếu phiếu đã hoàn thành.
      */
     RepairMutationResponse complete(CompleteRepairDxo dxo);
+
+    /**
+     * KPI NG dashboard (Dashboard NG #60, Task 1) — GET /molds/ng-kpi. {@code total}/{@code ngMolds}/
+     * {@code ngRate}/{@code canRun}/{@code cannotRun} là KPI HIỆN TRẠNG, tính trên phiếu CHƯA hoàn
+     * thành ({@code status<>'done'}) của khuôn MP còn sống; {@code topDefects}/{@code topMolds}
+     * (top 10) tính trên TOÀN BỘ lịch sử phiếu (kể cả {@code done}) — 2 phạm vi KHÁC NHAU.
+     */
+    NgKpiResponse getNgKpi();
 }

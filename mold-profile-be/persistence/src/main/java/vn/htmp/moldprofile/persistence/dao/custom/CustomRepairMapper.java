@@ -3,6 +3,9 @@ package vn.htmp.moldprofile.persistence.dao.custom;
 import org.apache.ibatis.annotations.Param;
 import vn.htmp.moldprofile.entity.generator.FileEntity;
 import vn.htmp.moldprofile.entity.projection.DefectTypeRow;
+import vn.htmp.moldprofile.entity.projection.NgDefectRow;
+import vn.htmp.moldprofile.entity.projection.NgMoldRow;
+import vn.htmp.moldprofile.entity.projection.RepairCanRunCount;
 import vn.htmp.moldprofile.entity.projection.RepairFileRow;
 import vn.htmp.moldprofile.entity.projection.RepairRow;
 
@@ -34,4 +37,19 @@ public interface CustomRepairMapper {
 
     /** Tìm file theo fileId, chỉ khi thuộc ĐÚNG {@code repairId} qua repair_files active (verify chống IDOR trước khi serve). */
     FileEntity findRepairFile(@Param("repairId") Long repairId, @Param("fileId") Long fileId);
+
+    /**
+     * KPI hiện trạng (Dashboard NG #60) — đếm phiếu sửa chữa CHƯA hoàn thành ({@code status<>'done'})
+     * GROUP BY {@code can_run}, chỉ tính khuôn MP còn sống ({@code molds.stage='production'}).
+     */
+    List<RepairCanRunCount> countNgByCanRun();
+
+    /** Số khuôn MP đang có phiếu sửa chữa chưa hoàn thành (DISTINCT theo khuôn). */
+    long countNgMolds();
+
+    /** Top 10 danh mục lỗi nhiều nhất — TOÀN BỘ lịch sử phiếu (kể cả done) — Dashboard NG KPI. */
+    List<NgDefectRow> topDefects();
+
+    /** Top 10 khuôn hay lỗi nhất — TOÀN BỘ lịch sử phiếu (kể cả done) — Dashboard NG KPI. */
+    List<NgMoldRow> topMolds();
 }

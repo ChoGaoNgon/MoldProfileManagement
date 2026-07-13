@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.htmp.moldprofile.api.controller.AbstractBaseController;
 import vn.htmp.moldprofile.business.service.mold.MoldService;
+import vn.htmp.moldprofile.business.service.repair.RepairService;
 import vn.htmp.moldprofile.dto.mold.activity.response.MoldActivityListResponse;
 import vn.htmp.moldprofile.dto.mold.dxo.MoldListDxo;
 import vn.htmp.moldprofile.dto.mold.request.MoldCreateRequest;
@@ -34,6 +35,7 @@ import vn.htmp.moldprofile.dto.mold.response.MoldSummaryResponse;
 import vn.htmp.moldprofile.dto.mold.response.NewMoldKpiResponse;
 import vn.htmp.moldprofile.dto.mold.shot.request.RecordShotRequest;
 import vn.htmp.moldprofile.dto.mold.shot.response.ShotRecordResponse;
+import vn.htmp.moldprofile.dto.repair.response.NgKpiResponse;
 import vn.htmp.moldprofile.entity.generator.Mold;
 
 import java.lang.reflect.InvocationTargetException;
@@ -46,6 +48,9 @@ import java.util.stream.Collectors;
 public class MoldController extends AbstractBaseController {
 
     private final MoldService moldService;
+    // Dashboard NG (#60, Task 1): số liệu build từ repairs (RepairService), nhưng route /molds/ng-kpi
+    // đặt ở đây theo đúng convention các endpoint dashboard /molds/summary + /molds/new-mold-kpi.
+    private final RepairService repairService;
 
     @Operation(summary = "Danh sách khuôn (paginate + filter)")
     @PreAuthorize("hasAuthority('mold.view')")
@@ -134,6 +139,13 @@ public class MoldController extends AbstractBaseController {
     @GetMapping(value = "${endpoint.mold.new_mold_kpi}")
     public ResponseEntity<NewMoldKpiResponse> newMoldKpi() {
         return ResponseEntity.ok(moldService.getNewMoldKpi());
+    }
+
+    @Operation(summary = "KPI NG khuôn MP (hiện trạng) + top 10 danh mục lỗi/khuôn (toàn bộ lịch sử phiếu) — Dashboard NG")
+    @PreAuthorize("hasAuthority('mold.view')")
+    @GetMapping(value = "${endpoint.mold.ng_kpi}")
+    public ResponseEntity<NgKpiResponse> ngKpi() {
+        return ResponseEntity.ok(repairService.getNgKpi());
     }
 
     @Operation(summary = "Ghi nhận shot khuôn (cộng dồn total_shots/shots_after_maint, cho phép âm để điều chỉnh)")

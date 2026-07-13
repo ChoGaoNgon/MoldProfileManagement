@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import type { Repair, RepairDetail, RepairStatus } from '@/entities/repair'
 import { REPAIR_STATUS_LABEL, REPAIR_STATUS_OPTIONS, repairStatusToBadgeCode, repairStatusIcon } from '@/entities/repair'
 import { badgeStyle } from '@/shared/config/tokens'
@@ -22,12 +23,23 @@ const emit = defineEmits<{ create: []; select: [Repair] }>()
 
 const log = createLogger('repair-list-page')
 const toast = useToast()
+const route = useRoute()
 
 const pageNum = ref(1)
 const keyword = ref('')
+
+// Drill-down từ Dashboard NG (#60): ô "Khuôn NG" link sang `/repair?status=open` — đọc query lúc
+// mount để filter khởi tạo đúng trạng thái đã click. Giá trị lạ/không có → filter = tất cả (khớp
+// hành vi cũ trước khi có drill-down).
+const STATUS_WHITELIST: RepairStatus[] = ['open', 'in_progress', 'done']
+function initialStatusFromRoute(): RepairStatus | '' {
+  const q = route.query.status
+  return STATUS_WHITELIST.includes(q as RepairStatus) ? (q as RepairStatus) : ''
+}
+
 // Giữ raw string (khớp kiểu model AppSelect) — ép sang RepairStatus | '' qua computed `status`
 // bên dưới, tránh lỗi kiểu khi AppSelect emit ngược 'string | number | null' vào ref union hẹp.
-const statusFilter = ref<string>('')
+const statusFilter = ref<string>(initialStatusFromRoute())
 const status = computed<RepairStatus | ''>(() => (statusFilter.value as RepairStatus) || '')
 
 const { repairs, page, isLoading, isFetching } = useRepairs({ status, keyword, page: pageNum })

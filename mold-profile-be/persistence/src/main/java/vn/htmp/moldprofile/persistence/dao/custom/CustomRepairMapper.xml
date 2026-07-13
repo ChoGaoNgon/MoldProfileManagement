@@ -96,4 +96,65 @@
         WHERE f.id = #{fileId} AND rf.repair_id = #{repairId} AND rf.del_flag = 0 AND f.del_flag = 0
         LIMIT 1
     </select>
+
+    <!-- Alias grp/cnt: "key" đã dùng cho MoldCountByKey, đây riêng vì can_run là SMALLINT không phải VARCHAR. -->
+    <resultMap id="NgCanRunCountResult" type="vn.htmp.moldprofile.entity.projection.RepairCanRunCount">
+        <result column="grp" property="canRun" jdbcType="SMALLINT"/>
+        <result column="cnt" property="count" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <!-- KPI hiện trạng: đếm KHUÔN MP đang có phiếu chưa done, tách theo can_run.
+         COUNT(DISTINCT mold_id) chứ không COUNT(1): rule "1 phiếu mở/khuôn" chỉ chặn ở service,
+         DB không có unique index → dữ liệu trùng (race/insert tay) sẽ thổi phồng số liệu dashboard. -->
+    <select id="countNgByCanRun" resultMap="NgCanRunCountResult">
+        SELECT r.can_run AS grp, COUNT(DISTINCT r.mold_id) AS cnt
+        FROM repairs r
+        JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0 AND m.stage = 'production'
+        WHERE r.del_flag = 0 AND r.status &lt;&gt; 'done'
+        GROUP BY r.can_run
+    </select>
+
+    <!-- Số khuôn MP đang NG (đếm riêng, KHÔNG cộng canRun + cannotRun: 1 khuôn có 2 phiếu mở
+         khác can_run sẽ bị đếm 2 lần ở tổng). -->
+    <select id="countNgMolds" resultType="long">
+        SELECT COUNT(DISTINCT r.mold_id)
+        FROM repairs r
+        JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0 AND m.stage = 'production'
+        WHERE r.del_flag = 0 AND r.status &lt;&gt; 'done'
+    </select>
+
+    <resultMap id="NgDefectRowResult" type="vn.htmp.moldprofile.entity.projection.NgDefectRow">
+        <result column="label" property="label" jdbcType="VARCHAR"/>
+        <result column="cnt" property="count" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <!-- Top 10 danh mục lỗi — TOÀN BỘ lịch sử phiếu -->
+    <select id="topDefects" resultMap="NgDefectRowResult">
+        SELECT md.label AS label, COUNT(1) AS cnt
+        FROM repairs r
+        JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0
+        JOIN master_data md ON md.id = r.defect_category_id AND md.del_flag = 0
+        WHERE r.del_flag = 0
+        GROUP BY md.label
+        ORDER BY cnt DESC, md.label
+        LIMIT 10
+    </select>
+
+    <resultMap id="NgMoldRowResult" type="vn.htmp.moldprofile.entity.projection.NgMoldRow">
+        <result column="mold_id" property="moldId" jdbcType="BIGINT"/>
+        <result column="code" property="code" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="cnt" property="count" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <!-- Top 10 khuôn hay lỗi — TOÀN BỘ lịch sử phiếu -->
+    <select id="topMolds" resultMap="NgMoldRowResult">
+        SELECT m.mold_id AS mold_id, m.code AS code, m.name AS name, COUNT(1) AS cnt
+        FROM repairs r
+        JOIN molds m ON m.mold_id = r.mold_id AND m.del_flag = 0
+        WHERE r.del_flag = 0
+        GROUP BY m.mold_id, m.code, m.name
+        ORDER BY cnt DESC, m.code
+        LIMIT 10
+    </select>
 </mapper>

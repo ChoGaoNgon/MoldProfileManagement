@@ -286,6 +286,10 @@ INSERT INTO route_permissions (http_method, path_pattern, permission_id, created
     ('POST', '/repairs/{id}/start',          19, 'system', 'system'),
     ('POST', '/repairs/{id}/complete',       19, 'system', 'system');
 
+-- Route KPI NG dashboard (#60, Task 1) → mold.view (permission_id 4, khớp seed dòng 64).
+INSERT INTO route_permissions (http_method, path_pattern, permission_id, created_by, updated_by)
+VALUES ('GET', '/molds/ng-kpi', 4, 'system', 'system');
+
 -- Seed master_data category defectType (id tường minh, không đụng sequence master_data đã RESTART WITH 100 ở trên).
 INSERT INTO master_data (id, category_code, label, sort_order, active, created_by, updated_by)
 VALUES (4,  'defectType', 'Kẹt SP',     1, 1, 'system', 'system'),
