@@ -305,8 +305,7 @@ public class RepairServiceImpl extends AbstractBaseService implements RepairServ
                 cannotRun = row.getCount();
             }
         }
-        // 1 khuôn chỉ có tối đa 1 phiếu chưa done tại 1 thời điểm (chặn ở create/countOpenByMold).
-        long ngMolds = canRun + cannotRun;
+        long ngMolds = customRepairMapper.countNgMolds();
         // ngRate tính ở Java (KHÔNG chia trong SQL) — tránh lệch integer division giữa H2 và Postgres.
         double ngRate = total == 0 ? 0.0 : Math.round(ngMolds * 1000.0 / total) / 10.0;
 

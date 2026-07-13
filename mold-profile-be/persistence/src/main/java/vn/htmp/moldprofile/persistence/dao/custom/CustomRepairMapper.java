@@ -44,6 +44,9 @@ public interface CustomRepairMapper {
      */
     List<RepairCanRunCount> countNgByCanRun();
 
+    /** Số khuôn MP đang có phiếu sửa chữa chưa hoàn thành (DISTINCT theo khuôn). */
+    long countNgMolds();
+
     /** Top 10 danh mục lỗi nhiều nhất — TOÀN BỘ lịch sử phiếu (kể cả done) — Dashboard NG KPI. */
     List<NgDefectRow> topDefects();
 
