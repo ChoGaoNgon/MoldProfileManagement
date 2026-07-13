@@ -1,8 +1,6 @@
 # CONTEXT — ToolingHub (Quản lý vận hành khuôn HTMP)
 
-> Thay thế CONTEXT cũ ("Webapp Quản lý Hồ sơ Khuôn") kể từ 2026-07-06. Bản cũ (nghiệp vụ thử khuôn/bàn giao/nhập shot SX) được chốt tại branch `legacy/mold-profile-v1`, KHÔNG còn commit thêm. Nguồn thiết kế: `mold-profile-be/docs/superpowers/specs/2026-07-06-toolinghub-redesign-blueprint.md` (blueprint).
->
-> **Theo dõi tiến độ:** EPIC GitHub #55 "ToolingHub redesign", chia 5 slice #56 (khung app) → #57 (danh sách+vị trí) → #58 (sửa chữa) → #59 (bảo dưỡng) → #60 (dashboard NG). Lộ trình chi tiết: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> Đặc tả nghiệp vụ của hệ thống. Các bảng dữ liệu: [`DATABASE.md`](DATABASE.md). Cách chạy: [`README.md`](README.md).
 
 ## 1. Tổng quan sản phẩm
 
@@ -103,7 +101,7 @@ Field khuôn v1 (kế thừa `molds` hiện có + mở rộng theo blueprint §4
 
 Giữ nguyên toàn bộ hạ tầng auth/RBAC từ hệ cũ, không đổi trong đợt redesign này:
 
-- **Không có màn đăng nhập riêng.** Danh tính đến từ **portal SSO khác cùng domain**: portal xác thực, đặt cookie `access_token` (JWT chứa `sub`=mã NV, `uid`, `role`) rồi redirect sang ToolingHub. Backend đọc cookie qua `GET /auth/session` (`SsoBootstrapController`), **chỉ decode JWT (không verify chữ ký)** — rào chắn thật là HR-check + quyền `MOLD_PROFILE` phía server, rồi backend tự cấp JWT admin riêng để bảo vệ API. Role `SUPERADMIN` (decode được từ cookie) có full quyền. Fail-closed: service quyền lỗi/timeout → không cấp quyền. Chi tiết: `mold-profile-fe/docs/LUONG_XAC_THUC.md`.
+- **Không có màn đăng nhập riêng.** Danh tính đến từ **portal SSO khác cùng domain**: portal xác thực, đặt cookie `access_token` (JWT chứa `sub`=mã NV, `uid`, `role`) rồi redirect sang ToolingHub. Backend đọc cookie qua `GET /auth/session` (`SsoBootstrapController`), **chỉ decode JWT (không verify chữ ký)** — rào chắn thật là HR-check + quyền `MOLD_PROFILE` phía server, rồi backend tự cấp JWT admin riêng để bảo vệ API. Role `SUPERADMIN` (decode được từ cookie) có full quyền. Fail-closed: service quyền lỗi/timeout → không cấp quyền.
 - **RBAC hiệu lực (effective authorities)** = `(role ∪ grant) − deny` — permission trực tiếp gán cho user (`grant`) hợp với permission theo role, rồi trừ đi permission bị deny riêng. Cache qua Spring Cache (Caffeine, `CacheNames.EFFECTIVE_AUTHORITIES`), TTL ngắn + evict chủ động khi cần tức thì.
 - **Method security bật thật**: `@PreAuthorize("hasAuthority('permission.code')")`, `DynamicAuthorizationFilter` nạp effective permission codes vào `Authentication` sau khi route qua kiểm tra `route_permissions` (whitelist theo `servletPath`, fail-fast ở prod nếu route mới chưa seed).
 - **Permission codes** (map nghiệp vụ mới → code tái dùng, KHÔNG thêm code mới trong v1): `mold.*` (danh sách/vị trí khuôn), `maintenance.view|record|config` (bảo dưỡng), `incident.view|create|fix` (**dùng cho nghiệp vụ sửa chữa** — tên code giữ nguyên lịch sử "incident"), `dashboard.view`, `master.manage`, `permission.manage`.

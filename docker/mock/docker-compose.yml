@@ -4,7 +4,7 @@
 #   → mở http://localhost:3000  (KHÔNG cần đăng nhập — nginx FE tự set cookie portal giả)
 #
 # CHỈ DÙNG CHO DEV/DEMO. Cookie SSO giả + gate stub → tuyệt đối không deploy stack này.
-# Chi tiết: docker/mock/README.md
+# Chi tiết: README.md ở gốc repo (mục "Chạy demo bằng 1 lệnh")
 
 name: htmp-mock
 
