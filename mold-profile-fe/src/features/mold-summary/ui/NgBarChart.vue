@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Khối biểu đồ NG (Dashboard #60) — cột đứng, thay `ChartPlaceholder` khi đã có KPI NG thật. */
+/** Khối biểu đồ NG (Dashboard #60) — cột đứng, đổ KPI NG thật (thay placeholder cũ đã gỡ). */
 import BarChart from '@/shared/components/BarChart.vue'
 defineProps<{ title: string; sub: string; items: { label: string; value: number }[] }>()
 </script>

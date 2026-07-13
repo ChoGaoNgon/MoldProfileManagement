@@ -5,19 +5,32 @@ import type { Repair, RepairDetail } from '@/entities/repair'
 
 // `vi.mock` factory không đọc được biến ngoài trực tiếp (hoisting) — dùng `vi.hoisted`
 // để có 1 state + spy điều khiển được giữa các test (mirror MaintenanceListPage.spec.ts).
-const { mockState, useRepairsSpy, repairState, createMock, updateMock, startMock, completeMock } = vi.hoisted(() => ({
-  mockState: {
-    repairs: [] as Repair[],
-    total: 0,
-    isLoading: false,
-  },
-  useRepairsSpy: vi.fn(),
-  repairState: { value: null as RepairDetail | null },
-  createMock: vi.fn(),
-  updateMock: vi.fn(),
-  startMock: vi.fn(),
-  completeMock: vi.fn(),
-}))
+const { mockState, useRepairsSpy, repairState, createMock, updateMock, startMock, completeMock, routeQuery } =
+  vi.hoisted(() => ({
+    mockState: {
+      repairs: [] as Repair[],
+      total: 0,
+      isLoading: false,
+    },
+    useRepairsSpy: vi.fn(),
+    repairState: { value: null as RepairDetail | null },
+    createMock: vi.fn(),
+    updateMock: vi.fn(),
+    startMock: vi.fn(),
+    completeMock: vi.fn(),
+    // route.query mutable giữa các test (đọc `?status=` từ drill-down Dashboard NG #60).
+    routeQuery: { value: {} as Record<string, string> },
+  }))
+
+// Chỉ mock `useRoute` (đọc query khởi tạo filter) — `useRepairs`/`useRepair` KHÔNG dùng router nên
+// không cần mock `useRouter` (khác pattern MoldListPage.spec.ts vốn còn ghi `router.replace`).
+vi.mock('vue-router', async () => {
+  const actual = await vi.importActual<typeof import('vue-router')>('vue-router')
+  return {
+    ...actual,
+    useRoute: () => ({ query: routeQuery.value }),
+  }
+})
 
 // Mock trả `computed()` thật (không phải plain `{ value }`) — RepairListPage đọc repairs/page
 // thẳng trong template, cần Vue auto-unwrap ref thật thì mới lấy đúng giá trị. `useRepairsSpy`
@@ -130,6 +143,7 @@ describe('RepairListPage', () => {
     mockState.total = 2
     mockState.isLoading = false
     repairState.value = null
+    routeQuery.value = {}
     useRepairsSpy.mockClear()
     toastAdd.mockClear()
     createMock.mockReset().mockResolvedValue({ repairId: 99 })
@@ -303,5 +317,31 @@ describe('RepairListPage', () => {
     const w = mount(RepairListPage)
     expect(w.text()).not.toContain('K-001')
     expect(w.text()).toContain('Không có dữ liệu.')
+  })
+
+  // --- Drill-down từ Dashboard NG (#60): đọc ?status= khi mount ---
+
+  it('mount voi ?status=open -> filter trang thai khoi tao la open', () => {
+    routeQuery.value = { status: 'open' }
+    mount(RepairListPage)
+
+    expect(useRepairsSpy).toHaveBeenCalledTimes(1)
+    const filters = useRepairsSpy.mock.calls[0]![0] as { status: { value: string } }
+    expect(filters.status.value).toBe('open')
+  })
+
+  it('mount voi ?status= gia tri la (ngoai whitelist) -> filter = tat ca', () => {
+    routeQuery.value = { status: 'xxx' }
+    mount(RepairListPage)
+
+    const filters = useRepairsSpy.mock.calls[0]![0] as { status: { value: string } }
+    expect(filters.status.value).toBe('')
+  })
+
+  it('mount khong co ?status= -> filter = tat ca (mac dinh nhu truoc)', () => {
+    mount(RepairListPage)
+
+    const filters = useRepairsSpy.mock.calls[0]![0] as { status: { value: string } }
+    expect(filters.status.value).toBe('')
   })
 })

@@ -5,7 +5,7 @@ import StatCard from '@/shared/components/StatCard.vue'
 import WarningBox from '@/shared/components/WarningBox.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
 
-const { isLoading, isError } = useMoldSummary()
+const { isError } = useMoldSummary()
 const { kpi } = useNewMoldKpi()
 const { ngKpi, isLoading: isNgLoading, isError: isNgError } = useNgKpi()
 
@@ -24,7 +24,7 @@ function ngStat(v: number | undefined): string {
 
 <template>
   <div class="flex flex-col gap-5">
-    <WarningBox v-if="isError" title="Không tải được thống kê">
+    <WarningBox v-if="isError || isNgError" title="Không tải được thống kê">
       Vui lòng thử lại sau.
     </WarningBox>
 

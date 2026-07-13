@@ -165,6 +165,13 @@ describe('DashboardPage', () => {
     expect(text).toContain('Không tải được thống kê')
   })
 
+  it('khi lỗi (ng-kpi): cũng hiện WarningBox (khối Khuôn MP)', () => {
+    mockState.isNgError = true
+
+    const w = mount(DashboardPage, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    expect(w.text()).toContain('Không tải được thống kê')
+  })
+
   it('grid KPI/chart có breakpoint (mobile 1 cột)', () => {
     const w = mount(DashboardPage, { global: { stubs: { RouterLink: RouterLinkStub } } })
     const html = w.html()
