@@ -30,10 +30,28 @@ export const httpClient: AxiosInstance = axios.create({
   },
 })
 
+/**
+ * Sinh requestId để đối chiếu log FE ↔ BE.
+ *
+ * `crypto.randomUUID()` CHỈ có trong secure context (HTTPS hoặc localhost). App chạy qua
+ * `http://<ip>:<port>` (demo/LAN nội bộ) sẽ không có nó — gọi thẳng sẽ ném TypeError ngay trong
+ * interceptor, khiến MỌI request chết trước khi kịp gửi đi (triệu chứng: app luôn rơi vào
+ * /access-denied, Network không thấy request nào). Fallback không cần mạnh về mật mã: đây chỉ là
+ * mã đối chiếu log, không dùng cho bảo mật.
+ */
+function newRequestId(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const rand = (Math.random() * 16) | 0
+    const value = ch === 'x' ? rand : (rand & 0x3) | 0x8
+    return value.toString(16)
+  })
+}
+
 // --- Correlation + auth + logging interceptors ---
 httpClient.interceptors.request.use((config) => {
   // Sinh requestId mỗi request và gắn header để backend giữ nguyên trong log (MDC).
-  const requestId = crypto.randomUUID()
+  const requestId = newRequestId()
   config.headers.set(REQUEST_ID_HEADER, requestId)
 
   // Gắn Bearer từ JWT cục bộ (do BE cấp qua /auth/session). KHÔNG log token.
