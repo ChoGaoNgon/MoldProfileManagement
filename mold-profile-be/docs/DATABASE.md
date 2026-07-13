@@ -1,7 +1,7 @@
 # Database — Quản lý Hồ sơ Khuôn (HTMP)
 
 > **Nguồn sự thật:** các migration trong `mybatis-schema-migration/.../migration/scripts/` (PostgreSQL 16). Test chạy trên H2 (`MODE=PostgreSQL`) với `application/api/src/test/resources/schema.sql` mirror lại shape này.
-> **Trạng thái (cập nhật 2026-07-11):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`mold_milestones`** (lịch mốc kế hoạch thử khuôn cấu hình per-khuôn — thay 2 cột `plan_inspect_date`/`plan_mp_date` đã gỡ) + **`mold_trial_conditions`/`mold_trial_condition_files`** (ghi nhận hiện trạng thử khuôn slice 1 — bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân + ảnh, con của 1 trial, tái dùng `files`) + **`mold_handovers`/`mold_handover_files`** (bàn giao khuôn mới → MP, tái dùng `files`, upload đồng bộ, đặt `molds.stage='production'`) + **`maintenance_records`/`maintenance_check_results`/`maintenance_references`** (bảo dưỡng khuôn MP, slice 3 #59 — đến hạn tính ở Java, luồng 2 bước Bắt đầu/Hoàn tất, reset chu kỳ khuôn) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn/bàn giao/bảo dưỡng) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện chỉ `documentCategory`; `documents.category` đổi sang FK). Còn lại (sự cố, shot…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
+> **Trạng thái (cập nhật 2026-07-11):** nền **identity + RBAC** (sau refactor SSO/empCode) + bảng nghiệp vụ **`molds`** (P1b — xem khuôn) + **`mold_products`** (mã sản phẩm của khuôn) + **`files`/`mold_cad_files`** (upload CAD 2 pha) + **`mold_trials`/`mold_trial_files`** (ghi nhận thử khuôn NMD, tái dùng `files`, upload đồng bộ) + **`mold_milestones`** (lịch mốc kế hoạch thử khuôn cấu hình per-khuôn — thay 2 cột `plan_inspect_date`/`plan_mp_date` đã gỡ) + **`mold_trial_conditions`/`mold_trial_condition_files`** (ghi nhận hiện trạng thử khuôn slice 1 — bảng động Hạng mục/Mô tả/Mã lỗi/Nguyên nhân + ảnh, con của 1 trial, tái dùng `files`) + **`mold_handovers`/`mold_handover_files`** (bàn giao khuôn mới → MP, tái dùng `files`, upload đồng bộ, đặt `molds.stage='production'`) + **`maintenance_records`/`maintenance_check_results`/`maintenance_references`** (bảo dưỡng khuôn MP, slice 3 #59 — đến hạn tính ở Java, luồng 2 bước Bắt đầu/Hoàn tất, reset chu kỳ khuôn) + **`repairs`/`repair_files`** (sửa chữa khuôn MP, slice 2 #58 — phiếu ghi nhận lỗi luồng 3 trạng thái `open`→`in_progress`→`done`, tái dùng `files`, đồng bộ `molds.status` `repair`/`active`) + **`activity_log`** (nhật ký hoạt động, ghi khi CRUD khuôn/mã SP/thử khuôn/bàn giao/bảo dưỡng/sửa chữa) + **`documents`/`document_versions`** (thư viện tài liệu có versioning — kéo sớm từ P6) + **`master_data`** (danh mục dùng chung §3.8, hiện dùng `documentCategory`/`defectType`; `documents.category` đổi sang FK). Còn lại (dashboard NG tổng hợp…) thêm dần theo [`ROADMAP`](../../docs/ROADMAP.md).
 
 ## Quy ước chung
 
@@ -89,7 +89,9 @@ erDiagram
 | `maintenance_records` | **Bảo dưỡng khuôn MP** (slice 3 #59) — 1 bản ghi / lần bảo dưỡng, luồng 2 bước `in_progress`→`completed` | `id` |
 | `maintenance_check_results` | Dòng check sheet của 1 lần bảo dưỡng (Hạng mục/Nội dung/Kết quả pass\|monitor) | `id` |
 | `maintenance_references` | Tài liệu tham khảo bảo dưỡng (GUIDE/CHECK_ITEM/NOTE) — **seed sẵn, read-only** | `id` |
-| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm & thử khuôn & bàn giao & bảo dưỡng | `id` |
+| `repairs` | **Sửa chữa khuôn** (#58) — phiếu ghi nhận lỗi NG khuôn MP, luồng 3 trạng thái `open`→`in_progress`→`done` | `id` |
+| `repair_files` | Link N–N phiếu sửa chữa ↔ file ảnh lỗi đính kèm (tái dùng `files`) | `id` |
+| `activity_log` | **Nhật ký hoạt động** — 1 dòng / sự kiện CRUD khuôn & sản phẩm & thử khuôn & bàn giao & bảo dưỡng & sửa chữa | `id` |
 | `documents` | **Tài liệu** logic (thư viện chung, có nhiều version) | `id` |
 | `document_versions` | Phiên bản của tài liệu (trỏ `files`); hiện hành = `version_no` max active | `id` |
 | `master_data` | **Danh mục dùng chung** (§3.8) theo `category_code`; hiện dùng `documentCategory` cho category tài liệu | `id` |
@@ -392,24 +394,67 @@ Luồng bảo dưỡng khuôn MP (`stage='production'`) theo **2 bước Bắt �
 
 > Bảo dưỡng dùng lại các cột đã có sẵn trên `molds` (`shots_after_maint`/`last_maint_date`/`shots_at_last_maint`/`maint_shot_threshold`/`max_maint_days`, xem bảng `molds` ở trên) — KHÔNG thêm cột mới vào `molds`. `status='maintenance'` của `EMoldStatus` (đã có từ trước) được set lúc `start` và trả về `'active'` lúc `complete`.
 
+### `repairs` + `repair_files` — sửa chữa khuôn (#58)
+Phiếu ghi nhận lỗi (NG) của khuôn MP (`molds.stage='production'`) và theo dõi tới khi sửa xong — **1 khuôn chỉ được có 1 phiếu chưa `done` tại một thời điểm** (không unique index, chặn bằng đếm ở service). Tái dùng bảng **`files`** (không tạo bảng file riêng) qua bảng nối `repair_files`, cùng cơ chế `mold_trial_files`/`mold_handover_files`. **Upload đồng bộ** (SYNC, giống thử khuôn/bàn giao — KHÔNG 2 pha async), dùng chung whitelist ext/size `framework/constants/TrialFile` (KHÔNG constants riêng cho repair): `RepairServiceImpl.create(...)` validate ext + size **toàn bộ** file trước khi store lần lượt (tránh file mồ côi nếu lỗi giữa chừng rồi rollback), set `files.status=STORED` ngay. File lưu `repair/{moldId}/{uuid}.{ext}`.
+
+**Luồng 3 trạng thái** (`repairs.status`, enum `ERepairStatus`): `open` (Mở, vừa ghi nhận) → `in_progress` (Đang sửa, sau `POST /repairs/{id}/start`) → `done` (Hoàn thành, sau `POST /repairs/{id}/complete` — **cho phép hoàn tất thẳng từ `open`**, không bắt buộc qua `in_progress`). `PUT /repairs/{id}` sửa nội dung phiếu được ở cả `open`/`in_progress`, 409 nếu đã `done`.
+
+**Đồng bộ `molds.status`** (enum `EMoldStatus`, cột có sẵn trên `molds`): tạo phiếu (`POST /molds/{id}/repairs`) → set `molds.status='repair'`; hoàn tất phiếu (`POST /repairs/{id}/complete`) → trả `molds.status='active'`. `start` **không** đổi `molds.status` (khuôn vẫn `repair` suốt từ lúc ghi nhận tới lúc hoàn tất).
+
+**Validate tạo phiếu:** 409 "Chỉ khuôn đang sản xuất mới ghi nhận sửa chữa" nếu `molds.stage≠'production'`; 409 "Khuôn đang có phiếu sửa chữa chưa hoàn thành" nếu khuôn đã có phiếu `status≠'done'` (`CustomRepairMapper.countOpenByMold`); 400 "Danh mục lỗi không hợp lệ" nếu `defectCategoryId` không phải `master_data` category `defectType` active.
+
+API (RBAC `incident.view`/`incident.create`/`incident.fix`, seed migration `20260711160000`): `GET /defect-types` (`incident.view`, danh mục lỗi cho form), `GET /repairs` (`incident.view`, phân trang + filter `status`/`keyword` theo mã/tên khuôn), `GET /repairs/{id}` (`incident.view`, chi tiết kèm file), `GET /repairs/{id}/files/{fileId}` (`incident.view`, serve **inline**, verify file thuộc đúng phiếu — chống IDOR), `POST /molds/{id}/repairs` (`incident.create`, multipart `defectCategoryId`/`issue`/`cause`/`solution`/`plan`/`canRun`/`reportedDate`/`files[]`), `PUT /repairs/{id}` (`incident.create`, sửa nội dung — KHÔNG đổi file đính kèm), `POST /repairs/{id}/start` (`incident.fix`), `POST /repairs/{id}/complete` (`incident.fix`, body `{endDate?, trialResult}`).
+
+**`repairs`:**
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | **PK**, identity | |
+| `mold_id` | BIGINT | NOT NULL, FK → `molds(mold_id)` | Khuôn bị lỗi |
+| `defect_category_id` | BIGINT | NOT NULL, FK → `master_data(id)` | Loại lỗi — `master_data` category `defectType` |
+| `issue` | TEXT | NOT NULL | Mô tả lỗi/hiện tượng NG |
+| `cause` | TEXT | null | Nguyên nhân |
+| `solution` | TEXT | null | Hướng xử lý/giải pháp |
+| `plan` | TEXT | null | Kế hoạch sửa |
+| `status` | VARCHAR(20) | NOT NULL, default `'open'` | `open`/`in_progress`/`done` — enum `ERepairStatus` |
+| `can_run` | SMALLINT | NOT NULL, default 1 | 1 = khuôn còn chạy được tạm trong lúc chờ sửa; 0 = phải dừng khuôn ngay |
+| `reported_date` | DATE | NOT NULL | Ngày ghi nhận lỗi — client truyền được, mặc định hôm nay |
+| `start_date` | DATE | null | Ngày bắt đầu sửa — set lúc `POST /repairs/{id}/start` |
+| `end_date` | DATE | null | Ngày hoàn tất — set lúc `POST /repairs/{id}/complete` |
+| `trial_result` | TEXT | null | Kết quả thử lại sau khi sửa (nhập lúc hoàn tất) |
+| audit + `del_flag` | | | như quy ước chung |
+
+**Index:** `(mold_id) WHERE del_flag=0`; `(status) WHERE del_flag=0`.
+
+**`repair_files`** (link phiếu sửa chữa ↔ file):
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | BIGINT | **PK**, identity |
+| `repair_id` | BIGINT | NOT NULL, FK → `repairs(id)` |
+| `file_id` | BIGINT | NOT NULL, FK → `files(id)` |
+| audit + `del_flag` | | |
+
+**Index:** `(repair_id) WHERE del_flag=0`.
+
 ### `activity_log` — nhật ký hoạt động
-Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)` / `forTrial(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`), **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`), **ghi nhận thử khuôn** (`MoldTrialServiceImpl`), **bàn giao khuôn** (`MoldHandoverServiceImpl`, `forMold` UPDATE khi đổi `stage`) và **bắt đầu/hoàn tất bảo dưỡng** (`MaintenanceServiceImpl`, `forMold` UPDATE, `entity_type=MOLD` — bảo dưỡng KHÔNG có `EActivityEntityType` riêng). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
+Ghi 1 dòng cho mỗi sự kiện nghiệp vụ. Cơ chế **event-driven**: service publish `MoldActivityEvent` (Spring `ApplicationEvent`) qua factory `forMold(...)` / `forProduct(...)` / `forTrial(...)` / `forRepair(...)`, `ActivityLogEventListener` (`@EventListener`, **đồng bộ — cùng transaction** với thao tác gốc nên atomic) ghi xuống bảng này qua generated `ActivityLogMapper`. Hiện ghi cho **CRUD khuôn** (`MoldServiceImpl`), **thêm/xóa mã sản phẩm** (`MoldProductServiceImpl`), **ghi nhận thử khuôn** (`MoldTrialServiceImpl`), **bàn giao khuôn** (`MoldHandoverServiceImpl`, `forMold` UPDATE khi đổi `stage`), **bắt đầu/hoàn tất bảo dưỡng** (`MaintenanceServiceImpl`, `forMold` UPDATE, `entity_type=MOLD` — bảo dưỡng KHÔNG có `EActivityEntityType` riêng) và **tạo/sửa/bắt đầu/hoàn tất phiếu sửa chữa** (`RepairServiceImpl`, `forRepair` — `entity_type=MOLD_REPAIR`, `entity_id=repairs.id`). Giai đoạn này **write-only** (màn hình đọc nhật ký làm ở P6). Bảng thuộc DataSource chính `mold_profile` (`@Primary`), KHÔNG phải codien.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
 | `id` | BIGINT | **PK**, identity | |
 | `action` | VARCHAR(20) | NOT NULL | `CREATE`/`UPDATE`/`DELETE` — enum `EActivityAction` |
-| `entity_type` | VARCHAR(30) | NOT NULL | Loại thực thể: `MOLD` / `MOLD_PRODUCT` / `MOLD_TRIAL` — enum `EActivityEntityType` |
-| `entity_id` | BIGINT | NOT NULL | Khoá thực thể bị tác động trực tiếp (`mold_id` cho MOLD, `mold_products.id` cho MOLD_PRODUCT, `mold_trials.id` cho MOLD_TRIAL) |
-| `mold_id` | BIGINT | null | Khuôn liên quan — luôn có cho cả thao tác SP/thử khuôn, để lọc nhật ký theo khuôn |
-| `code` | VARCHAR(100) | null | Mã nghiệp vụ tại thời điểm log (mã khuôn hoặc mã SP; null cho thử khuôn) |
-| `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC", "Thêm sản phẩm SP-003 vào khuôn ABC", "Thử khuôn lần T2 — NG") |
-| `detail` | TEXT | null | JSON (chỉ cho MOLD): CREATE → snapshot trường nghiệp vụ; UPDATE → diff `{field:{from,to}}`; DELETE/thao tác SP/thử khuôn → null |
+| `entity_type` | VARCHAR(30) | NOT NULL | Loại thực thể: `MOLD` / `MOLD_PRODUCT` / `MOLD_TRIAL` / `MOLD_REPAIR` — enum `EActivityEntityType` |
+| `entity_id` | BIGINT | NOT NULL | Khoá thực thể bị tác động trực tiếp (`mold_id` cho MOLD, `mold_products.id` cho MOLD_PRODUCT, `mold_trials.id` cho MOLD_TRIAL, `repairs.id` cho MOLD_REPAIR) |
+| `mold_id` | BIGINT | null | Khuôn liên quan — luôn có cho cả thao tác SP/thử khuôn/sửa chữa, để lọc nhật ký theo khuôn |
+| `code` | VARCHAR(100) | null | Mã nghiệp vụ tại thời điểm log (mã khuôn hoặc mã SP; null cho thử khuôn/sửa chữa) |
+| `summary` | VARCHAR(500) | NOT NULL | Mô tả ngắn (vd "Tạo khuôn ABC", "Thêm sản phẩm SP-003 vào khuôn ABC", "Thử khuôn lần T2 — NG", "Ghi nhận lỗi khuôn ABC: Bavia") |
+| `detail` | TEXT | null | JSON, ý nghĩa khác nhau theo `entity_type`: MOLD → CREATE = snapshot trường nghiệp vụ, UPDATE = diff `{field:{from,to}}` (qua `MoldDiff.TRACKED`); MOLD_REPAIR → JSON tay (KHÔNG phải diff chuẩn) cho CREATE (`{defectType, canRun, fileCount}`) và complete (`{endDate, trialResult}`), `null` cho update/start; MOLD_PRODUCT/MOLD_TRIAL/DELETE → `null` |
 | audit + `del_flag` | | | `created_by` = empCode người thao tác (AuditInterceptor), `created_at` = thời điểm |
 
 **Index:** `INDEX (created_at)` (timeline); `INDEX (mold_id) WHERE del_flag=0`; `INDEX (entity_type)`.
 **Đọc:** `GET /molds/{id}/activities` (quyền `mold.view`) trả timeline hoạt động của 1 khuôn (tăng dần created_at) — FE hiển thị trên màn chi tiết khuôn. Màn nhật ký toàn hệ thống (`activity.view`) để P6.
-**Phạm vi ghi hiện tại:** CRUD khuôn (`MOLD`) + thêm/xóa mã sản phẩm (`MOLD_PRODUCT`) + ghi nhận thử khuôn (`MOLD_TRIAL`). `detail` (diff) chỉ áp cho `MOLD` qua `MoldDiff.TRACKED` (loại trường vòng đời/đếm shot: stage, total_shots, last*Date…); thao tác SP/thử khuôn nắm đủ thông tin qua `action` + `code`/`summary` nên `detail` = null.
+**Phạm vi ghi hiện tại:** CRUD khuôn (`MOLD`) + thêm/xóa mã sản phẩm (`MOLD_PRODUCT`) + ghi nhận thử khuôn (`MOLD_TRIAL`) + tạo/sửa/bắt đầu/hoàn tất phiếu sửa chữa (`MOLD_REPAIR`, xem bảng `repairs` ở trên). `detail` (diff dạng `{field:{from,to}}`) chỉ áp cho `MOLD` qua `MoldDiff.TRACKED` (loại trường vòng đời/đếm shot: stage, total_shots, last*Date…); thao tác SP/thử khuôn nắm đủ thông tin qua `action` + `code`/`summary` nên `detail` = null; sửa chữa dùng JSON tay riêng (không phải diff, xem cột `detail` ở trên).
 
 ### `documents` + `document_versions` — thư viện tài liệu (versioning)
 Thư viện tài liệu chung (route FE `documents`) có **nhiều phiên bản** mỗi tài liệu. Tái dùng bảng `files` + `FileStorageService` + upload **async 2 pha** (`FileChecksumProcessor` dùng chung với CAD). File lưu `documents/{documentId}/{uuid}.{ext}`. Whitelist ext `pdf/doc/docx/xls/xlsx/dwg` (`framework/constants/DocFile`), ≤200MB.
@@ -423,7 +468,7 @@ Thư viện tài liệu chung (route FE `documents`) có **nhiều phiên bản*
 **API** (RBAC): `GET/POST /documents`, `GET/PUT /documents/{id}` (`document.view`/`create`), `DELETE /documents/{id}` (`document.delete`), `POST /documents/{id}/versions` (`document.upload`), `GET …/versions/{vId}/download` (`document.view`, Content-Disposition UTF-8 dùng original_name), `POST …/versions/{vId}/reprocess` (`document.upload`, chạy lại pha 2 cho nút Retry), `DELETE …/versions/{vId}` (`document.delete`).
 
 ### `master_data` — danh mục dùng chung (§3.8)
-Danh mục cấu hình dùng chung, phân theo `category_code`. Hiện chỉ dùng **`documentCategory`** (category của tài liệu); 11 danh mục còn lại của §3.8 (severity/stage/moldType/…) thêm sau (P1a).
+Danh mục cấu hình dùng chung, phân theo `category_code`. Hiện dùng **`documentCategory`** (category của tài liệu) và **`defectType`** (danh mục loại lỗi cho phiếu sửa chữa khuôn — 8 nhãn seed sẵn ở migration `20260711160000`: Kẹt SP/Bavia/Thiếu nhựa/Xước/Cong/Bọt khí/Vết flow/Khác — `GET /defect-types` đọc qua đây, `repairs.defect_category_id` FK theo `id`); 10 danh mục còn lại của §3.8 (severity/stage/moldType/…) thêm sau (P1a).
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -471,7 +516,7 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | Quản lý khuôn | `mold.view`, `mold.create`, `mold.edit`, `mold.delete` |
 | Thử khuôn (NMD) | `trial.view`, `trial.record` *(seed sẵn nhưng chưa gán route — API `/molds/{id}/trials*` thực tế dùng `mold.view`/`mold.edit`, xem bảng `mold_trials`)* |
 | Bàn giao | `handover.view`, `handover.submit`, `handover.approve` |
-| Khuôn sự cố | `incident.view`, `incident.create`, `incident.fix` |
+| Khuôn sự cố | `incident.view`, `incident.create`, `incident.fix` *(gán route + gán role ADMIN ở migration `20260711160000` — xem bảng `repairs`)* |
 | Bảo trì & bảo dưỡng | `maintenance.view`, `maintenance.record`, `maintenance.config` *(`view`/`record` gán route ở migration `20260711100000` — xem bảng `maintenance_records`; `config` seed sẵn nhưng chưa gán route, chưa có màn cấu hình)* |
 | Nhập số shot SX | `shot.view`, `shot.record` |
 | Tài liệu (chung) | `document.view`, `document.upload`, `document.create`, `document.delete` *(document.delete seed ở `20260628150000`)* |
@@ -513,10 +558,11 @@ Cache: `EffectiveAuthorityResolverImpl` (Caffeine, TTL ~30s); route→permission
 | `20260710100000_create_mold_handovers.sql` | Bảng **`mold_handovers`** + **`mold_handover_files`** (bàn giao khuôn mới → MP, tái dùng `files`) + unique `(mold_id)` active + seed routes `/molds/{id}/handover*` → `mold.view/edit`, `/mold-handover-files/{fileId}` → `mold.view` |
 | `20260711100000_create_maintenance.sql` | **Bảo dưỡng khuôn (slice 3 #59)**: bảng **`maintenance_records`** + **`maintenance_check_results`** + **`maintenance_references`** + seed 1 GUIDE/1 NOTE/5 CHECK_ITEM mẫu (guard idempotent) + seed routes `/molds/maintenance/due` & `/maintenance/references` & `/molds/{id}/maintenance` → `maintenance.view`, `/molds/{id}/maintenance/start` & `/maintenance-records/{recordId}/complete` → `maintenance.record` |
 | `20260711140000_route_mold_shots.sql` | **Ghi nhận shot khuôn**: seed route `POST /molds/{id}/shots` → `mold.edit` — **chỉ seed route, KHÔNG DDL** (dùng lại `molds.total_shots`/`shots_after_maint` sẵn có, xem bảng `molds` ở trên) |
+| `20260711160000_create_repairs.sql` | **Sửa chữa khuôn (slice 2 #58)**: bảng **`repairs`** + **`repair_files`** (tái dùng `files`) + seed `master_data` category **`defectType`** (8 nhãn) + seed 8 routes `/defect-types`, `/repairs*`, `/repairs/{id}/files/{fileId}`, `/molds/{id}/repairs`, `/repairs/{id}/start`, `/repairs/{id}/complete` → `incident.view/create/fix` + gán 3 quyền `incident.*` cho role ADMIN |
 
 ## Ghi chú / việc còn lại
 
-- **EPIC P1b hoàn tất** với bảng `molds` + `mold_products` (mã SP) + `files`/`mold_cad_files` (CAD upload 2 pha) + `activity_log` (nhật ký hoạt động). Sau redesign ToolingHub (EPIC #55), bảng **bảo dưỡng** (`maintenance_records`/…, slice 3 #59) đã xong; bảng **sự cố/sửa chữa** (`repairs`/…, slice 2 #58) và dashboard NG tổng hợp (slice 4 #60) còn lại — thêm sau theo `CONTEXT.md` + [`ROADMAP`](../../docs/ROADMAP.md). Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType` (hoặc dùng lại `forMold` nếu thao tác chỉ đổi dữ liệu khuôn, như bảo dưỡng); màn hình đọc nhật ký (`activity.view`) làm ở P6.
+- **EPIC P1b hoàn tất** với bảng `molds` + `mold_products` (mã SP) + `files`/`mold_cad_files` (CAD upload 2 pha) + `activity_log` (nhật ký hoạt động). Sau redesign ToolingHub (EPIC #55), bảng **bảo dưỡng** (`maintenance_records`/…, slice 3 #59) và **sự cố/sửa chữa** (`repairs`/…, slice 2 #58) đã xong; dashboard NG tổng hợp (slice 4 #60) còn lại — thêm sau theo `CONTEXT.md` + [`ROADMAP`](../../docs/ROADMAP.md). Khi thêm domain mới muốn ghi nhật ký: publish thêm event tương tự `MoldActivityEvent` rồi mở rộng `EActivityEntityType` (hoặc dùng lại `forMold` nếu thao tác chỉ đổi dữ liệu khuôn, như bảo dưỡng); màn hình đọc nhật ký (`activity.view`) làm ở P6.
 - **`route_permissions.path_pattern` = servletPath (KHÔNG `/api/v1`).** Seed cũ `20260618000001` lỡ thêm prefix `/api/v1` → **đã sửa bằng migration `20260628000000`** (strip prefix); migration `molds` đúng từ đầu (`/molds*`).
 - **codien (MySQL, read-only)** là DB ngoài, **không** thuộc schema này — chỉ được query qua gate (`MoldProfileAccessGate`) để kiểm quyền truy cập app; không có FK tới nó. Khi bật (`app.codien.enabled=true`) sẽ có **2 DataSource** → DataSource Postgres nghiệp vụ khai **`@Primary`** + `sqlSessionFactory` chính `@Primary` (`MyBatisConfig`); codien dùng `codienSqlSessionFactory` scan riêng `persistence.dao.codien` (`CodienDataSourceConfig`). Thiếu `@Primary` → lỗi "expected single matching bean ... found 2 SqlSessionFactory".
 - Một số `route_permissions` seed cũ trỏ tới `/admin/users` (CRUD đã gỡ ở refactor SSO) — nên rà/cập nhật dữ liệu route_permissions cho khớp tập endpoint hiện tại khi triển khai.

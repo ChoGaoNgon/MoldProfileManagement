@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { MoldActivity } from '@/entities/activity'
 import { ACTIVITY_ACTION_LABEL, parseActivityDetail, isChange } from '@/entities/activity'
+import AppIcon from '@/shared/components/AppIcon.vue'
 
 const props = defineProps<{ activities: MoldActivity[]; loading: boolean }>()
 
@@ -74,7 +75,14 @@ const rows = computed(() =>
       :key="a.id"
       class="relative flex gap-3 border-l border-line pb-4 pl-4 last:pb-0"
     >
-      <span class="absolute -left-[4.5px] top-1.5 size-2 rounded-full bg-brand-500" />
+      <!-- MOLD_REPAIR: chấm marker thay bằng icon riêng (khác dot trơn của event khuôn thường). -->
+      <span
+        v-if="a.entityType === 'MOLD_REPAIR'"
+        class="absolute -left-[7.5px] top-0.5 flex size-4 items-center justify-center rounded-full bg-white ring-2 ring-[#6b6fbf]"
+      >
+        <AppIcon name="build" :size="11" color="#6b6fbf" />
+      </span>
+      <span v-else class="absolute -left-[4.5px] top-1.5 size-2 rounded-full bg-brand-500" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-[13px] font-semibold text-ink">{{ a.summary }}</span>
@@ -96,7 +104,9 @@ const rows = computed(() =>
           </li>
           <li v-if="shot.note" class="text-[12px] text-ink-soft">Ghi chú: {{ shot.note }}</li>
         </ul>
-        <ul v-else-if="lines(a).length" class="mt-1 flex flex-col gap-0.5">
+        <!-- MOLD_REPAIR: chỉ icon + summary (summary BE đã đủ mô tả nghiệp vụ) — detail JSON của
+             phiếu sửa chữa không phải dạng diff nên KHÔNG liệt kê field-by-field như UPDATE khuôn thường. -->
+        <ul v-else-if="a.entityType !== 'MOLD_REPAIR' && lines(a).length" class="mt-1 flex flex-col gap-0.5">
           <li v-for="l in lines(a)" :key="l.field" class="text-[12px] text-ink-soft">
             <span class="font-medium">{{ l.field }}</span>: {{ l.text }}
           </li>

@@ -36,7 +36,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/repair',
     name: 'repair',
-    component: () => import('@/pages/PlaceholderPage.vue'),
+    component: () => import('@/features/repair/ui/RepairListPage.vue'),
     meta: { title: 'Sửa chữa', requiresAuth: true },
   },
   {

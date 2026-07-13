@@ -28,7 +28,7 @@ vi.mock('@/features/mold-list', () => ({
   MoldListTable: {
     name: 'MoldListTable',
     props: ['page', 'stage'],
-    emits: ['record-shot', 'row-click', 'update:page'],
+    emits: ['record-shot', 'record-repair', 'row-click', 'update:page'],
     template: '<div>{{ page }}</div>',
   },
   exportMolds: vi.fn(),
@@ -59,6 +59,22 @@ vi.mock('@/features/mold-shots', () => ({
   },
 }))
 
+// useRepair cũng dùng useMutation/useQueryClient — mock nhẹ tương tự useMoldShots. Trang này chỉ
+// cần mutation tạo phiếu (sửa/bắt đầu/hoàn tất thao tác từ RepairListPage riêng).
+const createRepairMock = vi.fn()
+vi.mock('@/features/repair', () => ({
+  useRepair: () => ({
+    createRepair: createRepairMock,
+    isCreating: { value: false },
+  }),
+  RepairFormModal: {
+    name: 'RepairFormModal',
+    props: ['open', 'moldId', 'moldCode', 'submitting'],
+    emits: ['close', 'create'],
+    template: '<div class="repair-modal-stub" />',
+  },
+}))
+
 import MoldListPage from './MoldListPage.vue'
 
 describe('MoldListPage', () => {
@@ -70,6 +86,7 @@ describe('MoldListPage', () => {
     routeQuery.value = {}
     routerReplace.mockClear()
     toastAdd.mockClear()
+    createRepairMock.mockReset().mockResolvedValue({ repairId: 1 })
     recordShotMock.mockClear()
     recordShotMock.mockResolvedValue({
       moldId: 1,
@@ -215,5 +232,57 @@ describe('MoldListPage', () => {
 
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ghi nhận shot thất bại' }))
     expect(w.findComponent({ name: 'ShotRecordModal' }).exists()).toBe(true)
+  })
+
+  it('emit record-repair từ bảng → mở RepairFormModal đúng moldId + moldCode', async () => {
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+    expect(w.find('.repair-modal-stub').exists()).toBe(false)
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('record-repair', 42, 'KH-MP-042')
+    await flushPromises()
+
+    const modal = w.findComponent({ name: 'RepairFormModal' })
+    expect(modal.exists()).toBe(true)
+    expect(modal.props('open')).toBe(true)
+    expect(modal.props('moldId')).toBe(42)
+    expect(modal.props('moldCode')).toBe('KH-MP-042')
+  })
+
+  it('submit RepairFormModal → gọi useRepair().createRepair + toast "Đã ghi nhận lỗi khuôn"; đóng modal', async () => {
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('record-repair', 7, 'KH-MP-007')
+    await flushPromises()
+
+    const fd = new FormData()
+    fd.append('issue', 'Nứt vỏ')
+    const modal = w.findComponent({ name: 'RepairFormModal' })
+    await modal.vm.$emit('create', { moldId: 7, form: fd })
+    await flushPromises()
+
+    expect(createRepairMock).toHaveBeenCalledWith(7, fd)
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Đã ghi nhận lỗi khuôn' }))
+    expect(w.findComponent({ name: 'RepairFormModal' }).exists()).toBe(false)
+  })
+
+  it('ghi nhận lỗi thất bại → toast lỗi, KHÔNG đóng modal', async () => {
+    createRepairMock.mockRejectedValue(new Error('network'))
+    const w = mount(MoldListPage, { props: { stage: 'production', title: 'Danh mục khuôn MP' } })
+    await flushPromises()
+
+    const table = w.findComponent({ name: 'MoldListTable' })
+    await table.vm.$emit('record-repair', 7, 'KH-MP-007')
+    await flushPromises()
+
+    const modal = w.findComponent({ name: 'RepairFormModal' })
+    await modal.vm.$emit('create', { moldId: 7, form: new FormData() })
+    await flushPromises()
+
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ghi nhận lỗi thất bại' }))
+    expect(w.findComponent({ name: 'RepairFormModal' }).exists()).toBe(true)
   })
 })

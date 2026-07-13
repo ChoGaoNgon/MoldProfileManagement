@@ -69,4 +69,46 @@ describe('MoldListTable (variant list)', () => {
     expect(w.emitted('record-shot')?.[0]?.[0]).toBe(1)
     expect(w.emitted('row-click')).toBeFalsy()
   })
+
+  it('stage=production: hiện nút "Ghi nhận lỗi" mỗi dòng', () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [row], loading: false, startIndex: 0, variant: 'list', stage: 'production' },
+    })
+    expect(w.text()).toContain('Ghi nhận lỗi')
+  })
+
+  it('mold.stage khác production (dù bảng đang gate stage=production ở page): KHÔNG hiện nút "Ghi nhận lỗi"', () => {
+    const w = mount(MoldListTable, {
+      props: {
+        rows: [{ ...row, stage: 'maintenance' }],
+        loading: false, startIndex: 0, variant: 'list', stage: 'production',
+      },
+    })
+    expect(w.text()).not.toContain('Ghi nhận lỗi')
+  })
+
+  it('stage=develop (Khuôn mới): KHÔNG hiện nút "Ghi nhận lỗi" (cột hành động ẩn hẳn)', () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [{ ...row, stage: 'develop' }], loading: false, startIndex: 0, variant: 'list', stage: 'develop' },
+    })
+    expect(w.text()).not.toContain('Ghi nhận lỗi')
+  })
+
+  it('variant=location: KHÔNG hiện nút "Ghi nhận lỗi" dù stage=production', () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [row], loading: false, startIndex: 0, variant: 'location', stage: 'production' },
+    })
+    expect(w.text()).not.toContain('Ghi nhận lỗi')
+  })
+
+  it('bấm "Ghi nhận lỗi" emit record-repair với moldId + mã khuôn, KHÔNG emit row-click', async () => {
+    const w = mount(MoldListTable, {
+      props: { rows: [row], loading: false, startIndex: 0, variant: 'list', stage: 'production' },
+    })
+    const btn = w.findAll('button').find((b) => b.text().includes('Ghi nhận lỗi'))
+    await btn!.trigger('click')
+
+    expect(w.emitted('record-repair')?.[0]).toEqual([1, 'KH-MP-001'])
+    expect(w.emitted('row-click')).toBeFalsy()
+  })
 })

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMoldList, MoldListTable, MOLD_PAGE_SIZE, exportMolds, fetchMoldDetail } from '@/features/mold-list'
 import { MoldFormModal, mapMoldToForm } from '@/features/mold-form'
 import { useMoldShots, ShotRecordModal, type RecordShotBody } from '@/features/mold-shots'
+import { useRepair, RepairFormModal } from '@/features/repair'
 import type { MoldFormState } from '@/shared/validation/moldSchema'
 import type { MoldDetail, MoldListItem } from '@/entities/mold'
 import { STAGE_LABEL, type MoldStage } from '@/entities/mold'
@@ -110,6 +111,31 @@ async function onSubmitShot(body: RecordShotBody): Promise<void> {
   }
 }
 
+// Modal Ghi nhận lỗi (chỉ danh sách Khuôn MP — gate ở MoldListTable theo mold.stage='production')
+const repairModalOpen = ref(false)
+const repairMoldId = ref<number | undefined>(undefined)
+const repairMoldCode = ref<string | undefined>(undefined)
+// Chỉ cần mutation tạo phiếu ở đây — sửa/bắt đầu/hoàn tất phiếu thao tác từ màn /repair
+// (RepairListPage), không mở được từ danh mục khuôn.
+const { createRepair: createRepairMutation, isCreating: isCreatingRepair } = useRepair(() => undefined)
+
+function openRepairModal(moldId: number, moldCode: string): void {
+  repairMoldId.value = moldId
+  repairMoldCode.value = moldCode
+  repairModalOpen.value = true
+}
+
+async function onSubmitRepair(payload: { moldId: number; form: FormData }): Promise<void> {
+  try {
+    await createRepairMutation(payload.moldId, payload.form)
+    repairModalOpen.value = false
+    toast.add({ title: 'Đã ghi nhận lỗi khuôn', color: 'success' })
+  } catch (err) {
+    log.warn('createRepairFailed', { moldId: payload.moldId, err })
+    toast.add({ title: 'Ghi nhận lỗi thất bại', color: 'error' })
+  }
+}
+
 const isExporting = ref(false)
 async function onExport(): Promise<void> {
   isExporting.value = true
@@ -164,6 +190,7 @@ async function onExport(): Promise<void> {
       @row-click="(m: MoldListItem) => openEdit(m.moldId)"
       @update:page="(p: number) => (pageNum = p)"
       @record-shot="openShotModal"
+      @record-repair="openRepairModal"
     />
 
     <MoldFormModal
@@ -185,6 +212,16 @@ async function onExport(): Promise<void> {
       :submitting="isRecordingShot"
       @close="shotModalOpen = false"
       @submit="onSubmitShot"
+    />
+
+    <RepairFormModal
+      v-if="repairModalOpen && repairMoldId"
+      :open="repairModalOpen"
+      :mold-id="repairMoldId"
+      :mold-code="repairMoldCode"
+      :submitting="isCreatingRepair"
+      @close="repairModalOpen = false"
+      @create="onSubmitRepair"
     />
   </section>
 </template>

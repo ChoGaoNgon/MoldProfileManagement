@@ -89,4 +89,29 @@ describe('MoldHistoryTimeline', () => {
     expect(text).not.toContain('Ghi nhận shot')
     expect(text).not.toContain('Tổng:')
   })
+
+  // Detail khớp RepairServiceImpl.create (BE): {defectType, canRun, fileCount} — KHÔNG phải diff {from,to}.
+  const repairActs: MoldActivity[] = [
+    {
+      id: 5,
+      action: 'CREATE',
+      entityType: 'MOLD_REPAIR',
+      code: 'K1',
+      summary: 'Ghi nhận lỗi khuôn K1: Nứt vỏ',
+      detail: JSON.stringify({ defectType: 'Nứt vỏ', canRun: true, fileCount: 2 }),
+      createdBy: 'e004',
+      createdAt: '2026-07-11T02:00:00Z',
+    },
+  ]
+
+  it('entityType=MOLD_REPAIR: chỉ hiện icon + summary, KHÔNG liệt kê field-by-field detail', () => {
+    const w = mount(MoldHistoryTimeline, { props: { activities: repairActs, loading: false } })
+    const text = w.text()
+    expect(text).toContain('Ghi nhận lỗi khuôn K1: Nứt vỏ')
+    expect(text).toContain('e004')
+    // Detail JSON không phải dạng diff — KHÔNG được liệt kê field-by-field như UPDATE thường.
+    expect(text).not.toContain('defectType')
+    expect(text).not.toContain('fileCount')
+    expect(text).not.toContain('canRun')
+  })
 })

@@ -40,4 +40,10 @@ public class MoldActivityEvent {
     public static MoldActivityEvent forTrial(String action, Long trialId, Long moldId, String code, String summary) {
         return new MoldActivityEvent(action, EActivityEntityType.MOLD_TRIAL.getCode(), trialId, moldId, code, summary, null);
     }
+
+    /** Sự kiện trên phiếu sửa chữa khuôn (tạo/bắt đầu/hoàn tất/sửa) — entityId = repairId. */
+    public static MoldActivityEvent forRepair(String action, Long repairId, Long moldId, String code,
+            String summary, String detailJson) {
+        return new MoldActivityEvent(action, EActivityEntityType.MOLD_REPAIR.getCode(), repairId, moldId, code, summary, detailJson);
+    }
 }

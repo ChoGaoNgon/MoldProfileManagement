@@ -4,7 +4,7 @@ export type ActivityAction = 'CREATE' | 'UPDATE' | 'DELETE'
 export interface MoldActivity {
   id: number
   action: ActivityAction
-  entityType: 'MOLD' | 'MOLD_PRODUCT'
+  entityType: 'MOLD' | 'MOLD_PRODUCT' | 'MOLD_TRIAL' | 'MOLD_REPAIR'
   code: string | null
   summary: string
   /** JSON thô: CREATE = {field: value}; UPDATE = {field: {from, to}}; DELETE = null. */
