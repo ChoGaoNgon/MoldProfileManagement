@@ -14,12 +14,12 @@ Lần đầu mất ~5–10 phút (build backend bằng Maven + build frontend b�
 
 | Địa chỉ | Là gì |
 |---|---|
-| **http://localhost:3000** | **Giao diện — mở là vào thẳng, không có màn đăng nhập** |
-| http://localhost:9001/api/v1/swagger-ui.html | Swagger của backend |
-| http://localhost:9998/api/hralldata | API nhân sự giả (danh sách user) |
-| localhost:5433 | Postgres (`postgres` / `123456`, DB `mold_profile`) |
+| **http://localhost:7900** | **Giao diện — mở là vào thẳng, không có màn đăng nhập** |
+| http://localhost:7991/api/v1/swagger-ui.html | Swagger của backend |
+| http://localhost:7992/api/hralldata | API nhân sự giả (danh sách user) |
+| localhost:7993 | Postgres (`postgres` / `123456`, DB `mold_profile`) |
 
-> Cổng chọn lệch với bộ dev thật (9000 / 9999 / 5432) để **chạy song song không đụng nhau**.
+> Dải cổng 79xx tách hẳn khỏi bộ dev thật (3000 / 9000 / 9999 / 5432) để **chạy song song không đụng nhau**.
 > Đổi được qua biến môi trường: `MOCK_FE_PORT`, `MOCK_API_PORT`, `MOCK_HR_PORT`, `MOCK_PG_PORT`.
 
 Dừng và xoá sạch dữ liệu:

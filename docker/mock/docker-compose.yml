@@ -17,8 +17,8 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 123456
       POSTGRES_DB: mold_profile
-    # 5433 để không đụng Postgres dev (5432) nếu bạn đang chạy song song.
-    ports: ["${MOCK_PG_PORT:-5433}:5432"]
+    # Cổng lệch hẳn dải dev (5432) để 2 stack chạy song song không đụng nhau.
+    ports: ["${MOCK_PG_PORT:-7993}:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d mold_profile"]
       interval: 5s
@@ -63,7 +63,7 @@ services:
   mock-hr:
     image: nginx:alpine
     container_name: mock-hr
-    ports: ["${MOCK_HR_PORT:-9998}:80"]
+    ports: ["${MOCK_HR_PORT:-7992}:80"]
     volumes:
       - ./hr-nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./hralldata.json:/usr/share/nginx/html/hralldata.json:ro
@@ -98,8 +98,8 @@ services:
       HR_URL: http://mock-hr/api/hralldata
       HR_RELOAD_INTERVAL: PT5M
       PORTAL_COOKIE_NAME: access_token
-    # 9001 để không đụng backend chạy local qua IDE (9000). FE gọi qua proxy nội bộ nên không ảnh hưởng.
-    ports: ["${MOCK_API_PORT:-9001}:9000"]
+    # Cổng ngoài lệch dải dev (9000) — FE gọi backend qua proxy nội bộ nên không ảnh hưởng.
+    ports: ["${MOCK_API_PORT:-7991}:9000"]
     volumes:
       - app-files:/app/files
     depends_on:
@@ -122,7 +122,7 @@ services:
         VITE_LOG_LEVEL: debug
     image: htmp-mock-fe:latest
     container_name: mock-fe
-    ports: ["${MOCK_FE_PORT:-3000}:80"]
+    ports: ["${MOCK_FE_PORT:-7900}:80"]
     volumes:
       - ./fe-nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
